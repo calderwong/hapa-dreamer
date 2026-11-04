@@ -50,7 +50,8 @@ class Dreamer:
             last = db.execute('SELECT at FROM events ORDER BY seq DESC LIMIT 1').fetchone()
         for source in sources:
             source['body'].pop('record_ids', None)
-        for run in runs:run.pop('manifest',None)
+        for run in runs:
+            self.run_state(run);run.pop('manifest',None)
         return {'owner': 'hapa-dreamer', 'observed_at': now(), 'sources': sources, 'record_counts': counts,
                 'runs': runs, 'card_queue': queue, 'last_durable_advance': last[0] if last else None,
                 'synopsis': self.records(kind='synopsis', limit=1)['items'], 'capabilities': self.capabilities(),
@@ -296,7 +297,7 @@ class Dreamer:
             rows=list(db.execute('SELECT rowid,* FROM runs WHERE rowid>? ORDER BY rowid LIMIT ?',(after,limit+1)))
         items=[]
         for row in rows[:limit]:
-            item=unpack(row);item.pop('manifest',None);items.append(item)
+            item=unpack(row);self.run_state(item);item.pop('manifest',None);items.append(item)
         return {'items':items,'next_cursor':items[-1]['rowid'] if len(rows)>limit else None}
 
     def run(self, run_id):
@@ -306,8 +307,35 @@ class Dreamer:
             m=run['manifest']
             if m.get('kind')=='illustration':self.permitted_record(db,m['set_id'],m['set_revision'])
             run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
+            if m.get('kind')=='saved_evidence_review':
+                for source in m['sources']:
+                    restricted=any(not (ev:=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()) or ev[0] for ref in source['body'].get('record_ids',[]))
+                    if restricted:
+                        source['body']={'withheld':'A frozen source has become restricted.'}
+                        for unit in run['units']:
+                            if unit['stage']==source['id']:unit['result']={'withheld':'Source restricted; prior output not disclosed.'}
             run['history']=[{'at':r['at'],'type':r['type'],'payload':json.loads(r['payload'])} for r in db.execute('SELECT at,type,payload FROM events WHERE json_extract(payload,\'$.run_id\')=? ORDER BY seq',(run_id,))]
+            self.run_state(run)
         return run
+
+    @staticmethod
+    def run_state(run):
+        from .review import parse_deadline
+        import time
+        m=run['manifest'];run['effective_state']=run['status']
+        if m.get('kind')=='saved_evidence_review' and run['status'] not in {'completed','cancelled','deadline_expired'} and time.time()>=parse_deadline(m['deadline']):run['effective_state']='deadline_expired'
+
+    def prepare_review(self,payload,key):
+        from .review import prepare
+        return prepare(self,payload,key)
+
+    def advance_review(self,payload,key):
+        from .review import advance
+        return advance(self,payload,key)
+
+    def control_review(self,payload,key):
+        from .review import control
+        return control(self,payload,key)
 
     def context(self,purpose='Catch up',max_bytes=12000):
         if max_bytes<1024 or max_bytes>48000:raise Refusal('invalid_budget','Context budget must be 1024–48000 bytes.',400)

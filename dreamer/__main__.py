@@ -19,6 +19,8 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
+    for command in ['prepare-review','advance-review','control-review']:
+        p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=12000)
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('run');p.add_argument('id')
@@ -49,11 +51,12 @@ def main():
         elif cmd=='refresh':
             selected=args.sources.split(',')
             result={'ok':True,'dry_run':True,'registered':all(s in app.sources.config for s in selected),'sources':selected,'effects':'Read selected native snapshots; write only Dreamer projections'} if args.dry_run else app.refresh(selected,args.request_key)
-        elif cmd in {'save-record','prepare-card-run'}:
+        elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review'}:
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             payload=json.loads(p.read_text())
-            result={'ok':True,'dry_run':True,'schema_validation':'not executed','effects':'Save Dreamer record or prepare design-only Card run; no native dispatch'} if args.dry_run else (app.save_record(payload,args.request_key) if cmd=='save-record' else app.prepare_card_run(payload,args.request_key))
+            action={'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review}[cmd]
+            result={'ok':True,'dry_run':True,'schema_validation':'not executed','effects':'Write scoped Dreamer records only; no native dispatch'} if args.dry_run else action(payload,args.request_key)
         print(json.dumps(result,ensure_ascii=False))
         return 0 if result.get('ok',True) else 1
     except (Refusal,OSError,ValueError) as e:

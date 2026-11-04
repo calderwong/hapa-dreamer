@@ -37,3 +37,15 @@ Eighteen source scenarios passed in 0.379 seconds, including newly added upfront
 Media presentation now distinguishes saved receipt time, durable advance and expired authorization, separates the legacy coverage note, and displays microsecond durations as media hours. No observed count establishes independent backup or newly accepted quality. The full source/withdrawal/recovery protocol remains open despite the focused inherited-restriction test.
 
 A foreground launcher now authenticates against this private store before reusing a listener. It starts no duplicate, creates no child process and performs no startup capture. Node discovery/Second Brain indexing remains pending; a manifest is not fleet registration. Current source commit and board evidence are the continuation boundary.
+
+## Finite review slice — November 4, 12:58 local
+
+The saved-evidence review engine now freezes 1–16 source snapshots and advances one bounded coverage/control unit per explicit action. UI/API/CLI share preparation, advance, pause, resume and cancel. Absolute deadlines, admission/commit reserves, accepted output digests, immutable input watermarks, unit receipts and event history are preserved. This scope does not dispatch owners or provide automatic deep research/Lore generation.
+
+All 23 scenarios passed in 0.662 seconds. Five new review scenarios cover two sequential post-commit process interruptions with lost acknowledgements, reuse without duplicate accepted units, pause/resume/cancel/expiry, insufficient lease, frozen targets despite later source change, pre-commit rollback and restriction holds. At most one owned fixture child existed at a time; both intentional exits were reaped and the temporary fixture removed. This does not qualify independent-device restore or paid-provider ambiguity.
+
+The live UI prepared and completed a ten-source review at 12:56:21–12:56:38 local, pausing after the first unit and resuming without losing it. All ten saved outputs remain in run history. Measured calculation ranges were approximately 0.001–0.003 seconds/unit, excluding commit/network/UI time; these are coverage calculations, not whole-source semantic analysis. Native holds and the expired video authorization remain unchanged.
+
+A first 230-word synopsis, one evidence-linked Graphify checkout finding, and one proposed Dreamer adapter acceptance update are saved as private authored records. They preserve source dates and do not claim canon acceptance or mutate another board. Truth and Work views expose findings/proposals. The private record IDs and exact citations remain in the local store. Source has no raw chat/media, credential or runtime database committed.
+
+Desktop source link and `Hapa Dreamer.command` now point to this owner. The launcher was verified both reusing the authenticated existing service and cold-starting the same app in process after its prior owned server exited. The current foreground app is held by the task, not a launch agent. Stop with Control-C in its owned foreground session; no native worker is coupled to that lifecycle.

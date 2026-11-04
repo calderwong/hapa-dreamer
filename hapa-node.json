@@ -21,7 +21,8 @@
     "AGENTS.md",
     "docs/REQUIREMENTS.md",
     "docs/DASHBOARD_DESIGN.md",
-    "docs/BUILD_SCOPE.md"
+    "docs/BUILD_SCOPE.md",
+    "docs/FINITE_REVIEW.md"
   ],
   "interfaces": {
     "ui": {
@@ -35,6 +36,11 @@
     "cli": {
       "command": "python3 -B -m dreamer",
       "state": "source-built"
+    },
+    "launcher": {
+      "path": "scripts/launch.py",
+      "desktop_entry": "/Users/calderwong/Desktop/Hapa Dreamer.command",
+      "state": "existing-owner reuse and cold-start verified"
     }
   },
   "dependencies": [
@@ -52,8 +58,8 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "18 source tests plus live source/pin/narrative/Card/set/run/chapter/narrow-layout workflows",
-    "result": "first-slice-passed; full-cycle acceptance open"
+    "scope": "23 source scenarios including two fixture interruptions; live ten-source finite review with pause/resume, narrative/Card/collection authoring and narrow layout",
+    "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [
     "Native model/capture/media dispatch not connected",

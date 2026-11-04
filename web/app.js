@@ -58,14 +58,15 @@ async function loadDiscussion(container){const form=el('form','toolbar');const l
  form.addEventListener('submit',e=>{e.preventDefault();search();});await search();}
 async function render(next=page){page=next;const token=++activeRequest;$('#page-title').textContent=pages.find(p=>p[0]===page)?.[1]||'Overview';document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);b.setAttribute('aria-current',b.dataset.page===page?'page':'false');});const target=$('#content');target.replaceChildren(el('div','loading','Loading '+$('#page-title').textContent+'…'));const fragment=el('div');try{
  if(page==='overview')await loadOverview(fragment);
- else if(page==='truth')await loadCollection(fragment,'capability');
+ else if(page==='truth'){const findings=panel('Evidence-linked review findings');await loadRecords(findings,'finding');fragment.append(findings);await loadCollection(fragment,'capability');}
  else if(page==='media')await loadCollection(fragment,'media_status');
  else if(page==='narrative')await loadNarrative(fragment);
  else if(page==='cards')await loadCards(fragment);
- else if(page==='work'){const p=panel('Existing work, with evidence');p.append(el('p','muted','These are recorded native board states. A Done label alone does not establish current deployment or accepted utility.'));fragment.append(p);await loadCollection(fragment,'task');}
+ else if(page==='work'){const p=panel('Existing work, with evidence');p.append(el('p','muted','These are recorded native board states. A Done label alone does not establish current deployment or accepted utility.'));fragment.append(p);const proposals=panel('Proposed work updates');await loadRecords(proposals,'board_proposal');fragment.append(proposals);await loadCollection(fragment,'task');}
  else if(page==='discussions')await loadDiscussion(fragment);
  else if(page==='search')await loadCollection(fragment);
- else if(page==='dreaming'){const r=await api('/v1/dreamer/overview');const p=panel('Dreaming runs');p.append(el('p','','Finite review and illustration runs will keep their frozen inputs, accepted units, holds and outputs here.'));if(!r.runs.length)p.append(empty('No Dreamer execution run yet','Source snapshots and authored records are usable independently. Native capture, model and media execution are not dispatched by this build.'));for(const run of r.runs)p.append(button(run.purpose+' · '+run.status,()=>runDetail(run.id),true));fragment.append(p,jsonDetails('Current execution capability boundary',r.capabilities));}
+ else if(page==='dreaming'){const p=panel('Finite reviews, with durable progress');p.append(el('p','','Review a frozen selection of saved source views. Each explicit advance commits one coverage/control assessment. Native capture, research, generation and media execution are separate capabilities.'),button('Prepare finite review',openReviewEditor),el('p','muted','Pause, cancel and absolute deadlines remain visible. Completed reviews retain outputs across restarts.'));fragment.append(p);await loadRunHistory(fragment);}
+
  if(token===activeRequest){target.replaceChildren(fragment);target.scrollTop=0;}
  }catch(e){if(token===activeRequest)target.replaceChildren(empty('This view is unavailable',e.message),button('Try again',()=>render()));}}
 function field(name,label,type='text',value=''){const l=el('label','',label);const input=type==='textarea'?el('textarea'):el('input');if(type!=='textarea')input.type=type;input.name=name;input.value=value;input.required=true;l.append(input);return l;}
