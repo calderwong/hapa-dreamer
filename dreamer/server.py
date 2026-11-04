@@ -15,6 +15,7 @@ from .store import Refusal
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
+STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
 
 class Server(HTTPServer):

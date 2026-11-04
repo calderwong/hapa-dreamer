@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const pages=[['overview','Overview'],['truth','Ecosystem Truth'],['dreaming','Dreaming'],['media','Media'],['narrative','Narrative'],['cards','Cards'],['work','Work & Research'],['discussions','Discussions'],['search','Search']];
-let page='overview', overview=null, activeRequest=0, sessionPromise=null, editorKind='narrative_entry';
+let page='overview', overview=null, activeRequest=0, editorKind='narrative_entry';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function button(text,action,secondary=false){const b=el('button','hapa-btn'+(secondary?' secondary':''),text);b.type='button';b.addEventListener('click',action);return b;}
 function badge(text){return el('span','badge'+(/review|held|unknown|stale|unavailable|pending|proposed|not_|candidate|partial/.test(String(text))?' warning':''),String(text||'Unknown').replaceAll('_',' '));}
@@ -11,9 +11,6 @@ function panel(title){const p=el('section','hapa-panel');if(title)p.append(el('h
 function empty(title,text){const n=el('div','empty');n.append(el('strong','',title),el('span','',text));return n;}
 function jsonDetails(title,value){const d=el('details');d.append(el('summary','',title),el('pre','',JSON.stringify(value,null,2)));return d;}
 function showDetail(title,nodes,label='Evidence & provenance'){const d=$('#detail');$('#detail-title').textContent=title;$('#detail-label').textContent=label;$('#detail-content').replaceChildren(...nodes);if(!d.open)d.showModal();d.scrollTop=0;$('#close-detail').focus();}
-async function session(){if(!sessionPromise)sessionPromise=fetch('/v1/session',{method:'POST',headers:{'X-Hapa-Intent':'dreamer-ui'}}).then(async r=>{if(!r.ok)throw Error('Cannot establish a private local session.');}).finally(()=>{sessionPromise=null;});return sessionPromise;}
-async function api(path,body,requestKey,retried=false){const options={headers:{}};if(body!==undefined){options.method='POST';options.headers={'Content-Type':'application/json','X-Hapa-Intent':'dreamer-ui','Idempotency-Key':requestKey||crypto.randomUUID()};options.body=JSON.stringify(body);}
- const r=await fetch(path,options);const result=await r.json();if(r.status===401&&result.pre_dispatch_auth_rejection&&!retried){await session();return api(path,body,options.headers['Idempotency-Key'],true);}if(!r.ok)throw Error(result.message||result.error||'Request unavailable');return result;}
 function readout(label,value,detail){const n=el('div','hapa-card hapa-readout');n.append(el('span','micro',label),el('strong','',value??'—'),el('span','muted',detail));return n;}
 function parsed(text){try{return JSON.parse(text);}catch{return null;}}
 async function evidenceDetail(item){try{const ev=await api('/v1/dreamer/evidence/detail?id='+encodeURIComponent(item.id));const body=parsed(ev.excerpt);const nodes=[badge(ev.truth),el('p','muted',ev.source_id+' · Source time: '+date(ev.source_time)+' · Inspected: '+date(ev.observed_at))];
