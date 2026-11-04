@@ -25,7 +25,8 @@
     "docs/BUILD_SCOPE.md",
     "docs/FINITE_REVIEW.md",
     "docs/SOURCE_READING.md",
-    "docs/TRUTH.md"
+    "docs/TRUTH.md",
+    "docs/CONTEXT.md"
   ],
   "interfaces": {
     "ui": {
@@ -61,7 +62,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "43 Python scenarios plus six transport cases; live prior-view adoption map, separate Graphify identities and cited Truth review; native Library/source tracing and earlier scoped slices",
+    "scope": "45 Python scenarios and six transport cases across scoped checks; live all-stage context \u2192 exact Card set edition; Truth reviews, native Library/source tracing and prior review/authoring slices",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [

@@ -129,7 +129,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/queue':result=app.queue()
                 elif path=='/v1/dreamer/runs':result=app.runs(int(param('after','0')),int(param('limit','30')))
                 elif path=='/v1/dreamer/runs/detail':result=app.run(param('id'))
-                elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','12000')))
+                elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','24000')))
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
                 elif path=='/v1/dreamer/ledger/message':result=app.sources.ledger_message(param('source','turns-ledger'),param('id'))
                 elif path=='/v1/dreamer/ledger/reader':result=reading.message(app.sources,param('source','turns-ledger'),param('id'),int(param('offset','0')),int(param('limit','12000')),param('conversation'),param('edition'))
@@ -139,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md'}
+                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)

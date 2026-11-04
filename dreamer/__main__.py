@@ -21,7 +21,7 @@ def main():
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     for command in ['prepare-review','advance-review','control-review','pin-message','pin-volume']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=12000)
+    p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000)
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('run');p.add_argument('id')
     p=sub.add_parser('record');p.add_argument('id');p.add_argument('--revision',type=int)

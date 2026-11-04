@@ -376,11 +376,6 @@ class Dreamer:
         from .review import control
         return control(self,payload,key)
 
-    def context(self,purpose='Catch up',max_bytes=12000):
-        if max_bytes<1024 or max_bytes>48000:raise Refusal('invalid_budget','Context budget must be 1024–48000 bytes.',400)
-        overview=self.overview()
-        packet={'schema':'hapa.dreamer.context.v1','purpose':purpose[:500],'generated_at':now(),'sources':[{k:s.get(k) for k in ['id','status','watermark','observed_at']} for s in overview['sources']],'record_counts':overview['record_counts'],'latest_synopsis':overview['synopsis'],'controls':['Native pauses/deadlines remain binding','No paid/model dispatch from read-only review','Fresh-read current Hapa instructions before execution'],'capability_limits':overview['capabilities']['not_qualified'],'expansion':'Use evidence, records and native Ledger reader routes.','omissions':['Raw source corpus omitted; select exact evidence for expansion.']}
-        packet['serialized_bytes']=0
-        for _ in range(4):packet['serialized_bytes']=len(encoded(packet).encode())
-        if packet['serialized_bytes']>max_bytes:raise Refusal('insufficient_budget','Mandatory context exceeds the requested budget; request expansion.',413)
-        return packet
+    def context(self,purpose='Catch up',max_bytes=24000):
+        from .context import compile_packet
+        return compile_packet(self,purpose,max_bytes)
