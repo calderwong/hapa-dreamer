@@ -8,7 +8,7 @@ from pathlib import Path
 from .store import Store, Refusal, digest, encoded, now
 from .sources import Sources, replay_board
 
-KINDS = {'goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link'}
+KINDS = {'goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review'}
 LAYERS = {'factual','interpretive','lore'}
 
 
@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'owner Ledger search/reader', 'truth/evidence inspection', 'versioned authored records', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
 
@@ -239,6 +239,14 @@ class Dreamer:
                 raise Refusal('evidence_required','This record needs exact supporting evidence.',400)
             head=db.execute('SELECT revision FROM heads WHERE id=?',(rid,)).fetchone();expected=payload.get('expected_revision',0)
             if (head[0] if head else 0)!=expected:raise Refusal('stale_revision','Read the current revision before changing it.')
+            if head:
+                old=db.execute('SELECT kind,body FROM records WHERE id=? AND revision=?',(rid,head[0])).fetchone()
+                if old['kind']!=kind:raise Refusal('record_kind_changed','A record identity cannot change its kind.',400)
+                if kind=='truth_review' and any(json.loads(old['body']).get(k)!=body.get(k) for k in ['entity_id','evidence_id','dimension']):
+                    raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
+            if kind=='truth_review':
+                from .truth import validate_review
+                validate_review(self,db,body,refs)
             if kind=='synopsis':
                 text=required_text(body,'text',12000);count=len(text.split())
                 if count>500:raise Refusal('synopsis_too_long','Synopsis exceeds 500 rendered whitespace-delimited words.',400)

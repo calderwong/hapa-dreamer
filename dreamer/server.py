@@ -13,12 +13,14 @@ from .service import Dreamer
 from .store import Refusal
 from . import reading
 from . import library
+from . import truth
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
 STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
 STATIC['/library.js']=('library.js','text/javascript; charset=utf-8')
+STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
 
@@ -112,6 +114,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/overview':result=app.overview()
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
+                elif path=='/v1/dreamer/truth/sources':result=truth.registry(app)
+                elif path=='/v1/dreamer/truth':result=truth.catalog(app,param('q'),int(param('after','0')),int(param('limit','24')),param('watermark') or None)
+                elif path=='/v1/dreamer/truth/entity':result=truth.detail(app,param('evidence'))
                 elif path=='/v1/dreamer/library':result=library.catalog(app.sources,param('source','turns-library'),param('q'),int(param('after','0')),int(param('watermark')) if param('watermark') else None,int(param('limit','12')))
                 elif path=='/v1/dreamer/library/volume':result=library.read(app.sources,param('source','turns-library'),param('ref'))
                 elif path=='/v1/dreamer/library/chapter':result=library.chapter(app.sources,param('source','turns-library'),param('batch'),param('ref'))

@@ -24,7 +24,8 @@
     "docs/DASHBOARD_DESIGN.md",
     "docs/BUILD_SCOPE.md",
     "docs/FINITE_REVIEW.md",
-    "docs/SOURCE_READING.md"
+    "docs/SOURCE_READING.md",
+    "docs/TRUTH.md"
   ],
   "interfaces": {
     "ui": {
@@ -60,7 +61,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "38 Python scenarios and six transport cases; live native Volume \u2192 Chapter input \u2192 exact source/context and pinned evidence; current native withhold propagation; prior scoped review/authoring slices",
+    "scope": "43 Python scenarios plus six transport cases; live prior-view adoption map, separate Graphify identities and cited Truth review; native Library/source tracing and earlier scoped slices",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [

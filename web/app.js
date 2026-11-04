@@ -55,7 +55,7 @@ async function loadDiscussion(container){await loadSourceCoverage(container);con
  form.addEventListener('submit',e=>{e.preventDefault();search();});await search();}
 async function render(next=page){page=next;const token=++activeRequest;$('#page-title').textContent=pages.find(p=>p[0]===page)?.[1]||'Overview';document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);b.setAttribute('aria-current',b.dataset.page===page?'page':'false');});const target=$('#content');target.replaceChildren(el('div','loading','Loading '+$('#page-title').textContent+'…'));const fragment=el('div');try{
  if(page==='overview')await loadOverview(fragment);
- else if(page==='truth'){const findings=panel('Evidence-linked review findings');await loadRecords(findings,'finding');fragment.append(findings);await loadCollection(fragment,'capability');}
+ else if(page==='truth')await loadTruth(fragment);
  else if(page==='media')await loadCollection(fragment,'media_status');
  else if(page==='narrative')await loadNarrative(fragment);
  else if(page==='library')await loadLibrary(fragment);
