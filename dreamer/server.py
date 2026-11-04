@@ -109,6 +109,7 @@ class Handler(BaseHTTPRequestHandler):
             if not mutation:
                 if path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/overview':result=app.overview()
+                elif path=='/v1/dreamer/coverage':result=app.source_coverage()
                 elif path=='/v1/dreamer/sources':result={'sources':[{k:v for k,v in {'id':sid,**cfg}.items() if k!='path'} for sid,cfg in app.sources.config.items()]}
                 elif path=='/v1/dreamer/evidence':result=app.evidence(param('q'),param('kind'),param('source'),int(param('after','0')),int(param('limit','40')))
                 elif path=='/v1/dreamer/evidence/detail':result=app.evidence_detail(param('id'))

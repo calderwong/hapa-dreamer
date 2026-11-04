@@ -12,7 +12,7 @@ def main():
     parser=argparse.ArgumentParser(description='Hapa Dreamer private UI/API/CLI spine')
     parser.add_argument('--data',default=str(Path(__file__).resolve().parents[1]/'data'))
     sub=parser.add_subparsers(dest='command',required=True)
-    sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('queue')
+    sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('queue');sub.add_parser('coverage')
     p=sub.add_parser('serve');p.add_argument('--port',type=int,default=8824)
     p=sub.add_parser('refresh');p.add_argument('--sources',required=True);p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('evidence');p.add_argument('--query',default='');p.add_argument('--kind',default='');p.add_argument('--source',default='')
@@ -44,6 +44,7 @@ def main():
             serve(args.data,args.port);return 0
         elif cmd=='status':result=app.overview()
         elif cmd=='capabilities':result=app.capabilities()
+        elif cmd=='coverage':result=app.source_coverage()
         elif cmd=='verify-history':result=app.store.verify_history()
         elif cmd=='queue':result=app.queue()
         elif cmd=='runs':result=app.runs(args.after)

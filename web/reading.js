@@ -1,6 +1,16 @@
 'use strict';
 // Exact owner readers. Source text is rendered through textContent only.
 let readerRequest=0;
+async function loadSourceCoverage(container){
+ const p=panel('What conversation history is covered?');p.append(el('p','loading','Reading saved source coverage…'));container.append(p);
+ try{const data=await api('/v1/dreamer/coverage');p.replaceChildren(el('h2','','What conversation history is covered?'),el('p','muted',`${data.denominators.families_with_saved_index} of ${data.denominators.known_families} known families have saved index observations. Remote and live-window totals remain unknown.`));
+  const details=el('details');details.append(el('summary','','Source coverage and acquisition gaps'));
+  for(const row of data.items){const item=el('div','source-row');item.append(el('h3','',row.label),badge(row.disposition),el('p','muted',row.owner+' · '+row.adapter_route));
+   for(const o of row.observations)item.append(el('p','',`${o.indexed_messages?.toLocaleString()??'Unknown'} indexed messages · ${o.unknown_time?.toLocaleString()??'Unknown'} without exact source time · ${o.unresolved_origin?.toLocaleString()??'Unknown'} with unresolved origin`),badge(o.snapshot_status),el('p','muted','Reading edition created: '+date(o.reading_edition_created_at)+' · Dreamer read: '+date(o.dreamer_read_at)));
+   item.append(el('p','',row.limitations),el('p','muted','Next: '+row.next_action),jsonDetails('Scope, capture uncertainty and observation watermarks',row));details.append(item);}
+  p.append(details,el('p','muted',data.count_rule+' Last capture is unknown unless its native receipt supplies it. Opening this inventory starts no acquisition.'));
+ }catch(e){p.replaceChildren(empty('Coverage inventory unavailable',e.message));}
+}
 function pageControls(result,go){
  const row=el('div','tags');
  if(result.previous_offset!==null)row.append(button('Previous passage',()=>go(result.previous_offset),true));

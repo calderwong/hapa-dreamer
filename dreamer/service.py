@@ -41,6 +41,10 @@ class Dreamer:
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
 
+    def source_coverage(self):
+        from .coverage import inventory
+        return inventory(self)
+
     def overview(self):
         with self.store.connect() as db:
             sources = [unpack(r) for r in db.execute('SELECT * FROM sources ORDER BY id')]
