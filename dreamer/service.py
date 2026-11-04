@@ -129,12 +129,19 @@ class Dreamer:
         ev['expansion']='saved bounded observation; use native source for full context'
         return ev
 
+    def expand_evidence(self,evidence_id,offset=0,limit=12000):
+        from .reading import expand
+        return expand(self.sources,self.evidence_detail(evidence_id),offset,limit)
+
     def pin_message(self,payload,key):
         source_id=required_text(payload,'source_id',160);native_id=required_text(payload,'native_id',200)
-        message=self.sources.ledger_message(source_id,native_id)
+        from .reading import message as read_message
+        offset=payload.get('offset',0);limit=payload.get('limit',12000)
+        message=read_message(self.sources,source_id,native_id,offset,limit,payload.get('conversation',''),payload.get('edition',''))
         from .sources import evidence
-        passage=message['body'][:12000]
-        ev=evidence(source_id,native_id,message['title'] or 'Native message','turn_message',passage,{'kind':'ledger_message','message_id':native_id,'source_id':source_id,'role':message['role'],'actor':message['actor'],'model':message['model'],'selector':{'start':0,'end':len(passage),'unit':'unicode_codepoints'},'truncated':message['truncated'] or len(message['body'])>len(passage),'native_evidence':json.loads(message['evidence_json'])},message['source_time'],'native_message_observation')
+        passage=message['text']
+        if not passage:raise Refusal('empty_passage','Select a nonempty message page.',400)
+        ev=evidence(source_id,native_id,message['title'] or 'Native message','turn_message',passage,{'kind':'ledger_message','message_id':native_id,'source_id':source_id,'role':message['role'],'actor':message['actor'],'model':message['model'],'selector':{'start':offset,'end':offset+len(passage),'unit':'unicode_codepoints'},'truncated':offset>0 or offset+len(passage)<message['characters'],'placement':message['selected_placement'],'native_evidence':message['evidence']},message['source_time'],'native_message_observation')
         def pin(db):
             db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
             self.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':source_id,'native_id':native_id},key)

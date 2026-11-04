@@ -91,8 +91,8 @@ class DomainTests(unittest.TestCase):
         self.assertEqual(before,self.app.store.verify_history())
 
     def test_pinned_passage_selector_matches_saved_unicode_text(self):
-        message={'title':'Exact passage','body':'🌙'*13000,'role':'user','actor':'fixture','model':None,'truncated':False,'evidence_json':'{}','source_time':'2026-01-01'}
-        with patch.object(self.app.sources,'ledger_message',return_value=message):
+        message={'title':'Exact passage','text':'🌙'*12000,'characters':13000,'role':'user','actor':'fixture','model':None,'selected_placement':None,'evidence':{},'source_time':'2026-01-01'}
+        with patch('dreamer.reading.message',return_value=message):
             result=self.app.pin_message({'source_id':'fixture-ledger','native_id':'message-1'},'pin-message-001')
         ev=self.app.evidence_detail(result['id'])
         self.assertEqual(len(ev['excerpt']),12000)

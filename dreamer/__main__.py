@@ -19,12 +19,17 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['prepare-review','advance-review','control-review']:
+    for command in ['prepare-review','advance-review','control-review','pin-message']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=12000)
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('run');p.add_argument('id')
     p=sub.add_parser('record');p.add_argument('id');p.add_argument('--revision',type=int)
+    p=sub.add_parser('expand-evidence');p.add_argument('id');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=12000)
+    p=sub.add_parser('read-message');p.add_argument('id');p.add_argument('--source',default='turns-ledger');p.add_argument('--offset',type=int,default=0);p.add_argument('--conversation',default='');p.add_argument('--edition',default='')
+    p=sub.add_parser('history-editions');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
+    p=sub.add_parser('history-units');p.add_argument('--owner',default='turns-ledger');p.add_argument('--edition',default='latest');p.add_argument('--kind',default='');p.add_argument('--source',default='');p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0)
+    p=sub.add_parser('history-unit');p.add_argument('edition');p.add_argument('ordinal',type=int);p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('ledger-search');p.add_argument('--query',default='');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
     args=parser.parse_args()
     try:
@@ -44,6 +49,19 @@ def main():
         elif cmd=='runs':result=app.runs(args.after)
         elif cmd=='run':result=app.run(args.id)
         elif cmd=='record':result=app.record(args.id,args.revision)
+        elif cmd=='expand-evidence':result=app.expand_evidence(args.id,args.offset,args.limit)
+        elif cmd=='read-message':
+            from .reading import message
+            result=message(app.sources,args.source,args.id,args.offset,12000,args.conversation,args.edition)
+        elif cmd=='history-editions':
+            from .reading import editions
+            result=editions(app.sources,args.source,args.after)
+        elif cmd=='history-units':
+            from .reading import units
+            result=units(app.sources,args.owner,args.edition,args.kind,args.source,args.query,args.after)
+        elif cmd=='history-unit':
+            from .reading import unit
+            result=unit(app.sources,args.source,args.edition,args.ordinal,args.after)
         elif cmd=='evidence':result=app.evidence(args.query,args.kind,args.source)
         elif cmd=='records':result=app.records(args.kind,args.query)
         elif cmd=='context':result=app.context(args.purpose,args.max_bytes)
@@ -51,11 +69,11 @@ def main():
         elif cmd=='refresh':
             selected=args.sources.split(',')
             result={'ok':True,'dry_run':True,'registered':all(s in app.sources.config for s in selected),'sources':selected,'effects':'Read selected native snapshots; write only Dreamer projections'} if args.dry_run else app.refresh(selected,args.request_key)
-        elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review'}:
+        elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-message'}:
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             payload=json.loads(p.read_text())
-            action={'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review}[cmd]
+            action={'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review,'pin-message':app.pin_message}[cmd]
             result={'ok':True,'dry_run':True,'schema_validation':'not executed','effects':'Write scoped Dreamer records only; no native dispatch'} if args.dry_run else action(payload,args.request_key)
         print(json.dumps(result,ensure_ascii=False))
         return 0 if result.get('ok',True) else 1

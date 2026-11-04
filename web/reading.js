@@ -1,0 +1,69 @@
+'use strict';
+// Exact owner readers. Source text is rendered through textContent only.
+let readerRequest=0;
+function pageControls(result,go){
+ const row=el('div','tags');
+ if(result.previous_offset!==null)row.append(button('Previous passage',()=>go(result.previous_offset),true));
+ row.append(el('span','muted',`Characters ${result.offset+1}–${Math.min(result.offset+result.limit,result.characters)} of ${result.characters.toLocaleString()} · Unicode offsets`));
+ if(result.next_offset!==null)row.append(button('Next passage',()=>go(result.next_offset),true));
+ return row;
+}
+async function expandEvidence(item,offset=0){
+ const token=++readerRequest;showDetail(item.title||'Exact source',[el('p','loading','Verifying the pinned source and reading its passage…')],'Exact source expansion');
+ try{
+  const r=await api('/v1/dreamer/evidence/expand?'+new URLSearchParams({id:item.id,offset:String(offset)}));if(token!==readerRequest)return;
+  const nodes=[el('p','muted',r.verification),pageControls(r,n=>expandEvidence(item,n)),el('div','prose',r.text),pageControls(r,n=>expandEvidence(item,n)),button('Back to saved observation',()=>evidenceDetail(item),true)];
+  if(r.message_id)nodes.push(button('Read native placement and neighboring context',()=>readNativeMessage(r.message_id,r.offset),true));
+  showDetail(item.title||'Exact source',nodes,'Exact source expansion');
+ }catch(e){if(token===readerRequest)showDetail('Exact source unavailable',[empty('Saved observation retained',e.message),button('Back to saved observation',()=>evidenceDetail(item),true)],'Source revision check');}
+}
+async function readNativeMessage(id,offset=0,placement=null,back=null){
+ const token=++readerRequest;showDetail('Native message',[el('p','loading','Reading this exact message and its placement context…')],'Native Ledger reader');
+ try{
+  const params={id,offset:String(offset)};if(placement){params.conversation=placement.conversation_key;params.edition=placement.edition;}
+  const r=await api('/v1/dreamer/ledger/reader?'+new URLSearchParams(params));if(token!==readerRequest)return;
+  const go=n=>readNativeMessage(id,n,r.selected_placement,back);
+  const nodes=[badge(r.role),el('p','muted',[r.source,r.actor||'Actor unknown',r.model||'Model unknown',date(r.source_time)].join(' · ')),pageControls(r,go),el('div','prose',r.text),pageControls(r,go)];
+  const jump=el('form','toolbar'),label=el('label','','Jump to character offset (starts at zero)'),input=el('input');input.type='number';input.min='0';input.max=String(Math.max(0,r.characters-1));input.value=String(r.offset);input.required=true;label.append(input);jump.append(label,button('Read from offset',()=>{if(jump.reportValidity())go(Number(input.value));},true));jump.addEventListener('submit',e=>{e.preventDefault();if(jump.reportValidity())go(Number(input.value));});nodes.push(jump);
+  const feedback=el('p','muted','Pin this displayed page as evidence. The exact character range and native placement will be saved.');feedback.setAttribute('role','status');
+  const pin=button('Pin this passage as evidence',async()=>{pin.disabled=true;feedback.textContent='Saving this exact passage and source selector…';try{
+   const payload={source_id:'turns-ledger',native_id:id,offset:r.offset,limit:r.limit};if(r.selected_placement){payload.conversation=r.selected_placement.conversation_key;payload.edition=r.selected_placement.edition;}
+   const saved=await api('/v1/dreamer/evidence/pin',payload,crypto.randomUUID());feedback.textContent='Passage saved. It is available in the authoring evidence picker.';feedback.append(button('Inspect saved evidence',()=>evidenceDetail({id:saved.id,title:r.title}),true));
+  }catch(e){feedback.textContent=e.message+' Inspect saved state before retrying an uncertain write.';}finally{pin.disabled=false;}},true);if(!r.text)pin.disabled=true;nodes.push(pin,feedback);
+  if(r.placements.length){
+   const group=el('div','source-row');group.append(el('h3','','Native placements'),el('p','muted','The same message can appear in more than one captured conversation or edition. Branch membership is preserved.'));
+   for(const p of r.placements){const selected=p.conversation_key===r.selected_placement?.conversation_key&&p.edition===r.selected_placement?.edition;
+    group.append(button((selected?'Selected · ':'')+p.conversation_key+' · '+p.edition+' · position '+p.ordinal,()=>readNativeMessage(id,offset,p,back),true));}
+   if(r.placements_truncated)group.append(el('p','muted','First 20 placements shown; this is not a complete occurrence listing.'));nodes.push(group);
+  }
+  const context=el('div','source-row');context.append(el('h3','','Neighboring source context'),el('p','muted',r.context_basis));
+  for(const m of r.context){const b=button((m.message_id===id?'Current · ':'')+m.role+' · '+date(m.source_time)+' · '+m.excerpt,()=>readNativeMessage(m.message_id,0,r.selected_placement,back),true);b.classList.add('context-message');context.append(b);}
+  if(!r.context.length)context.append(el('p','muted','No native placement context was recorded for this message.'));nodes.push(context,jsonDetails('Native pointer, attribution and branch evidence',{pointer:r.pointer,attribution:r.attribution,selected_placement:r.selected_placement,evidence:r.evidence}));if(back)nodes.push(button('Back to reading unit',back,true));showDetail(r.title||'Untitled native message',nodes,'Native message · exact role retained');
+ }catch(e){if(token===readerRequest)showDetail('Native message unavailable',[empty('Owner read did not complete',e.message),...(back?[button('Back to reading unit',back,true)]:[])],'Native Ledger reader');}
+}
+async function nativeUnitDetail(edition,ordinal,after=0){
+ const token=++readerRequest;showDetail('Native reading unit',[el('p','loading','Loading the exact edition membership…')],'Captured history');
+ try{
+  const r=await api('/v1/dreamer/history/unit?'+new URLSearchParams({edition,ordinal:String(ordinal),after:String(after)}));if(token!==readerRequest)return;
+  const u=r.unit,nodes=[badge(u.kind==='T'?'Turn candidate · provisional':'Execution segment'),el('p','muted',u.source+' · '+date(u.source_time)+' · '+u.message_count+' native message placements'),el('p','muted','Time basis: '+u.time_basis+' · Attribution: '+u.attribution+' · Pairing: '+u.pairing)];
+  for(const m of r.members){const b=button(`${m.position} · ${m.role} · ${m.actor||'Actor unknown'} · ${m.excerpt}`,()=>readNativeMessage(m.message_id,0,{conversation_key:u.conversation,edition:u.source_edition},()=>nativeUnitDetail(edition,ordinal,after)),true);b.classList.add('context-message');nodes.push(b);}
+  if(after)nodes.push(button('First members',()=>nativeUnitDetail(edition,ordinal),true));if(r.next_cursor)nodes.push(button('Next members',()=>nativeUnitDetail(edition,ordinal,r.next_cursor),true));
+  nodes.push(jsonDetails('Exact native unit and edition',u),el('p','muted',r.scope));showDetail(u.title||'Native reading unit',nodes,'Captured history · immutable membership');
+ }catch(e){if(token===readerRequest)showDetail('Reading unit unavailable',[empty('Owner read did not complete',e.message)],'Captured history');}
+}
+async function loadNativeHistory(container){
+ const form=el('form','toolbar'),editionLabel=el('label','','Captured reading edition'),edition=el('select');const latest=el('option','','Latest captured edition');latest.value='latest';edition.append(latest);editionLabel.append(edition);
+ const kindLabel=el('label','','Native unit type'),kind=el('select');for(const [value,title] of [['','All units'],['T','Turn candidates'],['E','Execution segments']]){const o=el('option','',title);o.value=value;kind.append(o);}kindLabel.append(kind);
+ const sourceLabel=el('label','','Source family (optional)'),source=el('input');source.placeholder='Exact native family, e.g. Codex';sourceLabel.append(source);
+ const queryLabel=el('label','','Find a title'),query=el('input');query.type='search';query.placeholder='Literal title phrase';queryLabel.append(query);form.append(editionLabel,kindLabel,sourceLabel,queryLabel,button('Browse history',()=>search()));
+ const state=el('p','muted');state.setAttribute('role','status');const results=el('div','collection'),more=button('Load more reading units',()=>search(true),true);more.hidden=true;let cursor=0,pinnedEdition='latest',pinnedFilters={};
+ const editionMore=button('More captured edition choices',()=>loadEditions(),true);let editionCursor=0;
+ async function loadEditions(){editionMore.disabled=true;state.textContent='Loading captured edition choices…';try{const data=await api('/v1/dreamer/history/editions?after='+editionCursor);for(const e of data.items){if([...edition.options].some(o=>o.value===e.edition))continue;const o=el('option','',date(e.created_at)+' · '+e.turns+' T / '+e.segments+' E');o.value=e.edition;edition.append(o);}editionCursor=data.next_cursor;editionMore.hidden=!editionCursor;state.textContent=data.mapping;}catch(e){state.textContent=e.message;}finally{editionMore.disabled=false;}}
+ async function search(append=false){const token=activeRequest;if(!append)results.replaceChildren(el('p','loading','Reading captured history…'));more.disabled=true;try{
+  if(!append)pinnedFilters={kind:kind.value,source:source.value.trim(),q:query.value};const r=await api('/v1/dreamer/history/units?'+new URLSearchParams({...pinnedFilters,edition:append?pinnedEdition:edition.value,after:append?String(cursor):'0'}));if(token!==activeRequest)return;
+  pinnedEdition=r.edition.edition;if(!append)results.replaceChildren();state.textContent=`Pinned ${pinnedEdition} · ${date(r.edition.created_at)} · ${r.edition.messages.toLocaleString()} reading placements, ${r.edition.turns.toLocaleString()} Turn candidates, ${r.edition.segments.toLocaleString()} execution segments. This is captured coverage, not live acquisition.`;
+  for(const u of r.items){const b=el('button','hapa-card');b.type='button';b.dataset.cardType='lore';b.dataset.granularity='standard';b.append(el('span','micro',u.source+' · '+(u.kind==='T'?'Provisional Turn':'Execution segment')),el('h3','',u.title||'Untitled unit'),el('p','muted',u.message_count+' native placements · '+date(u.source_time)),el('div','card-foot',u.pointer));b.addEventListener('click',()=>nativeUnitDetail(u.edition,u.ordinal));results.append(b);}
+  if(!r.items.length&&!append)results.append(empty('No matching reading units','Change the title or source filter. Unknown source times and attribution remain represented.'));cursor=r.next_cursor;more.hidden=!cursor;
+ }catch(e){if(!append)results.replaceChildren(empty('Captured history unavailable',e.message));else state.textContent=e.message;}finally{more.disabled=false;}}
+ form.addEventListener('submit',e=>{e.preventDefault();search();});container.append(form,editionMore,state,results,more);await loadEditions();await search();
+}

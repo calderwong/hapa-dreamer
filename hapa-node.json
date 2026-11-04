@@ -22,7 +22,8 @@
     "docs/REQUIREMENTS.md",
     "docs/DASHBOARD_DESIGN.md",
     "docs/BUILD_SCOPE.md",
-    "docs/FINITE_REVIEW.md"
+    "docs/FINITE_REVIEW.md",
+    "docs/SOURCE_READING.md"
   ],
   "interfaces": {
     "ui": {
@@ -58,12 +59,12 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "23 source scenarios including two fixture interruptions; live ten-source finite review with pause/resume, narrative/Card/collection authoring and narrow layout",
+    "scope": "31 Python scenarios and six transport cases; live captured-history to message/context, pin and exact source expansion; preceding saved-source review/authoring slices",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [
     "Native model/capture/media dispatch not connected",
-    "Full 0\u201311 cycle, richer source expansion and complete board acceptance remain open"
+    "Full 0\u201311 cycle, native semantic hierarchy, richer discovery and complete board acceptance remain open"
   ],
   "board_ref": "hapa-app-hapa-dreamer",
   "source_ref": "/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer",

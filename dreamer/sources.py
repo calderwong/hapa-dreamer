@@ -32,6 +32,13 @@ def readonly(path):
     db.set_progress_handler(lambda: int(time.monotonic() > deadline), 2000)
     try:
         yield db
+    except sqlite3.OperationalError as error:
+        message=str(error)
+        if 'no such table' in message or 'no such column' in message:
+            raise Refusal('source_schema_changed', 'The native owner schema does not match this reader. Saved evidence is retained; review the adapter.',503) from error
+        if 'interrupted' in message or 'locked' in message:
+            raise Refusal('source_read_timeout', 'The bounded native read could not finish. Keep the last good view and narrow the selection.',503) from error
+        raise
     finally:
         db.close()
 

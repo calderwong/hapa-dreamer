@@ -11,10 +11,12 @@ from urllib.parse import parse_qs, urlsplit
 from . import __version__
 from .service import Dreamer
 from .store import Refusal
+from . import reading
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
+STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
 
@@ -110,6 +112,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/sources':result={'sources':[{k:v for k,v in {'id':sid,**cfg}.items() if k!='path'} for sid,cfg in app.sources.config.items()]}
                 elif path=='/v1/dreamer/evidence':result=app.evidence(param('q'),param('kind'),param('source'),int(param('after','0')),int(param('limit','40')))
                 elif path=='/v1/dreamer/evidence/detail':result=app.evidence_detail(param('id'))
+                elif path=='/v1/dreamer/evidence/expand':result=app.expand_evidence(param('id'),int(param('offset','0')),int(param('limit','12000')))
                 elif path=='/v1/dreamer/records':result=app.records(param('kind'),param('q'),int(param('limit','50')))
                 elif path=='/v1/dreamer/records/detail':result=app.record(param('id'),int(param('revision')) if param('revision') else None)
                 elif path=='/v1/dreamer/queue':result=app.queue()
@@ -118,6 +121,10 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','12000')))
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
                 elif path=='/v1/dreamer/ledger/message':result=app.sources.ledger_message(param('source','turns-ledger'),param('id'))
+                elif path=='/v1/dreamer/ledger/reader':result=reading.message(app.sources,param('source','turns-ledger'),param('id'),int(param('offset','0')),int(param('limit','12000')),param('conversation'),param('edition'))
+                elif path=='/v1/dreamer/history/editions':result=reading.editions(app.sources,param('source','turns-ledger'),int(param('after','0')),int(param('limit','20')))
+                elif path=='/v1/dreamer/history/units':result=reading.units(app.sources,param('owner','turns-ledger'),param('edition','latest'),param('kind'),param('source'),param('q'),int(param('after','0')),int(param('limit','30')))
+                elif path=='/v1/dreamer/history/unit':result=reading.unit(app.sources,param('source','turns-ledger'),param('edition'),int(param('ordinal','0')),int(param('after','0')),int(param('limit','32')))
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
