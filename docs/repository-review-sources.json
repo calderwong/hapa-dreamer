@@ -1,0 +1,126 @@
+{
+  "observed_on": "2026-11-04",
+  "actor": "Codex /root",
+  "scope": "three-owner read-only repository assessment",
+  "sources": [
+    {
+      "owner": "ledger",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-do-a-servey-of/work/hapa-turn-ledger/README.md",
+      "sha256": "d73541a483e74e4ae400cbd746b313fda46dfc2d61d3886355d97292da2dc46c",
+      "bytes": 4766,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "ledger",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-do-a-servey-of/work/hapa-turn-ledger/AGENTS.md",
+      "sha256": "cca73ee0a795b7419ef9b48b132581838483331004d4a489b02311c07548212e",
+      "bytes": 2760,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "ledger",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-do-a-servey-of/work/hapa-turn-ledger/docs/IMPLEMENTATION_STATUS.md",
+      "sha256": "f99dfc1197cf8b7ce1050f60df8f488b2a90409541ab1ef8f951da4a736a3611",
+      "bytes": 37978,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "ledger",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-do-a-servey-of/work/hapa-turn-ledger/docs/EXECUTION_PLAN.md",
+      "sha256": "48910b1cfcb9f087ae9e2fa2a9ea5564c3bad5636c8c92d4408bf90aa3c65c6d",
+      "bytes": 13991,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "ledger",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-do-a-servey-of/work/hapa-turn-ledger/turn_ledger/corpus.py",
+      "sha256": "d742601be1a794de86e3de883bf1f7e3a76a9c9de1b0bf07d2947458725d3c2d",
+      "bytes": 26328,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "ledger",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-do-a-servey-of/work/hapa-turn-ledger/turn_ledger/web.py",
+      "sha256": "53bb0da0d0a212f9b8d02c0a42cf458050ca1fcaba9431b876cd1f633ad980b0",
+      "bytes": 40912,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "graph",
+      "path": "/Users/calderwong/Documents/Codex/2026-06-06/can-you-review-the-ecosystem-and/work/hapa-graphify/README.md",
+      "sha256": "4fa7c57aaa03ae48d922bd00fc391ec7c5bab5bf46cb824b7fb4fd116485c4aa",
+      "bytes": 6915,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "graph",
+      "path": "/Users/calderwong/Documents/Codex/2026-06-06/can-you-review-the-ecosystem-and/work/hapa-graphify/AGENTS.md",
+      "sha256": "d5b410f78e5bef24c18c242c2ff54d3480b3698322409d2aa10225f437a6b1f8",
+      "bytes": 4375,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "graph",
+      "path": "/Users/calderwong/Documents/Codex/2026-06-06/can-you-review-the-ecosystem-and/work/hapa-graphify/docs/FEATURE_PARITY.md",
+      "sha256": "83e008649b4acc7d1177ecd503f7361b28b3cd0e6bed4fd23d00d7827863cb8d",
+      "bytes": 4818,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "graph",
+      "path": "/Users/calderwong/Documents/Codex/2026-06-06/can-you-review-the-ecosystem-and/work/hapa-graphify/docs/API.md",
+      "sha256": "48ec41cd9c74569d5dd43d4cfad62da62cc7db6c893c5213664f2a42d30c5748",
+      "bytes": 4063,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "graph",
+      "path": "/Users/calderwong/Documents/Codex/2026-06-06/can-you-review-the-ecosystem-and/work/hapa-graphify/hapa_graphify/api.py",
+      "sha256": "a98c8dc4f7af6f9088606b7f755326d15b19d596bf1134a4fd9a2d85a3c1a707",
+      "bytes": 13363,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "graph",
+      "path": "/Users/calderwong/Documents/Codex/2026-06-06/can-you-review-the-ecosystem-and/work/hapa-graphify/hapa_graphify/core.py",
+      "sha256": "c6f6f91edbc32e3f7187948337a09cf5ac67aca0200f83fec10a91201176c88e",
+      "bytes": 155399,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "board",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/README.md",
+      "sha256": "ea636913bd359cde7946d36a58e6ad2f12e82f17727374ec80cf4053495711be",
+      "bytes": 7896,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "board",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/AGENTS.md",
+      "sha256": "ac4cc1222ee8514f9b119f30fa779d4a21c335b5d22b0320b94e64290ff4d358",
+      "bytes": 6382,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "board",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/docs/OVERWATCH_KANBAN_PROTOCOL.md",
+      "sha256": "60cde53462d3c9ce763e2e29560c162789bc68bc214f0f6e1880495119dcd19a",
+      "bytes": 38360,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "board",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/server.mjs",
+      "sha256": "189ef5ff09cdb5958905fc28014b53d3193f71484066e9e067247c8bc7166982",
+      "bytes": 13674,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    },
+    {
+      "owner": "board",
+      "path": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/src/overwatch-core.mjs",
+      "sha256": "70396297f870321841c173c52b26a39317c20c83e3e92c7227a31b423dbae557",
+      "bytes": 81009,
+      "inspection": "README/AGENTS and current execution route read; long implementation/status files inspected at relevant sections, not a whole-file semantic audit"
+    }
+  ]
+}

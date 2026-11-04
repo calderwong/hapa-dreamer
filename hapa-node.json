@@ -26,7 +26,8 @@
     "docs/FINITE_REVIEW.md",
     "docs/SOURCE_READING.md",
     "docs/TRUTH.md",
-    "docs/CONTEXT.md"
+    "docs/CONTEXT.md",
+    "docs/REPOSITORY_REVIEW.md"
   ],
   "interfaces": {
     "ui": {

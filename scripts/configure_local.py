@@ -21,12 +21,16 @@ for project in ['hapa-app-hapa-dreamer','hapa-app-hapa-turns-ledger','hapa-app-h
  config['board:'+project]={'kind':'board','path':str(board/'data'/project/'events.ndjson'),'project_id':project,'owner':'hapa-overwatch-kanban'}
 campaign=ledger/'runtime/restart-proof/volumes-campaign-20261004'
 config['turns-library']={'kind':'volume_campaign','path':str(campaign/'queue.sqlite'),'withholds_path':str(campaign/'view-withholds.json'),'packet_roots':[str(campaign/'claims'),str(campaign/'revision-2/batches')],'ledger_source':'turns-ledger','owner':'hapa-turns-ledger'}
+config['repository-review']={'kind':'document','path':str(root/'docs/REPOSITORY_REVIEW.md'),'title':'Three-owner repository assessment','owner':'hapa-dreamer','scope':'attributed source inspection with exact native hash manifest; not independent owner acceptance'}
 p=root/'data/sources.json'
 if not p.parent.is_dir():raise SystemExit('Initialize Dreamer first.')
 if p.exists():
  existing=json.loads(p.read_text())
  if existing!=config:
-  if '--add-library' not in sys.argv or existing!={k:v for k,v in config.items() if k!='turns-library'}:raise SystemExit('Existing source configuration differs; review rather than overwrite.')
+  before_review={k:v for k,v in config.items() if k!='repository-review'}
+  if '--add-repository-review' in sys.argv and existing==before_review:pass
+  elif '--add-library' in sys.argv and existing=={k:v for k,v in before_review.items() if k!='turns-library'}:config=before_review
+  else:raise SystemExit('Existing source configuration differs; review rather than overwrite.')
   # One exact additive migration; prior configuration is recoverable from the preceding source commit.
   candidate=p.with_suffix('.json.pending')
   fd=os.open(candidate,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)

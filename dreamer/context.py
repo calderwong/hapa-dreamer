@@ -5,7 +5,7 @@ from .store import Refusal,encoded,now
 STAGES=[
  (0,'Turn capture and mining','partial','Saved Ledger search, exact message reading and source-family inventory; no new capture or automatic mining dispatch.','/v1/dreamer/coverage'),
  (1,'History against intentions and work','partial','Captured reading history and native Volume expansion; complete semantic hierarchy and goal/outcome comparison remain open.','/v1/dreamer/library'),
- (2,'Repository review','partial','Dated exact-root observations; six-dimension semantic assessment of representative owners remains open.','/v1/dreamer/truth'),
+ (2,'Repository review','partial','Three representative owners assessed across protocol/docs/intention/utility/research/work; wider recurring ecosystem assessment remains open.','/v1/dreamer/truth'),
  (3,'Story, graph and knowledge gaps','not_implemented','Authored records exist; typed graph and systematic gap routing are not implemented.','/v1/dreamer/records'),
  (4,'Research and knowledge delivery','not_implemented','No automatic deep-research pass or acknowledged knowledge-owner delivery.','/v1/dreamer/records?kind=research'),
  (5,'Boards and priorities','partial','Selected native task snapshots and cited proposals; no automatic priority change or proposal application.','/v1/dreamer/evidence?kind=task'),
@@ -51,7 +51,7 @@ def compile_packet(app,purpose,max_bytes):
                         'Fresh-read current Hapa grounding and execution instructions before acting.',
                         'Local event integrity is verified separately from independent-device recovery.'],
             'truth_rule':'Facts, source reports, inference, creative Lore and authored review overlays retain their own status. Original observation time is not current operational proof.',
-            'next_action':'Continue the implementation board using existing saved evidence; next independent work is exact history/intent comparison and representative repository/work review. Recheck native gates before any dispatch.',
+            'next_action':'Continue exact history/intent comparison and evidence-linked work prioritization using the three-owner review. Qualify passive Graphify reads and conflict-safe board apply before dispatch; preserve native holds.',
             'latest_by_kind':latest,'record_expansion':'GET /v1/dreamer/records/detail?id=ID&revision=REVISION; exact membership/evidence is checked at read time.',
             'output_refs':refs,'omissions':['Raw corpus/media and full owner records omitted; expand exact cited evidence.',
                 'At most 100 latest authored records are considered. Additional records require their native discovery route.',
