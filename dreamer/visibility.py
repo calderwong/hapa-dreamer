@@ -6,6 +6,7 @@ from .service import unpack
 from .store import Refusal, digest, now
 
 RULES=[
+ {'id':'exact_flagged_fragment','owner':'Dreamer semantic reader','applies_to':'Exact copied native labels/summaries within semantic fields','behavior':'Replace only identifiable copies of the flagged text with a visible notice. Topics, Bodies and Libraries are not hidden because they link to a flag. Field notices retain exact source reference and reason; this is not a general secret scanner.','route':'dreamer/semantic.py:mask'},
  {'id':'native_interpretation_policy','owner':'Hapa Turns Ledger','applies_to':'Flagged first-pass summaries','behavior':'Owner-file flags with recorded reasons; originals remain with Ledger.','route':'dreamer/library.py:policy'},
  {'id':'volume_dependency_guard','owner':'Dreamer reader policy','applies_to':'Volume text citing a flagged interpretation','behavior':'The current reader withholds the entire derived Volume. This is conservative Dreamer behavior, not an additional human decision or proof that every sentence is sensitive.','route':'dreamer/library.py:read'},
  {'id':'explicit_evidence_restriction','owner':'Dreamer control store','applies_to':'Evidence marked restricted','behavior':'Content excluded; legacy boolean has no reason/actor/time fields. Missing attribution is reported, not invented.','route':'dreamer/service.py:check_evidence'},
@@ -47,13 +48,16 @@ def snapshot(app):
             entries.extend({'id':sid+':'+ref,'source_id':sid,'native_ref':ref,'reason':text,'rule':'native_interpretation_policy',
                 'authority':'existing native policy; not a new Dreamer restriction','decision_time':None,'actor':None} for ref,text in sorted(flags.items()))
         except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:policy_errors.append({'source_id':sid,**reason(exc)})
-    affected=[];evstate={};recordstate={}
+    affected=[];partial_displays=[];evstate={};recordstate={}
     with app.store.connect() as db:
         totals={t:db.execute('SELECT count(*) FROM '+t).fetchone()[0] for t in ['evidence','records','queue','runs']}
         evs=db.execute('SELECT * FROM evidence ORDER BY rowid LIMIT 4000').fetchall()
         for raw in evs:
             ev=unpack(raw);problem=None
-            try:app.check_evidence(ev)
+            try:
+                checked=app.check_evidence(ev)
+                notices=(checked or {}).get('visibility',{}).get('masked_fragments',[])
+                if notices:partial_displays.append({'id':ev['id'],'native_ref':ev['native_id'],'source_id':ev['source_id'],'kind':ev['kind'],'masked_fragments':notices,'whole_output_hidden':False})
             except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:problem=reason(exc)
             evstate[ev['id']]=problem
             if problem:affected.append({'id':ev['id'],'kind':'evidence','source_id':ev['source_id'],'native_ref':ev['native_id'],
@@ -96,10 +100,10 @@ def snapshot(app):
     scanned={'evidence':len(evs),'records':len(records),'queue':len(queues),'runs':len(runs)}
     coverage={'totals':totals,'inspected':scanned,'complete_for_dreamer_store':totals==scanned,
         'native_catalog_impact':'See the native Library audit below. Policy entries and affected Volumes are separate counts.',
-        'native_semantic_reader':'not included in this audit; not currently exposed by Dreamer',
+        'native_semantic_reader':'Available through Library. Selected pages and pinned summaries expose exact field notices; this audit checks saved pins, not every native semantic field.',
         'unknowns':['Restriction decision timestamps and verified author identities are absent from the native policy.','No claim to enumerate hidden content in unregistered apps, providers or native views.']}
-    counts={'native_policy_entries':len(entries),'policy_read_errors':len(policy_errors),'restricted_outputs':sum(a['category']=='restriction' for a in affected),'unavailable_outputs':sum(a['category']=='unavailable' for a in affected),'affected_outputs':len(affected),'native_withheld_volumes':library_audit.get('withheld_total'),'native_catalog_entries_inspected':library_audit.get('scanned_total')}
-    state={'policies':policies,'policy_entries':entries,'policy_errors':policy_errors,'affected':affected,'counts':counts,'coverage':coverage,'library_audit':library_audit}
+    counts={'native_policy_entries':len(entries),'policy_read_errors':len(policy_errors),'restricted_outputs':sum(a['category']=='restriction' for a in affected),'unavailable_outputs':sum(a['category']=='unavailable' for a in affected),'affected_outputs':len(affected),'native_withheld_volumes':library_audit.get('withheld_total'),'native_catalog_entries_inspected':library_audit.get('scanned_total'),'partially_masked_pinned_outputs':len(partial_displays)}
+    state={'policies':policies,'policy_entries':entries,'policy_errors':policy_errors,'affected':affected,'partial_displays':partial_displays,'counts':counts,'coverage':coverage,'library_audit':library_audit}
     watermark=digest(state);previous=json.loads(old['payload']) if old else None
     return bounded({'schema':'hapa.dreamer.visibility.v1','observed_at':now(),'watermark':watermark,**state,'rules':RULES,
         'last_recorded':{'at':old['at'],'watermark':previous['watermark'],'counts':previous['counts'],'changed':previous['watermark']!=watermark} if old else None,
@@ -114,7 +118,8 @@ def observe(app,key):
     items={e['id']:digest(e) for e in view['policy_entries']}
     items.update({a['id']+':'+str(a.get('revision','')):digest(a) for a in view['affected']})
     items.update({'native-volume:'+a['edition_ref']:digest(a) for a in view['library_audit'].get('affected',[])})
-    payload={'watermark':view['watermark'],'counts':view['counts'],'coverage':view['coverage'],'items':items,'policies':view['policies'],'policy_entries':view['policy_entries'],'affected':view['affected'],'policy_errors':view['policy_errors'],'library_audit':view['library_audit']}
+    items.update({'partial:'+a['id']:digest(a) for a in view['partial_displays']})
+    payload={'watermark':view['watermark'],'counts':view['counts'],'coverage':view['coverage'],'items':items,'policies':view['policies'],'policy_entries':view['policy_entries'],'affected':view['affected'],'partial_displays':view['partial_displays'],'policy_errors':view['policy_errors'],'library_audit':view['library_audit']}
     def save(db):
         old=db.execute("SELECT payload FROM events WHERE type='visibility.observed' ORDER BY seq DESC LIMIT 1").fetchone();prior=json.loads(old[0]) if old else None
         if prior and prior['watermark']==view['watermark']:return {'ok':True,'state':'unchanged','watermark':view['watermark'],'counts':view['counts']}

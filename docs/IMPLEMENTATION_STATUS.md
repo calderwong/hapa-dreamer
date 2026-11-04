@@ -195,3 +195,25 @@ four Volume references, separate counts and observed history; repeated observati
 adds no duplicate event. New DRM-52 records this scoped outcome. Full 0–11 process,
 source acquisition, semantic hierarchy, native dispatch and general UI acceptance
 remain open; the active goal is not complete.
+
+## Native semantic history qualification — November 4
+
+DRM-09 existing-history acceptance is verified across saved Ledger editions,
+Volumes, enriched Chapter inputs and native semantic Chapters/Topics/Bodies/
+Libraries. Names and exact pointers preserve these distinct owner levels and the
+separate authored Narrative mapping. Live navigation reaches the original message,
+with roles, dates, branch placements and neighboring context. Unique coverage
+unions message revision IDs instead of summing overlapping memberships.
+
+69 Python cases and six transport cases passed. Current native edition contains
+7,477 Chapters, 44,704 Topics, 14 Bodies and four Libraries; selected Hapa Protocol
+topic resolves 655 unique revisions across 137 units. Source data remains native
+and query-only. Exact copied flagged fragments receive visible notices; parents
+remain navigable. One saved citation with a masked fragment appears in appended
+visibility history; zero whole saved outputs are withheld at this observation.
+
+The passive reader's verified prerequisites are the native routes and owner
+contract reviews (DRM-12/13). DRM-02's future writer choice and DRM-06's global
+correction propagation remain open; neither is claimed completed by this reader.
+See SEMANTIC_HISTORY.md for exact scope, limits and provenance. No native worker
+was resumed and no full edition was copied to local storage.

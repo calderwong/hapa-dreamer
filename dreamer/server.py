@@ -16,6 +16,7 @@ from . import library
 from . import truth
 from . import work
 from . import visibility
+from . import semantic
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
@@ -25,6 +26,7 @@ STATIC['/library.js']=('library.js','text/javascript; charset=utf-8')
 STATIC['/intentions.js']=('intentions.js','text/javascript; charset=utf-8')
 STATIC['/work.js']=('work.js','text/javascript; charset=utf-8')
 STATIC['/visibility.js']=('visibility.js','text/javascript; charset=utf-8')
+STATIC['/semantic.js']=('semantic.js','text/javascript; charset=utf-8')
 STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
@@ -131,6 +133,10 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/library':result=library.catalog(app.sources,param('source','turns-library'),param('q'),int(param('after','0')),int(param('watermark')) if param('watermark') else None,int(param('limit','12')))
                 elif path=='/v1/dreamer/library/volume':result=library.read(app.sources,param('source','turns-library'),param('ref'))
                 elif path=='/v1/dreamer/library/chapter':result=library.chapter(app.sources,param('source','turns-library'),param('batch'),param('ref'))
+                elif path=='/v1/dreamer/semantic/editions':result=semantic.editions(app.sources,param('source','turns-ledger'),int(param('before')) if param('before') else None)
+                elif path=='/v1/dreamer/semantic/nodes':result=semantic.nodes(app.sources,param('source','turns-ledger'),param('edition','latest'),param('level','libraries'),param('q'),int(param('after','0')),int(param('limit','20')))
+                elif path=='/v1/dreamer/semantic/node':result=semantic.resolve(app.sources,param('source','turns-ledger'),param('pointer'),int(param('after','0')),int(param('limit','20')),int(param('parent_after','0')))
+                elif path=='/v1/dreamer/semantic/coverage':result=semantic.coverage(app.sources,param('source','turns-ledger'),param('pointer'))
                 elif path=='/v1/dreamer/sources':result={'sources':[{k:v for k,v in {'id':sid,**cfg}.items() if k!='path'} for sid,cfg in app.sources.config.items()]}
                 elif path=='/v1/dreamer/evidence':result=app.evidence(param('q'),param('kind'),param('source'),int(param('after','0')),int(param('limit','40')))
                 elif path=='/v1/dreamer/evidence/detail':result=app.evidence_detail(param('id'))
@@ -150,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md'}
+                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -163,6 +169,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/records':result=app.save_record(body,key)
                 elif path=='/v1/dreamer/evidence/pin':result=app.pin_message(body,key)
                 elif path=='/v1/dreamer/library/pin':result=app.pin_volume(body,key)
+                elif path=='/v1/dreamer/semantic/pin':result=app.pin_semantic(body,key)
                 elif path=='/v1/dreamer/card-runs/prepare':result=app.prepare_card_run(body,key)
                 elif path=='/v1/dreamer/reviews/prepare':result=app.prepare_review(body,key)
                 elif path=='/v1/dreamer/reviews/advance':result=app.advance_review(body,key)

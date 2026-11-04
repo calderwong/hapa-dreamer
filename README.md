@@ -76,3 +76,10 @@ display limits are distinguished. The Overview shows counts; the detail view
 lists exact references and recorded reasons, unknown author/times, and observed
 change history. Native Library impact is counted through a resumable metadata
 census. See [visibility scope and controls](docs/VISIBILITY.md).
+
+
+**Native semantic history** is available from Library → Browse Chapters, Topics,
+Bodies & Libraries. Search saved editions, follow overlapping members to exact
+Turns/messages, count unique source revisions and pin safe summaries. Exact copied
+flagged fragments receive visible notices; parent links do not hide whole nodes.
+See [scope, source counts and parity](docs/SEMANTIC_HISTORY.md).

@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
 
@@ -123,7 +123,7 @@ class Dreamer:
             items=[];excluded=[];older=0;cursor=after;examined=0
             for row in rows[:500]:
                 cursor=row['rowid'];examined+=1
-                if row['id'] in current or row['kind'] in {'turn_message','library_volume'}:
+                if row['id'] in current or row['kind'] in {'turn_message','library_volume','semantic_node'}:
                     try:self.check_evidence(unpack(row))
                     except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:
                         from .visibility import reason
@@ -145,10 +145,32 @@ class Dreamer:
 
     def check_evidence(self,ev):
         if not ev or ev['restricted']:raise Refusal('source_restricted','Source access was withdrawn.',403)
+        if ev['kind']=='semantic_node':
+            from .semantic import resolve
+            cfg=self.sources.config.get(ev['source_id'],{})
+            if str(Path(cfg.get('path','')).resolve())!=ev['locator']['path']:raise Refusal('source_route_changed','The registered semantic source differs from this citation.')
+            native=resolve(self.sources,ev['source_id'],ev['locator']['pointer'])
+            if native['citation_digest']!=ev['locator']['content_digest']:
+                raise Refusal('source_restricted' if native['node']['visibility']['masked_fragments'] else 'source_revision_changed','The current safe native summary differs from this pinned projection; inspect its explicit visibility notices.')
+            return {'visibility':native['node']['visibility']}
         if ev['kind']=='library_volume':
             from .library import read
             loc=ev['locator'];native=read(self.sources,ev['source_id'],loc['edition_ref'])
             if digest(native['edition'])!=loc['content_digest']:raise Refusal('source_revision_changed','Pinned native Volume content changed.')
+
+    def pin_semantic(self,payload,key):
+        from .semantic import resolve
+        from .sources import evidence
+        source=required_text(payload,'source_id',160);ref=required_text(payload,'pointer',200)
+        native=resolve(self.sources,source,ref);body=encoded(native['citation'])
+        if len(body)>12000:raise Refusal('source_limit','Selected summary exceeds the citation budget; cite its original messages instead.',413)
+        ev=evidence(source,ref,native['node']['name'],'semantic_node',body,{'kind':'native_semantic_summary','pointer':ref,
+            'path':str(Path(self.sources.config[source]['path']).resolve()),'content_digest':native['citation_digest'],'policy_sha256_at_pin':native['policy_sha256']},native['edition']['recorded_at'],'unreviewed_native_interpretation')
+        def pin(db):
+            db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
+            self.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':source,'native_id':ref},key)
+            return {'ok':True,'id':ev['id'],'scope':'bounded native summary projection, with visible field masking and exact source pointers; not factual acceptance'}
+        return self.store.mutation(key,payload,pin)
 
     def pin_volume(self,payload,key):
         from .library import read

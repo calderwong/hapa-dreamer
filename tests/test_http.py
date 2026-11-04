@@ -90,6 +90,10 @@ class HttpTests(unittest.TestCase):
         event=json.loads(body)['items'][0]
         status,_,body=self.request('GET','/v1/dreamer/visibility/observation?seq='+str(event['seq']),headers)
         self.assertEqual(status,200);self.assertIn('observation',json.loads(body))
+        for path in ['/v1/dreamer/semantic/editions','/v1/dreamer/semantic/nodes']:
+            self.assertEqual(self.request('GET',path)[0],401)
+            status,_,body=self.request('GET',path,headers)
+            self.assertEqual(status,404);self.assertEqual(json.loads(body)['error'],'source_unavailable')
 
     def test_session_rejects_each_missing_gate_and_foreign_fetch_site(self):
         for field in ['Origin','Sec-Fetch-Site','X-Hapa-Intent']:

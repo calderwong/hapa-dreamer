@@ -54,6 +54,11 @@ def expand(sources,ev,offset=0,limit=12000):
     cfg=sources.config.get(ev['source_id'])
     if not cfg:raise Refusal('source_unregistered','This source is no longer registered.',403)
     loc=ev['locator'];kind=cfg['kind']
+    if ev['kind']=='semantic_node':
+        from .semantic import resolve
+        native=resolve(sources,ev['source_id'],loc['pointer'])
+        if native['citation_digest']!=loc['content_digest']:raise Refusal('source_revision_changed','Pinned safe semantic projection differs from the current source/controls.')
+        return {**page(json.dumps(native,ensure_ascii=False,indent=2),offset,limit),'evidence_id':ev['id'],'verification':'exact selected native summary projection; current field masking and source membership retained'}
     if ev['kind']=='library_volume':
         from .library import read
         record=read(sources,ev['source_id'],loc['edition_ref'])

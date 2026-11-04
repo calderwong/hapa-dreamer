@@ -11,7 +11,8 @@
     "Author narrative editions and six-field Card designs",
     "Prepare context and model-variant queues",
     "Explore existing native Volumes and recover their original conversation evidence",
-    "Inspect every registered hiding rule, recorded reason, affected output and observed change history"
+    "Inspect every registered hiding rule, recorded reason, affected output and observed change history",
+    "Navigate native semantic Chapters, Topics, Bodies and Libraries to exact source messages"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -29,7 +30,8 @@
     "docs/TRUTH.md",
     "docs/CONTEXT.md",
     "docs/REPOSITORY_REVIEW.md",
-    "docs/VISIBILITY.md"
+    "docs/VISIBILITY.md",
+    "docs/SEMANTIC_HISTORY.md"
   ],
   "interfaces": {
     "ui": {
@@ -65,12 +67,12 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "64 Python scenarios and six transport cases; live visibility counts/reasons/history; native census of 2,587 Volumes plus earlier context, board, intentions, Truth and source-reader slices",
+    "scope": "69 Python scenarios and six transport cases; live native semantic topic \u2192 Chapter \u2192 Turn \u2192 original message; unique coverage, precise field notices and saved visibility history; previous Library, Truth, context, board and intention slices",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [
     "Native model/capture/media dispatch not connected",
-    "Full 0\u201311 cycle, native semantic hierarchy, richer discovery and complete board acceptance remain open"
+    "Full 0\u201311 cycle, broader discovery and complete board acceptance remain open"
   ],
   "board_ref": "hapa-app-hapa-dreamer",
   "source_ref": "/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer",

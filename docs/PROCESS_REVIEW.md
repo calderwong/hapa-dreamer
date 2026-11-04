@@ -62,3 +62,31 @@ catalog forecast: 2,587 entries, at least 13 advances, approximately 3–30 seco
 of native reads depending on packet overlap; measure the actual pass. This is a
 read-only metadata census, not capture, inference, migration or backup. The existing
 owned-child HTTP and interruption fixtures are reused for final qualification.
+
+Native semantic hierarchy adds no process/thread/worker/native write. Pre-change
+recovery is source 94ad54b plus the retained control/event prefix. Hapa app standards
+were freshly read at pickup; shared grounding/storage/durability remain retained in
+this context. SQLite may parse one existing semantic edition up to 64 MiB internally;
+only selected fields cross into Python, never the whole edition or a new disk copy.
+The actual latest edition is about 37.8 MB, 7,477 Chapters, 44,704 Topics, 14 Bodies,
+4 Libraries. Edition pages return at most five metadata rows; discovery returns 20
+nodes from at most 200 query candidates; detail pages return 20 members/parents.
+Current owner flags map through the inspected volume_sources contract: Ornith
+result IDs belong to this Ledger, Luna numeric IDs belong to a separate owner DB.
+Only exact copies of flagged labels/summaries are replaced with explicit notices;
+parents are not suppressed by linked membership. Original text remains owner-held.
+At most 100 flag records are read transiently for exact comparison, without logging
+or retaining their sensitive payload. Safe summary pins use existing 12,000-character
+and aggregate control-store limits; changing only a linked flag does not invalidate
+an unchanged safe parent citation.
+
+Coverage resolves at most 100,000 structural nodes/reading units, at most 8 MiB of
+projected membership metadata per level and a 2 MiB key selection, then counts a
+union of exact message revision IDs in native SQLite. Existing two-second query
+budget applies; oversized/slow scope refuses without partial counts or writes.
+Actual latest edition/list/detail measured 0.594 s and peak RSS 96,288,768 bytes;
+Build and operate coverage measured 1.079 s, peak RSS 120,766,464 bytes (this Mac,
+Python 3.9). That single selected Library has 91,948 unique message revisions,
+7,574 reading units and 134,878 placements. These are saved-edition membership
+counts, not latest-corpus coverage or independent factual acceptance. Query timing
+is per selected request; no whole-history generation or native worker is admitted.

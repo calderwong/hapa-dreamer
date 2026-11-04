@@ -19,7 +19,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['prepare-review','advance-review','control-review','pin-message','pin-volume']:
+    for command in ['prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000)
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -34,6 +34,10 @@ def main():
     p=sub.add_parser('library');p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark',type=int);p.add_argument('--source',default='turns-library')
     p=sub.add_parser('library-volume');p.add_argument('ref');p.add_argument('--source',default='turns-library')
     p=sub.add_parser('library-chapter');p.add_argument('batch');p.add_argument('ref');p.add_argument('--source',default='turns-library')
+    p=sub.add_parser('semantic-editions');p.add_argument('--source',default='turns-ledger');p.add_argument('--before',type=int)
+    p=sub.add_parser('semantic-nodes');p.add_argument('--source',default='turns-ledger');p.add_argument('--edition',default='latest');p.add_argument('--level',default='libraries');p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0)
+    p=sub.add_parser('semantic-node');p.add_argument('pointer');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0);p.add_argument('--parent-after',type=int,default=0)
+    p=sub.add_parser('semantic-coverage');p.add_argument('pointer');p.add_argument('--source',default='turns-ledger')
     sub.add_parser('work-boards')
     sub.add_parser('visibility')
     p=sub.add_parser('visibility-history');p.add_argument('--before',type=int)
@@ -92,6 +96,18 @@ def main():
         elif cmd=='inspect-library-visibility':
             from .visibility import inspect_library
             result={'ok':True,'dry_run':True,'effects':'Read at most 200 native catalog entries; append control metadata and a durable cursor only'} if args.dry_run else inspect_library(app,{'source_id':args.source,'restart':args.restart},args.request_key)
+        elif cmd=='semantic-editions':
+            from .semantic import editions
+            result=editions(app.sources,args.source,args.before)
+        elif cmd=='semantic-nodes':
+            from .semantic import nodes
+            result=nodes(app.sources,args.source,args.edition,args.level,args.query,args.after)
+        elif cmd=='semantic-node':
+            from .semantic import resolve
+            result=resolve(app.sources,args.source,args.pointer,args.after,parent_after=args.parent_after)
+        elif cmd=='semantic-coverage':
+            from .semantic import coverage
+            result=coverage(app.sources,args.source,args.pointer)
         elif cmd=='library':
             from .library import catalog
             result=catalog(app.sources,args.source,args.query,args.after,args.watermark)
@@ -126,11 +142,11 @@ def main():
         elif cmd=='refresh':
             selected=args.sources.split(',')
             result={'ok':True,'dry_run':True,'registered':all(s in app.sources.config for s in selected),'sources':selected,'effects':'Read selected native snapshots; write only Dreamer projections'} if args.dry_run else app.refresh(selected,args.request_key)
-        elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-message','pin-volume'}:
+        elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic'}:
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             payload=json.loads(p.read_text())
-            action={'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review,'pin-message':app.pin_message,'pin-volume':app.pin_volume}[cmd]
+            action={'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review,'pin-message':app.pin_message,'pin-volume':app.pin_volume,'pin-semantic':app.pin_semantic}[cmd]
             result={'ok':True,'dry_run':True,'schema_validation':'not executed','effects':'Write scoped Dreamer records only; no native dispatch'} if args.dry_run else action(payload,args.request_key)
         print(json.dumps(result,ensure_ascii=False))
         return 0 if result.get('ok',True) else 1

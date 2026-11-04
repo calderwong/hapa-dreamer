@@ -22,3 +22,11 @@ as an attributed source. Its reasons are native author reports, not new Dreamer
 credential findings. Dreamer owns the audit, conservative inherited-view rules,
 counts, history and UI; their publication does not prove human endorsement of
 each inherited restriction. Original sensitive content is not copied to telemetry.
+
+
+The semantic history reader adapts Hapa Turns Ledger's `semantic.py`,
+`semantic_projection.py`, `domain_projection.py` and `volume_sources.py` identity,
+level, membership and source-namespace contracts. Ledger owns all saved semantic
+editions and synthesis. Dreamer owns the bounded projection, exact-fragment notices,
+deduplicated selected-source union and UI/API/CLI navigation; no native author or
+model result is claimed as Dreamer-authored or accepted knowledge.
