@@ -20,6 +20,7 @@ STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
 STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
 STATIC['/library.js']=('library.js','text/javascript; charset=utf-8')
+STATIC['/intentions.js']=('intentions.js','text/javascript; charset=utf-8')
 STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
@@ -139,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md'}
+                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)

@@ -21,3 +21,13 @@ Exact-source/history readers: no new process or worker path. Per request: one re
 Library reader: same single process, no new child/thread path. Eleven sources are now registered. The native catalog has 2,587 entries in 430 batches; discovery requests inspect at most 200 entries and return at most 20. No full catalog is copied. Native result records are SQL-size-filtered to 128 KiB before fetch; input packets retain native 100,000/120,000-byte ceilings and exact registered directories. Per-request transient caching is bounded to 200 packets (24 MB input), within the earlier estimated parse envelope. Only explicit bounded citations enter the existing 128 MiB private store. Semantic whole editions above the earlier 16 MiB boundary remain outside this adapter. Configuration migration adds the exact reviewed source to the exact prior configuration, atomically, and refuses unknown variants.
 
 Truth projection and reviews add no process path or schema migration. Reads use bounded existing control-store records; exact limits are in `TRUTH.md`. New writes append only ordinary versioned Dreamer records/events under the same admission limit. Current verification used the reviewed HTTP child and sequential interruption children. A denied local-port bind in ordinary test execution created no child; its temporary directory was removed before the HTTP-only permissioned run. No retry after a stalled child was attempted.
+
+Intentions/history comparisons reuse the same record transaction, request ceiling,
+aggregate storage admission and immutable editions. No schema migration, native
+write, process, thread, provider call or new corpus is introduced. At most 16 goal
+editions and 80 cited claims are admitted per comparison, within the existing
+256 KiB envelope; lineage keeps the existing 1,024-record traversal ceiling.
+The pre-change recovery point is source commit 812008b plus the existing retained
+record/event prefix; new records append without rewriting earlier editions.
+Current-context grounding/Agent Start/app standards/storage/durability and process
+rules were freshly read for this slice; no awareness-ledger persistence is claimed.

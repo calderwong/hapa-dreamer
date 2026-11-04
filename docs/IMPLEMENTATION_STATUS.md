@@ -99,3 +99,35 @@ Two new context scenarios passed, plus all twelve existing domain cases affected
 Turns Ledger, Graphify and Overwatch now have explicit six-dimension source assessments and reuse decisions in `REPOSITORY_REVIEW.md`, with seventeen exact file hashes and inspected Git revisions. Three source-linked findings were saved and read back in Dreamer; fourteen authored records now exist. The assessment itself is the twelfth registered source, explicitly attributed to Dreamer inspection rather than presented as independent native acceptance. Existing native audit observations retain their earlier dates/revisions.
 
 The review identifies a precise Graphify documentation mismatch (`/api/sources` lists sources but the parity matrix also labels it validation), report-writing behavior on selected GET routes, and generic board append replay/conflict qualification distinct from the Avatar branch. These findings came from static source inspection; no exploit, broad tests, source mutation, new native service or worker was run. Current Ledger source instructions preserve its completed enrichment and paused dispatch. Graphify's current revision differs from the dated audit, and Overwatch's untracked work remains preserved. Wider recurring repository review and owner repairs remain open.
+
+## Cited intentions and history comparisons — November 4, 2026
+
+The new Intentions & History surface distinguishes original human statements,
+source declarations and authored inferences. Goals retain exact evidence, known
+time, optional sourced priority/deadline, status and immutable editions. History
+comparisons pin exact goal editions and give ten dimensions separate cited claims
+or explicit evidence gaps. Source reports cannot become observed results without
+an observation basis and scoped verification account. Later or unknown evidence
+requires a retrospective label. Newer intention editions flag earlier comparisons
+for review; inherited source restrictions also cover pinned intentions.
+
+The complete 51-case Python suite passed in 0.955 seconds; six browser transport
+cases passed. The owned HTTP and interruption children exited, the temporary
+fixture inventory returned to empty, and only the intended foreground Dreamer
+app was replaced. Six targeted intention cases passed again after adding readable
+pinned-intention titles to the detail response. No worker, model or media dispatch
+occurred. Current standards and ownership gates were freshly read in this context.
+
+Two human-stated historical intentions and one ten-dimension comparison are saved
+privately, bringing authored record count to seventeen. The real review follows
+Calder's April 23, 2025 history-distillation request, o3's preserved protocol draft,
+and the next request for a stakeholder deck. The draft's reported thread count,
+completion labels and percentage remain unverified source reports. Readability
+of the exact source is directly observed; it does not validate those claims.
+The immediate output changes without evidence that the larger goal was cancelled.
+
+Live UI verified the comparison and saved edition 2 through the full editor,
+adding a qualification that nearby messages do not prove causal completion or
+acceptance. Both editions and exact source links remain available. Native semantic
+hierarchy, wider historical review and real failed/abandoned-work qualification
+remain open; DRM-10 is a concrete implemented slice, not task completion.

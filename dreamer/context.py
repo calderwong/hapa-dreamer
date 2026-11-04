@@ -4,7 +4,7 @@ from .store import Refusal,encoded,now
 
 STAGES=[
  (0,'Turn capture and mining','partial','Saved Ledger search, exact message reading and source-family inventory; no new capture or automatic mining dispatch.','/v1/dreamer/coverage'),
- (1,'History against intentions and work','partial','Captured reading history and native Volume expansion; complete semantic hierarchy and goal/outcome comparison remain open.','/v1/dreamer/library'),
+ (1,'History against intentions and work','partial','Captured history, native Volume expansion and cited intention/outcome comparisons; complete semantic hierarchy and recurring review coverage remain open.','/v1/dreamer/records?kind=history_review'),
  (2,'Repository review','partial','Three representative owners assessed across protocol/docs/intention/utility/research/work; wider recurring ecosystem assessment remains open.','/v1/dreamer/truth'),
  (3,'Story, graph and knowledge gaps','not_implemented','Authored records exist; typed graph and systematic gap routing are not implemented.','/v1/dreamer/records'),
  (4,'Research and knowledge delivery','not_implemented','No automatic deep-research pass or acknowledged knowledge-owner delivery.','/v1/dreamer/records?kind=research'),

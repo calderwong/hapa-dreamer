@@ -8,7 +8,7 @@ from pathlib import Path
 from .store import Store, Refusal, digest, encoded, now
 from .sources import Sources, replay_board
 
-KINDS = {'goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review'}
+KINDS = {'goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review','history_review'}
 LAYERS = {'factual','interpretive','lore'}
 
 
@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
 
@@ -182,11 +182,12 @@ class Dreamer:
         if pair in seen:return
         if len(seen)>=1024:raise Refusal('lineage_limit','Split this collection before expanding its lineage.')
         seen.add(pair)
-        row=db.execute('SELECT source_refs,body FROM records WHERE id=? AND revision=?',pair).fetchone()
+        row=db.execute('SELECT source_refs,body,kind FROM records WHERE id=? AND revision=?',pair).fetchone()
         if not row:raise Refusal('not_found','Pinned record edition is unavailable.',404)
         for ref in json.loads(row['source_refs']):
             self.check_evidence(unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone()))
-        for member in json.loads(row['body']).get('members',[]):
+        body=json.loads(row['body'])
+        for member in body.get('members',[])+(body.get('objectives',[]) if row['kind']=='history_review' else []):
             self.permitted_record(db,member['id'],member['revision'],seen)
 
     def records(self, kind='', query='', limit=50):
@@ -223,6 +224,18 @@ class Dreamer:
             for ref in row['source_refs']:
                 ev=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
                 if not ev or ev[0]:raise Refusal('source_restricted','A cited source is unavailable or restricted.',403)
+            if row['kind']=='history_review':
+                row['objective_states']=[]
+                for objective in row['body'].get('objectives',[]):
+                    current=db.execute('SELECT r.revision,r.body FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision WHERE r.id=?',(objective['id'],)).fetchone()
+                    pinned=db.execute('SELECT title FROM records WHERE id=? AND revision=?',(objective['id'],objective['revision'])).fetchone()
+                    state={'id':objective['id'],'pinned_title':pinned['title'],'pinned_revision':objective['revision'],'current_revision':current['revision'] if current else None,'applicability':'same_edition' if current and current['revision']==objective['revision'] else 'newer_intention_requires_review'}
+                    try:
+                        if current:self.permitted_record(db,objective['id'],current['revision'])
+                        state['current_status']=json.loads(current['body']).get('status') if current else 'unavailable'
+                    except Refusal:
+                        state['current_status']='restricted';state['current_revision']=None
+                    row['objective_states'].append(state)
             row['history']=[dict(r) for r in db.execute('SELECT revision,at,digest FROM records WHERE id=? ORDER BY revision',(record_id,))]
         return row
 
@@ -244,6 +257,9 @@ class Dreamer:
                 if old['kind']!=kind:raise Refusal('record_kind_changed','A record identity cannot change its kind.',400)
                 if kind=='truth_review' and any(json.loads(old['body']).get(k)!=body.get(k) for k in ['entity_id','evidence_id','dimension']):
                     raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
+            if kind in {'goal','history_review'}:
+                from .intentions import validate
+                validate(self,db,kind,body,refs,json.loads(old['body']) if head else None)
             if kind=='truth_review':
                 from .truth import validate_review
                 validate_review(self,db,body,refs)

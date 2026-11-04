@@ -57,3 +57,9 @@ Discussions also exposes the **source coverage and acquisition gaps** inventory.
 **Prepare context** produces a readable all-stage handoff with requirement 0–11 dispositions, exact output editions, source times/watermarks, media controls and next action. CLI `context --purpose 'Continue this work' --max-bytes 24000` produces the same versioned packet. Optional omissions are counted; mandatory context that exceeds the budget refuses. See [context contract](docs/CONTEXT.md).
 
 The [three-owner repository assessment](docs/REPOSITORY_REVIEW.md) covers Turns Ledger, Graphify and Overwatch across protocol, documentation, intention, utility, research and work. Its source hashes are in [the inspection manifest](docs/repository-review-sources.json); cited assessments also appear among Truth findings. The report preserves source-observed integration gaps and leaves native runtime unprobed. Existing eleven-source installations can register this authored report with `python3 -B scripts/configure_local.py --add-repository-review`.
+
+**Intentions & History** records cited human intentions, source declarations and
+inferences, then compares exact intention editions with attempts, reports,
+observations, changes and open questions. Every dimension contains evidence or
+an explicit gap. Earlier editions remain readable and later intention changes
+flag older reviews for reassessment. See [the shared UI/API/CLI contract](docs/INTENTIONS.md).
