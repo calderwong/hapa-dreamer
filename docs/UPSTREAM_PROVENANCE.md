@@ -40,3 +40,8 @@ upstream is safishamsi/graphify (pinned revision in that owner's README). Dreame
 owns only its selected authored overlay, exact-target validation and gap/brief
 records. No upstream engine code or full atlas is copied, and no Graphify
 performance/ingestion claim is attributed to Dreamer.
+
+Research execution is **Owned** by Dreamer. The Graphify dossier is **Integrated**
+source evidence from its existing owner API/core/tests/docs; no engine was copied,
+run or rebranded. Statements about native behavior are source observations or
+labeled inference. Source hashes and exact IDs remain in private Dreamer evidence.

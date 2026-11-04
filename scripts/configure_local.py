@@ -22,13 +22,18 @@ for project in ['hapa-app-hapa-dreamer','hapa-app-hapa-turns-ledger','hapa-app-h
 campaign=ledger/'runtime/restart-proof/volumes-campaign-20261004'
 config['turns-library']={'kind':'volume_campaign','path':str(campaign/'queue.sqlite'),'withholds_path':str(campaign/'view-withholds.json'),'packet_roots':[str(campaign/'claims'),str(campaign/'revision-2/batches')],'ledger_source':'turns-ledger','owner':'hapa-turns-ledger'}
 config['repository-review']={'kind':'document','path':str(root/'docs/REPOSITORY_REVIEW.md'),'title':'Three-owner repository assessment','owner':'hapa-dreamer','scope':'attributed source inspection with exact native hash manifest; not independent owner acceptance'}
+graphify=home/'Documents/Codex/2026-06-06/can-you-review-the-ecosystem-and/work/hapa-graphify'
+before_research=dict(config)
+for key,relative in [('api','hapa_graphify/api.py'),('core','hapa_graphify/core.py'),('api-tests','tests/test_api.py'),('api-doc','docs/API.md'),('performance-doc','docs/PERFORMANCE.md')]:
+ config['graphify-research:'+key]={'kind':'document','path':str(graphify/relative),'title':'Graphify primary source · '+relative,'owner':'hapa-graphify','scope':'Exact source text inspection only; no graph compilation, runtime call or report write'}
 p=root/'data/sources.json'
 if not p.parent.is_dir():raise SystemExit('Initialize Dreamer first.')
 if p.exists():
  existing=json.loads(p.read_text())
  if existing!=config:
-  before_review={k:v for k,v in config.items() if k!='repository-review'}
-  if '--add-repository-review' in sys.argv and existing==before_review:pass
+  before_review={k:v for k,v in before_research.items() if k!='repository-review'}
+  if '--add-research-sources' in sys.argv and existing==before_research:pass
+  elif '--add-repository-review' in sys.argv and existing==before_review:config=before_research
   elif '--add-library' in sys.argv and existing=={k:v for k,v in before_review.items() if k!='turns-library'}:config=before_review
   else:raise SystemExit('Existing source configuration differs; review rather than overwrite.')
   # One exact additive migration; prior configuration is recoverable from the preceding source commit.

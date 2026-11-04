@@ -90,6 +90,17 @@ def snapshot(app):
         for r in runs:
             m=json.loads(r['manifest']);causes=[]
             if m.get('kind')=='illustration':causes=inspect((m['set_id'],m['set_revision']))
+            elif m.get('kind')=='research':
+                causes=inspect((m['brief']['id'],m['brief']['revision']))
+                for unit in db.execute('SELECT result FROM units WHERE run_id=?',(r['id'],)):
+                    result=json.loads(unit['result'])
+                    for out in [result.get('accepted'),*result.get('checkpoints',[])]:
+                        if out:
+                            for ref in out['source_refs']:
+                                issue=evstate.get(ref) if ref in evstate else {'category':'unavailable','code':'outside_audit_scope','reason':'Evidence is absent or outside this bounded audit.'}
+                                if issue:causes.append({'id':ref,**issue})
+                for sid,sha in m.get('source_config',{}).items():
+                    if digest(app.sources.config.get(sid))!=sha:causes.append({'id':sid,'category':'unavailable','code':'source_route_changed','reason':'Registered source configuration differs from the frozen research policy.'})
             elif m.get('kind')=='saved_evidence_review':
                 for source in m['sources']:
                     for ref in source['body'].get('record_ids',[]):

@@ -104,3 +104,43 @@ reaped; port closed. Final foreground session 13320/PID 18055 serves this batch.
 The existing test harness reaped its owned children and no hapa-dreamer-* test
 temporary paths remained. App metadata/event revisions remain below the shared
 private-store cap. Native source pipelines were not invoked.
+
+Research execution design: app still has no subprocess/thread/provider launch.
+One brief freezes at most three pass plans, ≤64 source references, registered
+source configuration digests, a ≤24-hour planning budget and absolute deadline.
+A named agent/operator claims one 3–300-second lease at a time; full admission
+windows are charged without refunds and include a two-second commit reserve.
+Maximum three attempts and six bounded checkpoints per pass. Accepted results,
+pass status, event and response receipt commit in one local transaction. Estimated
+real selected workload: three source-reading/challenge passes at 30–180 seconds
+each plus ≤15 seconds admission/finalization overhead (unmeasured agent estimate,
+not throughput evidence). The first actual run will use ≤900 total admitted
+seconds, with measured elapsed recorded per result. Unknown host-chat cost is
+outside the zero additional provider-dispatch measurement. No native worker,
+media, atlas copy or scheduled research is admitted. Existing 128 MiB metadata
+cap and source 7370474/event-prefix recovery apply; no new full snapshots.
+
+New interruption fixture: file-based unittest orchestrator → exact
+`sys.executable -B tests/research_interrupt_worker.py DATA JOB_JSON`, two sequential
+children, concurrency one, depth one, no automatic retries. Worker role is required;
+orchestrator refuses worker-role entry. Environment allowlist PATH,
+PYTHONDONTWRITEBYTECODE and HAPA_DREAMER_ROLE only; no shell/preload inheritance.
+Worker commits one pass then exits 73 before acknowledgement; no child creation.
+Parent owns each Popen in try/finally, waits five seconds, then terminate/wait two
+seconds, kill/wait two seconds if needed. Explicit children are reaped before the
+next fixture. Synthetic job files live inside the existing test temporary root,
+removed by fixture teardown. This is statically reviewed; execution must prove
+both interruptions preserve accepted outputs and charged windows and all child
+handles/temp paths return to baseline. Stop and inspect any unexpected timeout.
+
+Research qualification: two post-commit fixture exits preserved accepted results
+and charged windows; no matching descendants or hapa-dreamer temporary roots
+remained after the bounded suite. Actual Graphify work inspected five registered
+files (180,179 bytes) without importing or running their native code. Three
+accepted passes measured 20.779/28.541/35.581 seconds, below the initial conservative
+30–180-second estimate except faster orientation; 720 seconds were reserved.
+The new process path has measured cleanup proof; future larger research inputs
+require new workload admission. App docs/metadata remain inside declared caps.
+Fresh context epoch: November 4 research execution continuation; shared grounding,
+Agent Start, HAPA_PROTOCOL_STANDARDS and canonical storage/durable protocols were
+read again before this batch. Root instance, no alternate identity.

@@ -19,7 +19,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
+    for command in ['research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000)
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -142,6 +142,12 @@ def main():
         elif cmd=='refresh':
             selected=args.sources.split(',')
             result={'ok':True,'dry_run':True,'registered':all(s in app.sources.config for s in selected),'sources':selected,'effects':'Read selected native snapshots; write only Dreamer projections'} if args.dry_run else app.refresh(selected,args.request_key)
+        elif cmd.startswith('research-'):
+            from . import research
+            p=Path(args.file)
+            if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+            payload=json.loads(p.read_text());action=cmd.split('-',1)[1]
+            result={'ok':True,'dry_run':True,'effects':'Persist bounded research control/output only; no provider or worker dispatch'} if args.dry_run else (research.submit(app,payload,args.request_key,checkpoint=True) if action=='checkpoint' else getattr(research,action)(app,payload,args.request_key))
         elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic'}:
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)

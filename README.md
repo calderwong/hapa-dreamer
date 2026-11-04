@@ -89,3 +89,9 @@ knowledge gaps and frozen research briefs. Open exact graph members, preserve
 alternative explanations, then define finite evidence/challenge passes. Saving a
 brief prepares work; it does not dispatch a model or schedule. See
 [story and research contracts](docs/STORY_RESEARCH.md).
+
+**Research execution** now records finite agent-assisted passes with frozen scope,
+claimed time windows, durable checkpoints, cited findings, contrary evidence and
+local dossiers. Run history shows expired claims, retained consumption and source
+restrictions. Brief preparation and completed research remain distinct.
+See [research execution and qualification](docs/RESEARCH_EXECUTION.md).

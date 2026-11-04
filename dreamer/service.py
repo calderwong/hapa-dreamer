@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
 
@@ -49,13 +49,11 @@ class Dreamer:
         with self.store.connect() as db:
             sources = [unpack(r) for r in db.execute('SELECT * FROM sources ORDER BY id')]
             counts = {r[0]: r[1] for r in db.execute('SELECT r.kind,count(*) FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision GROUP BY r.kind')}
-            runs = [unpack(r) for r in db.execute('SELECT * FROM runs ORDER BY updated_at DESC LIMIT 10')]
+            runs = [self.run_summary(db,unpack(r)) for r in db.execute('SELECT * FROM runs ORDER BY updated_at DESC LIMIT 10')]
             queue = {r[0]: r[1] for r in db.execute('SELECT state,count(*) FROM queue GROUP BY state')}
             last = db.execute('SELECT at FROM events ORDER BY seq DESC LIMIT 1').fetchone()
         for source in sources:
             source['body'].pop('record_ids', None)
-        for run in runs:
-            self.run_state(run);run.pop('manifest',None)
         return {'owner': 'hapa-dreamer', 'observed_at': now(), 'sources': sources, 'record_counts': counts,
                 'runs': runs, 'card_queue': queue, 'last_durable_advance': last[0] if last else None,
                 'synopsis': self.records(kind='synopsis', limit=1)['items'], 'capabilities': self.capabilities(),
@@ -256,6 +254,9 @@ class Dreamer:
             row=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(record_id,revision)).fetchone())
             if not row:raise Refusal('not_found','Edition is unavailable.',404)
             self.permitted_record(db,record_id,revision)
+            if row['kind']=='research_brief':
+                linked=db.execute("SELECT * FROM runs WHERE json_extract(manifest,'$.kind')='research' AND json_extract(manifest,'$.brief.id')=? AND json_extract(manifest,'$.brief.revision')=?",(record_id,revision)).fetchone()
+                row['research_run']=self.run_summary(db,unpack(linked)) if linked else None
             for ref in row['source_refs']:
                 ev=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
                 if not ev or ev[0]:raise Refusal('source_restricted','A cited source is unavailable or restricted.',403)
@@ -292,6 +293,8 @@ class Dreamer:
                 if old['kind']!=kind:raise Refusal('record_kind_changed','A record identity cannot change its kind.',400)
                 if kind=='truth_review' and any(json.loads(old['body']).get(k)!=body.get(k) for k in ['entity_id','evidence_id','dimension']):
                     raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
+            if kind=='research' and body.get('schema')=='hapa.dreamer.research-dossier.v1':
+                raise Refusal('research_owner_route','Use research finalization to commit a dossier and its run atomically.',400)
             if kind in {'story_frame','gap','research_brief'}:
                 from .story import validate
                 validate(self,db,kind,body,refs,json.loads(old['body']) if head else None)
@@ -393,10 +396,23 @@ class Dreamer:
         if not 1<=limit<=100 or after<0:raise Refusal('query_limit','Invalid run-history bounds.',400)
         with self.store.connect() as db:
             rows=list(db.execute('SELECT rowid,* FROM runs WHERE rowid>? ORDER BY rowid LIMIT ?',(after,limit+1)))
-        items=[]
-        for row in rows[:limit]:
-            item=unpack(row);self.run_state(item);item.pop('manifest',None);items.append(item)
+            items=[self.run_summary(db,unpack(row)) for row in rows[:limit]]
         return {'items':items,'next_cursor':items[-1]['rowid'] if len(rows)>limit else None}
+
+    def run_summary(self,db,item):
+        self.run_state(item)
+        if item['manifest'].get('kind')=='research':
+            from .research import permission,describe,units
+            item['units']=units(db,item['id']);describe(item)
+            try:permission(self,db,item['manifest'],item['units'])
+            except Refusal as exc:
+                from .visibility import reason
+                item['purpose']='Research with unavailable source details'
+                item['stop_reason']=None
+                item['visibility']={**reason(exc),'rule':'research_source_guard','audit_route':'/v1/dreamer/visibility'}
+            item.pop('units')
+        item.pop('manifest',None)
+        return item
 
     def run(self, run_id):
         with self.store.connect() as db:
@@ -405,6 +421,9 @@ class Dreamer:
             m=run['manifest']
             if m.get('kind')=='illustration':self.permitted_record(db,m['set_id'],m['set_revision'])
             run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
+            if m.get('kind')=='research':
+                from .research import permission,describe
+                permission(self,db,m,run['units'])
             if m.get('kind')=='saved_evidence_review':
                 for source in m['sources']:
                     restricted=any(not (ev:=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()) or ev[0] for ref in source['body'].get('record_ids',[]))
@@ -414,6 +433,7 @@ class Dreamer:
                             if unit['stage']==source['id']:unit['result']={'withheld':'Source restricted; prior output not disclosed.'}
             run['history']=[{'at':r['at'],'type':r['type'],'payload':json.loads(r['payload'])} for r in db.execute('SELECT at,type,payload FROM events WHERE json_extract(payload,\'$.run_id\')=? ORDER BY seq',(run_id,))]
             self.run_state(run)
+            if m.get('kind')=='research':describe(run)
         return run
 
     @staticmethod

@@ -35,6 +35,9 @@ def target(app,db,ref,refs):
         body=json.loads(row['manifest']);identity={'kind':kind,'id':ident,'digest':digest(body)}
         # Illustration manifests link immutable designs; finite reviews link saved evidence.
         if body.get('kind')=='illustration':app.permitted_record(db,body['set_id'],body['set_revision'])
+        elif body.get('kind')=='research':
+            from .research import permission,units
+            permission(app,db,body,units(db,ident))
         else:
             from .service import unpack
             for source in body.get('sources',[]):
@@ -145,6 +148,12 @@ def validate(app,db,kind,body,refs,previous=None):
         if t['kind']=='run':
             manifest=json.loads(db.execute('SELECT manifest FROM runs WHERE id=?',(t['id'],)).fetchone()[0])
             if manifest.get('kind')=='illustration':body['members'].append({'id':manifest['set_id'],'revision':manifest['set_revision']})
+            elif manifest.get('kind')=='research':
+                body['members'].append({'id':manifest['brief']['id'],'revision':manifest['brief']['revision']})
+                for unit in db.execute('SELECT result FROM units WHERE run_id=?',(t['id'],)):
+                    result=json.loads(unit['result'])
+                    for out in [result.get('accepted'),*result.get('checkpoints',[])]:
+                        if out:body['target_evidence'].extend(out['source_refs'])
             else:body['target_evidence'].extend(ev for source in manifest.get('sources',[]) for ev in source.get('body',{}).get('record_ids',[]))
     body['members']=list({(m['id'],m['revision']):m for m in body['members']}.values())
     body['target_evidence']=list(dict.fromkeys(body['target_evidence']))

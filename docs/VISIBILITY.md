@@ -84,3 +84,10 @@ all 11 reasons, four affected Volume references and saved observation history.
 A repeated UI observation added no duplicate event. Wider native hierarchy and
 fine-grained safe-part display remain separate unfinished work; the proposed
 blanket semantic-parent suppression was never deployed.
+
+Research run extension: accepted outputs and checkpoints now participate in the
+visibility audit. Missing/out-of-audit sources and changed frozen source routes
+produce explicit causes. Run list and Overview preserve operational telemetry
+while labeling unavailable details and linking to this audit. Source withdrawal
+propagates into dossiers and research-derived story references; no hidden titles
+or source text are copied into reason receipts.

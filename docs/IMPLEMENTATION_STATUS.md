@@ -235,3 +235,13 @@ compilation; this is a bounded authored overlay using its fragment vocabulary.
 Research pass execution, acknowledged knowledge delivery and full-cycle acceptance
 remain open. DRM-14/15/17 acceptance is qualified; DRM-10 history comparison and
 DRM-23 M1 context acceptance have their dependency and output evidence complete.
+
+## Agent-assisted research execution — November 4
+
+Research claims, checkpoints, accepted cited passes and atomic local dossiers now
+share the UI/API/CLI spine. Counts, consumed windows, effective expiry, source
+restrictions and attempt history are visible. A real three-pass Graphify inquiry
+produced ten cited claims and retained a checkpoint; the integration gap remains
+open. Automatic research, external-source admission and acknowledged owner delivery
+remain open. DRM-18 is in progress with its original prerequisites preserved.
+See RESEARCH_EXECUTION.md for exact identities, measurements and 82-case coverage.

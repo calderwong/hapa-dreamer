@@ -78,6 +78,13 @@ class HttpTests(unittest.TestCase):
         h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'unknown-call-001'}
         status,_,_=self.request('POST','/v1/dreamer/generate',h,'{}');self.assertEqual(status,404)
 
+    def test_research_routes_require_authority_and_valid_frozen_inputs(self):
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-research-prepare'}
+        self.assertEqual(self.request('POST','/v1/dreamer/research/prepare',{'Content-Length':'2'},'{}')[0],401)
+        status,_,body=self.request('POST','/v1/dreamer/research/prepare',h,'{}')
+        self.assertEqual(status,400);self.assertEqual(json.loads(body)['error'],'brief_required')
+        self.assertEqual(self.request('GET','/research.js')[0],200)
+
     def test_visibility_read_and_explicit_observation_share_authenticated_spine(self):
         headers={'Authorization':'Bearer '+self.token}
         self.assertEqual(self.request('GET','/v1/dreamer/visibility')[0],401)

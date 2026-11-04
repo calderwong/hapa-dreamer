@@ -13,7 +13,8 @@
     "Explore existing native Volumes and recover their original conversation evidence",
     "Inspect every registered hiding rule, recorded reason, affected output and observed change history",
     "Navigate native semantic Chapters, Topics, Bodies and Libraries to exact source messages",
-    "Connect layered story graphs to actionable gaps and finite research briefs"
+    "Connect layered story graphs to actionable gaps and finite research briefs",
+    "Track finite agent-assisted research, checkpoints, cited dossiers and hidden or unavailable run details"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -33,7 +34,8 @@
     "docs/REPOSITORY_REVIEW.md",
     "docs/VISIBILITY.md",
     "docs/SEMANTIC_HISTORY.md",
-    "docs/STORY_RESEARCH.md"
+    "docs/STORY_RESEARCH.md",
+    "docs/RESEARCH_EXECUTION.md"
   ],
   "interfaces": {
     "ui": {
@@ -69,7 +71,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "75 Python cases and six transport cases; native history, precise visibility and authored story/gap/brief contracts; live story qualification recorded in docs",
+    "scope": "82 Python cases and six transport cases; finite agent-assisted research interruption/replay plus a real three-pass cited dossier and live run telemetry",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [

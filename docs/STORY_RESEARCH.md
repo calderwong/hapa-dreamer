@@ -116,3 +116,8 @@ The 22,666-byte context included all twelve stage dispositions and exact
 story/gap/brief revisions. The event chain verified 99 events before the board
 refresh. 75 Python cases and six transport cases passed; test temporary paths
 returned to baseline. This qualifies authoring/preparation, not research execution.
+
+Follow-up: actual finite agent-assisted execution is now qualified separately in
+[Research execution](RESEARCH_EXECUTION.md). The historical preparation evidence
+above remains dated; a brief links to its associated current run without changing
+its frozen original scope or allowance.
