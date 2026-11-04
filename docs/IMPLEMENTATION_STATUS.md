@@ -217,3 +217,21 @@ contract reviews (DRM-12/13). DRM-02's future writer choice and DRM-06's global
 correction propagation remain open; neither is claimed completed by this reader.
 See SEMANTIC_HISTORY.md for exact scope, limits and provenance. No native worker
 was resumed and no full edition was copied to local storage.
+
+## Story, gaps and research preparation — November 4
+
+Layered story frames now connect exact source, record-edition and run references
+through typed, cited edges. Same-name identities stay separate, derivation cycles
+refuse, and creative review cannot promote fact/canon. Knowledge gaps carry a
+decision, closure evidence, owner, route, alternatives, priority and retained
+conflicting evidence. Frozen research briefs define one to three passes, policy,
+privacy, deadline and planning allowance. UI/API/CLI use the existing record spine.
+
+A real 11-node/six-edge story, open Graphify contract gap and zero-provider-cost
+three-pass brief are saved. Live revision preserved exact members and edge
+citations; all-stage context retained the new output editions within 22,666 bytes.
+75 Python cases and six transport cases passed. Native Graphify still owns atlas
+compilation; this is a bounded authored overlay using its fragment vocabulary.
+Research pass execution, acknowledged knowledge delivery and full-cycle acceptance
+remain open. DRM-14/15/17 acceptance is qualified; DRM-10 history comparison and
+DRM-23 M1 context acceptance have their dependency and output evidence complete.

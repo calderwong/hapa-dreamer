@@ -12,7 +12,8 @@
     "Prepare context and model-variant queues",
     "Explore existing native Volumes and recover their original conversation evidence",
     "Inspect every registered hiding rule, recorded reason, affected output and observed change history",
-    "Navigate native semantic Chapters, Topics, Bodies and Libraries to exact source messages"
+    "Navigate native semantic Chapters, Topics, Bodies and Libraries to exact source messages",
+    "Connect layered story graphs to actionable gaps and finite research briefs"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -31,7 +32,8 @@
     "docs/CONTEXT.md",
     "docs/REPOSITORY_REVIEW.md",
     "docs/VISIBILITY.md",
-    "docs/SEMANTIC_HISTORY.md"
+    "docs/SEMANTIC_HISTORY.md",
+    "docs/STORY_RESEARCH.md"
   ],
   "interfaces": {
     "ui": {
@@ -67,7 +69,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "69 Python scenarios and six transport cases; live native semantic topic \u2192 Chapter \u2192 Turn \u2192 original message; unique coverage, precise field notices and saved visibility history; previous Library, Truth, context, board and intention slices",
+    "scope": "75 Python cases and six transport cases; native history, precise visibility and authored story/gap/brief contracts; live story qualification recorded in docs",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [

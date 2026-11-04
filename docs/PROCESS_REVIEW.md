@@ -90,3 +90,17 @@ Python 3.9). That single selected Library has 91,948 unique message revisions,
 7,574 reading units and 134,878 placements. These are saved-edition membership
 counts, not latest-corpus coverage or independent factual acceptance. Query timing
 is per selected request; no whole-history generation or native worker is admitted.
+
+Story/research batch: no new processes, native dispatch or source writes. Existing
+owned HTTP and interruption harnesses are unchanged. Prior server PID 13042 was
+verified by command/cwd, stopped with SIGINT, reaped (session 94704) and port 8824
+closed before the replacement launcher. New metadata fits the existing 128 MiB
+aggregate private-store ceiling; graph requests are bounded to 64 nodes/128 edges
+and reuse exact evidence/record/run identities. Recovery is source 73352f9 and
+retained event prefix; no corpus/media copies or new snapshots are created.
+
+Final story source server: prior PID 17225/session 14152 was verified, stopped and
+reaped; port closed. Final foreground session 13320/PID 18055 serves this batch.
+The existing test harness reaped its owned children and no hapa-dreamer-* test
+temporary paths remained. App metadata/event revisions remain below the shared
+private-store cap. Native source pipelines were not invoked.

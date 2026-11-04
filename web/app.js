@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s);
-const pages=[['overview','Overview'],['visibility','Hidden & Restricted'],['truth','Ecosystem Truth'],['intentions','Intentions & History'],['dreaming','Dreaming'],['media','Media'],['narrative','Narrative'],['library','Library'],['cards','Cards'],['work','Work & Research'],['discussions','Discussions'],['search','Search']];
+const pages=[['overview','Overview'],['visibility','Hidden & Restricted'],['truth','Ecosystem Truth'],['intentions','Intentions & History'],['story','Story & Research'],['dreaming','Dreaming'],['media','Media'],['narrative','Narrative'],['library','Library'],['cards','Cards'],['work','Work & Research'],['discussions','Discussions'],['search','Search']];
 let page='overview', overview=null, activeRequest=0, editorKind='narrative_entry';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function button(text,action,secondary=false){const b=el('button','hapa-btn'+(secondary?' secondary':''),text);b.type='button';b.addEventListener('click',action);return b;}
@@ -18,7 +18,8 @@ async function evidenceDetail(item){try{const ev=await api('/v1/dreamer/evidence
  else nodes.push(el('div','prose',ev.excerpt));nodes.push(jsonDetails('Exact source locator and revision',ev.locator),el('p','muted',ev.expansion),button('Expand exact source',()=>expandEvidence(ev,ev.locator?.selector?.start||0),true));showDetail(ev.title,nodes);
  }catch(e){note(e.message,true);}}
 async function recordDetail(item){try{const r=await api('/v1/dreamer/records/detail?id='+encodeURIComponent(item.id)+(item.revision?'&revision='+item.revision:''));const b=r.body;const nodes=[badge(b.layer||b.custody||'Authored draft'),el('p','muted','Edition '+r.revision+' · '+date(r.at))];
- if(['goal','history_review'].includes(r.kind)&&b.schema)nodes.push(...intentionNodes(r));
+ if(storyKinds.includes(r.kind)&&b.schema)nodes.push(...storyNodes(r));
+ else if(['goal','history_review'].includes(r.kind)&&b.schema)nodes.push(...intentionNodes(r));
  else if(r.kind==='board_proposal'&&b.schema==='hapa.dreamer.board-proposal.v1')nodes.push(...proposalNodes(r));
  else if(r.kind==='card_design'){
  const dl=el('dl');for(const [name,key] of [['A · Card name','name'],['B · Description','description'],['C · Flavor text','flavor_text']])dl.append(el('dt','',name),el('dd','prose',b[key]));nodes.push(dl,el('h3','','D · Skills / abilities'));
@@ -27,13 +28,13 @@ async function recordDetail(item){try{const r=await api('/v1/dreamer/records/det
  }
  else if(b.text)nodes.push(el('div','prose',b.text));
  if(b.word_count!==undefined)nodes.push(el('p','muted',b.word_count+' / 500 words'));
- if(b.members){const list=el('div','tags');for(const m of b.members)list.append(button(m.id+' · edition '+m.revision,()=>recordDetail(m),true));nodes.push(el('h3','','Pinned members'),list);}
+ if(b.members&&!storyKinds.includes(r.kind)){const list=el('div','tags');for(const m of b.members)list.append(button(m.id+' · edition '+m.revision,()=>recordDetail(m),true));nodes.push(el('h3','','Pinned members'),list);}
  if(r.source_refs.length){const list=el('div','tags');for(const id of r.source_refs)list.append(button('Open supporting evidence',()=>evidenceDetail({id}),true));nodes.push(el('h3','','Evidence'),list);}
  const editions=el('div','tags');for(const h of r.history)editions.append(button('Read edition '+h.revision,()=>recordDetail({id:r.id,revision:h.revision}),true));nodes.push(el('h3','','Edition history'),editions,jsonDetails('Record and immutable edition history',r));showDetail(r.title,nodes,'Authored '+r.kind.replaceAll('_',' '));
  }catch(e){note(e.message,true);}}
 function card(item,isRecord=false){const b=el('button','hapa-card');b.type='button';b.dataset.cardType=['narrative_entry','synopsis','chapter','book','volume'].includes(item.kind)?'lore':item.kind.includes('media')?'media':item.kind==='task'?'quest':'node';b.dataset.granularity='standard';b.dataset.state='idle';
- const body=isRecord?item.body:parsed(item.excerpt);b.append(el('span','micro',item.kind.replaceAll('_',' ')),el('h3','',item.title));const description=isRecord?(body.text||body.selection||body.rationale||body.description||'Pinned, versioned record'):(body?.note||body?.description||body?.source_coverage||item.excerpt||'');b.append(el('p','muted',description.slice(0,190)+(description.length>190?'…':'')));
- b.append(badge(isRecord?(body.review_state||body.status||body.layer||body.custody||'draft'):(body?.state||body?.column||item.truth)),el('div','card-foot',(item.source_id||'Dreamer · edition '+item.revision)+' · '+date(item.source_time||item.at||item.observed_at)));
+ const body=isRecord?item.body:parsed(item.excerpt);b.append(el('span','micro',item.kind.replaceAll('_',' ')),el('h3','',item.title));const description=isRecord?(body.text||body.purpose||body.question||body.selection||body.rationale||body.description||'Pinned, versioned record'):(body?.note||body?.description||body?.source_coverage||item.excerpt||'');b.append(el('p','muted',description.slice(0,190)+(description.length>190?'…':'')));
+ b.append(badge(isRecord?(body.review_state||body.status||body.execution||body.layer||body.custody||'draft'):(body?.state||body?.column||item.truth)),el('div','card-foot',(item.source_id||'Dreamer · edition '+item.revision)+' · '+date(item.source_time||item.at||item.observed_at)));
  b.addEventListener('click',()=>{document.querySelectorAll('[data-state="selected"]').forEach(n=>n.dataset.state='idle');b.dataset.state='selected';isRecord?recordDetail(item):evidenceDetail(item);});return b;}
 async function loadOverview(container){await visibilitySummary(container);overview=await api('/v1/dreamer/overview');const sourceCount=overview.sources.length;const audit=overview.sources.find(s=>s.kind==='repository_audit');const ledger=overview.sources.find(s=>s.kind==='ledger');const totalMessages=ledger?.body.sources?.reduce((n,x)=>n+x.messages,0);const grid=el('div','grid');grid.append(readout('Saved source views',sourceCount,'Separate owner dates and coverage'),readout('Audited roots',audit?.body.repositories,'Dated inventory, not live services'),readout('Indexed messages',totalMessages?.toLocaleString(),'Owner corpus, not all possible chats'),readout('Saved Dreamer outputs',Object.values(overview.record_counts).reduce((a,b)=>a+b,0),'Authored records, not accepted canon'));container.append(grid);
  const cols=el('div','two-col');const left=el('div');const narrative=panel('Hapa, as we understand it');if(overview.synopsis.length){const s=overview.synopsis[0];narrative.append(el('p','prose',s.body.text),button('Read synopsis & sources',()=>recordDetail(s),true));}else narrative.append(empty('The living synopsis is ready to be authored','Create a source-linked synopsis of 500 words or fewer. Its editions and evidence will remain inspectable.'),button('Author synopsis',()=>openEditor('synopsis'),true));left.append(narrative);
@@ -59,6 +60,7 @@ async function render(next=page){page=next;const token=++activeRequest;$('#page-
  if(page==='overview')await loadOverview(fragment);
  else if(page==='visibility')await loadVisibility(fragment);
  else if(page==='truth')await loadTruth(fragment);
+ else if(page==='story')await loadStory(fragment);
  else if(page==='intentions')await loadIntentions(fragment);
  else if(page==='media')await loadCollection(fragment,'media_status');
  else if(page==='narrative')await loadNarrative(fragment);

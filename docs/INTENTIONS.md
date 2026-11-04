@@ -77,5 +77,5 @@ Six targeted scenarios cover evidence basis, cited changes and stale edits,
 immutable goal/review pins with newer-state warnings, report/observation separation,
 required dimensions and digests, retrospective time boundaries and inherited
 restrictions. Human acceptance and broad historical coverage are not inferred
-from those fixtures. Full native semantic hierarchy, automatic recurring review,
+from those fixtures. Native semantic hierarchy is now qualified separately. Automatic recurring review,
 all claim-level correction propagation and cross-owner work links remain open.

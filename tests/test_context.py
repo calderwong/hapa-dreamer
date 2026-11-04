@@ -16,7 +16,9 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(p['latest_by_kind']['narrative_entry']['revision'],1)
         self.assertEqual(p['serialized_bytes'],len(encoded(p).encode()))
         self.assertEqual(p['stages'][7]['disposition'],'read_only')
-        self.assertIn('not_implemented',[s['disposition'] for s in p['stages']])
+        self.assertEqual(p['stages'][4]['disposition'],'partial')
+        self.assertIn('pass execution',p['stages'][4]['scope'])
+        self.assertIn('remain open',p['stages'][4]['scope'])
         before=self.app.store.verify_history();self.app.context();self.assertEqual(before,self.app.store.verify_history())
         with self.assertRaises(Refusal):self.app.context(max_bytes=1024)
     def test_restrictions_hide_handoff_content_and_optional_omissions_are_counted(self):

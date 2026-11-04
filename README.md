@@ -83,3 +83,9 @@ Bodies & Libraries. Search saved editions, follow overlapping members to exact
 Turns/messages, count unique source revisions and pin safe summaries. Exact copied
 flagged fragments receive visible notices; parent links do not hide whole nodes.
 See [scope, source counts and parity](docs/SEMANTIC_HISTORY.md).
+
+**Story & Research** connects cited framing and typed relationships with actionable
+knowledge gaps and frozen research briefs. Open exact graph members, preserve
+alternative explanations, then define finite evidence/challenge passes. Saving a
+brief prepares work; it does not dispatch a model or schedule. See
+[story and research contracts](docs/STORY_RESEARCH.md).

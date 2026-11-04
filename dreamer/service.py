@@ -8,7 +8,7 @@ from pathlib import Path
 from .store import Store, Refusal, digest, encoded, now
 from .sources import Sources, replay_board
 
-KINDS = {'goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review','history_review'}
+KINDS = {'story_frame','research_brief','goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review','history_review'}
 LAYERS = {'factual','interpretive','lore'}
 
 
@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
 
@@ -217,6 +217,9 @@ class Dreamer:
         for ref in json.loads(row['source_refs']):
             self.check_evidence(unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone()))
         body=json.loads(row['body'])
+        if row['kind'] in {'story_frame','gap','research_brief'} and body.get('schema'):
+            from .story import check_targets
+            check_targets(self,db,body,json.loads(row['source_refs']))
         for member in body.get('members',[])+(body.get('objectives',[]) if row['kind'] in {'history_review','board_proposal'} else []):
             self.permitted_record(db,member['id'],member['revision'],seen)
 
@@ -289,6 +292,9 @@ class Dreamer:
                 if old['kind']!=kind:raise Refusal('record_kind_changed','A record identity cannot change its kind.',400)
                 if kind=='truth_review' and any(json.loads(old['body']).get(k)!=body.get(k) for k in ['entity_id','evidence_id','dimension']):
                     raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
+            if kind in {'story_frame','gap','research_brief'}:
+                from .story import validate
+                validate(self,db,kind,body,refs,json.loads(old['body']) if head else None)
             if kind in {'goal','history_review'}:
                 from .intentions import validate
                 validate(self,db,kind,body,refs,json.loads(old['body']) if head else None)

@@ -30,3 +30,13 @@ level, membership and source-namespace contracts. Ledger owns all saved semantic
 editions and synthesis. Dreamer owns the bounded projection, exact-fragment notices,
 deduplicated selected-source union and UI/API/CLI navigation; no native author or
 model result is claimed as Dreamer-authored or accepted knowledge.
+
+## Story overlays — adapted Graphify fragment vocabulary
+
+Adapted: Hapa Graphify `hapa_graphify/core.py:decorate_graphify_node_link` and
+`hapa.graph.fragment.v1` node/edge owner, privacy, relation and truth labels.
+Native root is the exact Graphify owner listed in REPOSITORY_ROUTES.md; its
+upstream is safishamsi/graphify (pinned revision in that owner's README). Dreamer
+owns only its selected authored overlay, exact-target validation and gap/brief
+records. No upstream engine code or full atlas is copied, and no Graphify
+performance/ingestion claim is attributed to Dreamer.

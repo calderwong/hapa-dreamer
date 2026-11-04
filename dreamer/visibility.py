@@ -63,7 +63,7 @@ def snapshot(app):
             if problem:affected.append({'id':ev['id'],'kind':'evidence','source_id':ev['source_id'],'native_ref':ev['native_id'],
                 'rule':'explicit_evidence_restriction' if ev['restricted'] else 'volume_dependency_guard' if ev['kind']=='library_volume' else 'source_integrity_guard',
                 'actor':None,'decision_time':None,'attribution_gap':'Legacy restriction metadata is absent.' if ev['restricted'] else 'Dreamer enforces the current native source/reader rule.',**problem})
-        records=db.execute("SELECT r.id,r.revision,r.kind,r.source_refs,json_extract(r.body,'$.members') AS members,json_extract(r.body,'$.objectives') AS objectives,h.revision AS head FROM records r LEFT JOIN heads h ON h.id=r.id ORDER BY r.rowid LIMIT 1000").fetchall()
+        records=db.execute("SELECT r.id,r.revision,r.kind,r.source_refs,json_extract(r.body,'$.members') AS members,json_extract(r.body,'$.objectives') AS objectives,json_extract(r.body,'$.target_evidence') AS target_evidence,h.revision AS head FROM records r LEFT JOIN heads h ON h.id=r.id ORDER BY r.rowid LIMIT 1000").fetchall()
         bypair={(r['id'],r['revision']):r for r in records}
         def inspect(pair,seen=None):
             if pair in recordstate:return recordstate[pair]
@@ -72,7 +72,7 @@ def snapshot(app):
             seen.add(pair);row=bypair.get(pair)
             if row is None:return [{'id':pair[0],'revision':pair[1],'category':'unavailable','code':'outside_audit_scope','reason':'Referenced edition is outside this bounded audit.'}]
             causes=[]
-            for ref in json.loads(row['source_refs']):
+            for ref in json.loads(row['source_refs'])+json.loads(row['target_evidence'] or '[]'):
                 issue=evstate.get(ref) if ref in evstate else {'category':'unavailable','code':'outside_audit_scope','reason':'Evidence is absent or outside this bounded audit.'}
                 if issue:causes.append({'id':ref,**issue})
             members=json.loads(row['members'] or '[]')+(json.loads(row['objectives'] or '[]') if row['kind'] in {'history_review','board_proposal'} else [])
