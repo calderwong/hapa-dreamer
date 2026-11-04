@@ -8,7 +8,7 @@ STAGES=[
  (2,'Repository review','partial','Three representative owners assessed across protocol/docs/intention/utility/research/work; wider recurring ecosystem assessment remains open.','/v1/dreamer/truth'),
  (3,'Story, graph and knowledge gaps','not_implemented','Authored records exist; typed graph and systematic gap routing are not implemented.','/v1/dreamer/records'),
  (4,'Research and knowledge delivery','not_implemented','No automatic deep-research pass or acknowledged knowledge-owner delivery.','/v1/dreamer/records?kind=research'),
- (5,'Boards and priorities','partial','Selected native task snapshots and cited proposals; no automatic priority change or proposal application.','/v1/dreamer/evidence?kind=task'),
+ (5,'Boards and priorities','partial','Versioned native board replay, dependency/status diagnostics and cited minimal change sets with passive conflict checks; automatic owner apply remains unqualified.','/v1/dreamer/work/boards'),
  (6,'New-context handoff','implemented_projection','This bounded packet preserves selected source versions, controls, output editions and all stage dispositions. Full-cycle comprehension acceptance remains open.','/v1/dreamer/context'),
  (7,'Photos backup, index and cultivation','read_only','Saved still/video coverage and holds; no backup/index resume, delta dispatch or media synthesis.','/v1/dreamer/evidence?kind=media_status'),
  (8,'Maintained Hapa Truth','partial','Prior-view adoption map, independent dimensions and cited overlays; wider impact propagation remains open.','/v1/dreamer/truth/sources'),

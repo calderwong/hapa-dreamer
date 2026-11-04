@@ -131,3 +131,43 @@ adding a qualification that nearby messages do not prove causal completion or
 acceptance. Both editions and exact source links remain available. Native semantic
 hierarchy, wider historical review and real failed/abandoned-work qualification
 remain open; DRM-10 is a concrete implemented slice, not task completion.
+
+## Native board diagnostics and priority proposals — November 4, 2026
+
+Work & Research now selects among four registered boards, searches/filter tasks,
+shows explicit dependency/status review signals, and preserves source time,
+inspection time, native event hash, projection recipe and omissions. The reader
+now handles native assignment, block/unblock and status aliases alongside existing
+moves/edits. Its initial v2 comparison exposed checkpoint/message timestamp drift;
+v3 corrects that owner semantic. Earlier legacy/v2 citations keep their original
+recipe, while v3 has a distinct projection watermark. All 270 selected tasks
+matched six native owner fields, with all four native event files unchanged.
+
+Typed proposals preserve exact existing task/evidence identity, native baseline,
+literal before/after values, goal editions, priority precedence, constraints,
+benefit, effort, uncertainty, responsible owner, impact and acceptance. Proposed,
+deferred and dismissed editions remain attributable. Current-state preflight
+checks the native baseline and detects any later event without writing. Generic
+native atomic apply, racing-writer protection and acknowledged apply replay remain
+DRM-22; no native proposal was applied and no worker was assigned.
+
+Two private work assessments compare Graphify completion records with its still-
+open read-route authority gap and Raw Library In Progress obligations with its
+freshly reread expired/review-held video receipt. Two exact proposals reuse the
+existing Graphify gap and Dreamer history task rather than create duplicate work.
+Twenty-one authored records now exist. Live UI displayed all diagnostics and the
+proposed P2→P1 change, checked the unchanged native watermark, then saved a cited
+Codex deferral as edition 2. The original edition and native priority remain intact.
+
+The complete 57-case Python suite passed in 0.994 seconds, plus six transport
+cases. Six work cases cover owner event semantics, cycle/dependency/quiet meanings,
+recipe-versioned expansion, proposal validation/editions/dispositions, concurrent
+native-event detection, route changes and source restrictions. The owned test
+children exited and temporary test roots returned to empty. No new process path,
+model, native mutation, capture, media resume or public push was introduced.
+
+DRM-20 and DRM-21 have their scoped read-only assessment/proposal outcomes. Their
+original broad writer/history prerequisites are refined to the grounded baseline
+and actual source review: neither passive board replay nor a cited proposal needs
+a resolved production turn writer or complete semantic-history coverage. DRM-02,
+DRM-10, DRM-22 and full UI/cycle qualification retain their separate open scope.

@@ -31,3 +31,16 @@ The pre-change recovery point is source commit 812008b plus the existing retaine
 record/event prefix; new records append without rewriting earlier editions.
 Current-context grounding/Agent Start/app standards/storage/durability and process
 rules were freshly read for this slice; no awareness-ledger persistence is claimed.
+
+Board diagnostics/proposals add no process, thread, network dispatch or native
+write. Each read consumes one saved board with at most 3,000 tasks, returning at
+most 100; current selected boards total 270 tasks. Native preflight sequentially
+verifies the original prefix and inspects one current event log, each at most
+16 MiB. No new event log or full native history is mirrored. Proposal bodies use
+the existing 256 KiB limit and 128 MiB aggregate admission. Source recovery is
+commit 72b9f66 plus retained immutable record/event prefixes. Board projection v3
+has a separate projection watermark, so unchanged native bytes can receive the
+corrected projection without rewriting old evidence. Legacy citations retain the
+legacy replay recipe. The comparison harness is one Node process, no children,
+reads only existing configured boards, compares compact field selections with
+the native owner's projector, and writes no native store.

@@ -9,3 +9,10 @@
 **Upstream:** Python standard library (SQLite/HTTP/JSON) and browser Web APIs. No third-party package, media model or runtime dependency has been downloaded. Native Hell Week/Card-plane integrations remain unqualified until their exact owner routes and custody are verified. No inherited benchmark is claimed as a Dreamer achievement.
 
 The Library reader adapts Hapa Turns Ledger's `volume_campaign_library.py`, `volumes.py` and `volume_source_links.py` contracts for publication hashes, frozen input packets, native withholds and original-message navigation. Those native modules and model-authored Volumes remain owner work. Dreamer owns this bounded reader and its presentation; it does not claim authorship or factual acceptance of imported synthesis.
+
+Board projection v3 adapts selected `deriveState`, status-alias and readiness-waiver
+semantics from Hapa Overwatch Kanban's `src/overwatch-core.mjs`. The native owner
+retains readiness, completion gates, full history and append custody. Dreamer's
+legacy/v2/v3 projections are versioned readers; the v3 read-only comparison matched
+six fields over 270 actual selected tasks. This is not a claim of runtime or user
+acceptance parity, nor authorship of the native coordination protocol.

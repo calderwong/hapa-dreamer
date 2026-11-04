@@ -34,6 +34,9 @@ def main():
     p=sub.add_parser('library');p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark',type=int);p.add_argument('--source',default='turns-library')
     p=sub.add_parser('library-volume');p.add_argument('ref');p.add_argument('--source',default='turns-library')
     p=sub.add_parser('library-chapter');p.add_argument('batch');p.add_argument('ref');p.add_argument('--source',default='turns-library')
+    sub.add_parser('work-boards')
+    p=sub.add_parser('work');p.add_argument('--source',required=True);p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark');p.add_argument('--issue',default='')
+    p=sub.add_parser('check-proposal');p.add_argument('id');p.add_argument('--revision',type=int)
     sub.add_parser('truth-sources')
     p=sub.add_parser('truth');p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark')
     p=sub.add_parser('truth-entity');p.add_argument('evidence')
@@ -51,6 +54,15 @@ def main():
         elif cmd=='status':result=app.overview()
         elif cmd=='capabilities':result=app.capabilities()
         elif cmd=='coverage':result=app.source_coverage()
+        elif cmd=='work-boards':
+            from .work import boards
+            result=boards(app)
+        elif cmd=='work':
+            from .work import diagnose
+            result=diagnose(app,args.source,args.query,args.after,watermark=args.watermark,issue=args.issue)
+        elif cmd=='check-proposal':
+            from .work import check_proposal
+            result=check_proposal(app,args.id,args.revision)
         elif cmd=='truth-sources':
             from .truth import registry
             result=registry(app)

@@ -79,7 +79,7 @@ def expand(sources,ev,offset=0,limit=12000):
         with p.open('rb') as f:raw=f.read(length)
         sha=hashlib.sha256(raw).hexdigest()
         if len(raw)!=length or (raw and not raw.endswith(b'\n')):raise Refusal('source_revision_changed','Saved board prefix is no longer available.')
-        task=next((t for t in replay_board(json.loads(line) for line in raw.splitlines() if line.strip()) if t['id']==loc['task_id']),None)
+        task=next((t for t in replay_board((json.loads(line) for line in raw.splitlines() if line.strip()),loc.get('projection_version')) if t['id']==loc['task_id']),None)
         if not task:raise Refusal('not_found','Task is absent from the saved event prefix.',404)
         text=json.dumps(task,ensure_ascii=False,indent=2)
     elif kind in {'repository_audit','metrics','media_status'}:

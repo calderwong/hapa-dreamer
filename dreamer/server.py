@@ -14,6 +14,7 @@ from .store import Refusal
 from . import reading
 from . import library
 from . import truth
+from . import work
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
@@ -21,6 +22,7 @@ STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
 STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
 STATIC['/library.js']=('library.js','text/javascript; charset=utf-8')
 STATIC['/intentions.js']=('intentions.js','text/javascript; charset=utf-8')
+STATIC['/work.js']=('work.js','text/javascript; charset=utf-8')
 STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
@@ -115,6 +117,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/overview':result=app.overview()
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
+                elif path=='/v1/dreamer/work/boards':result=work.boards(app)
+                elif path=='/v1/dreamer/work':result=work.diagnose(app,param('source'),param('q'),int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('issue'))
+                elif path=='/v1/dreamer/work/proposal-check':result=work.check_proposal(app,param('id'),int(param('revision')) if param('revision') else None)
                 elif path=='/v1/dreamer/truth/sources':result=truth.registry(app)
                 elif path=='/v1/dreamer/truth':result=truth.catalog(app,param('q'),int(param('after','0')),int(param('limit','24')),param('watermark') or None)
                 elif path=='/v1/dreamer/truth/entity':result=truth.detail(app,param('evidence'))
@@ -140,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md'}
+                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)

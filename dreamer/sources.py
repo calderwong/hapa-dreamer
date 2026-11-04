@@ -54,7 +54,11 @@ def evidence(source, native_id, title, kind, body, locator, source_time=None, tr
             'truth': truth}
 
 
-def replay_board(events):
+def replay_board(events,version=None):
+    if version is not None:
+        from .board_projection import VERSION,PRIOR_VERSION,replay
+        if version not in {VERSION,PRIOR_VERSION}:raise Refusal('unsupported_projection','This board citation uses an unknown projection revision.')
+        return replay(events,version)
     tasks = {}
     for event in events:
         payload = event.get('payload') or {}
@@ -135,11 +139,14 @@ class Sources:
             if raw and not raw.endswith(b'\n'):
                 raise Refusal('partial_tail', 'Board event tail is incomplete; retain the prior snapshot.')
             events = [json.loads(line) for line in raw.splitlines() if line.strip()]
-            tasks = replay_board(events)
+            from .board_projection import VERSION,SUPPORTED
+            tasks = replay_board(events,VERSION)
             for task in tasks[:3000]:
                 records.append(evidence(source_id, task['id'], task.get('title') or task['id'], 'task', task,
-                    {'kind': kind, 'path': str(p), 'sha256': sha, 'byte_length': len(raw), 'task_id': task['id']}, task.get('updated_at'), 'recorded_work_state'))
+                    {'kind': kind, 'path': str(p), 'sha256': sha, 'byte_length': len(raw), 'task_id': task['id'], 'projection_version':VERSION}, task.get('updated_at'), 'recorded_work_state'))
             summary = {'tasks': len(tasks), 'selected': len(records), 'events': len(events), 'project_id': cfg.get('project_id'), 'watermark': sha, 'last_event_at': events[-1].get('ts') if events else None}
+            summary.update(projection_version=VERSION,unprojected_event_types=sorted({e.get('type','unknown') for e in events if e.get('task_id') and e.get('type') not in SUPPORTED}),omissions=['Only latest comment/review/status receipts, 8 links and 16 blocker records per task; full native history is retained at the owner.','Completion memorials, inherited project-specific gates, estimates and acceptance are not runtime qualification.'])
+            sha=digest([sha,VERSION])
         elif kind == 'volume_campaign':
             from .library import inventory
             summary=inventory(self,source_id);sha=digest(summary)

@@ -63,3 +63,9 @@ inferences, then compares exact intention editions with attempts, reports,
 observations, changes and open questions. Every dimension contains evidence or
 an explicit gap. Earlier editions remain readable and later intention changes
 flag older reviews for reassessment. See [the shared UI/API/CLI contract](docs/INTENTIONS.md).
+
+**Work & Research** now offers board-specific dependency/status diagnostics and
+cited minimal change proposals. Inspect exact task evidence, explain priority,
+link an intention, and save or defer a proposal. **Check current native board**
+detects later events without applying changes. CLI: `work-boards`, `work --source
+SOURCE`, `check-proposal ID`. See [board review contracts](docs/WORK.md).

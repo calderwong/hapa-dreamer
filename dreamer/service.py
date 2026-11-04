@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
 
@@ -187,7 +187,7 @@ class Dreamer:
         for ref in json.loads(row['source_refs']):
             self.check_evidence(unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone()))
         body=json.loads(row['body'])
-        for member in body.get('members',[])+(body.get('objectives',[]) if row['kind']=='history_review' else []):
+        for member in body.get('members',[])+(body.get('objectives',[]) if row['kind'] in {'history_review','board_proposal'} else []):
             self.permitted_record(db,member['id'],member['revision'],seen)
 
     def records(self, kind='', query='', limit=50):
@@ -260,6 +260,9 @@ class Dreamer:
             if kind in {'goal','history_review'}:
                 from .intentions import validate
                 validate(self,db,kind,body,refs,json.loads(old['body']) if head else None)
+            if kind=='board_proposal':
+                from .work import validate
+                validate(self,db,body,refs,json.loads(old['body']) if head else None)
             if kind=='truth_review':
                 from .truth import validate_review
                 validate_review(self,db,body,refs)
