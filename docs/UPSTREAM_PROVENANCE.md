@@ -7,3 +7,5 @@
 **Integrated:** Hapa Repository Observatory, Productivity Metrics, Node Space Honest Discovery, Overwatch task events, Turns Ledger and Raw Library status receipts. Each remains the owner of its records and the limits of its own qualification. Exact private roots are registered in ignored `data/sources.json`.
 
 **Upstream:** Python standard library (SQLite/HTTP/JSON) and browser Web APIs. No third-party package, media model or runtime dependency has been downloaded. Native Hell Week/Card-plane integrations remain unqualified until their exact owner routes and custody are verified. No inherited benchmark is claimed as a Dreamer achievement.
+
+The Library reader adapts Hapa Turns Ledger's `volume_campaign_library.py`, `volumes.py` and `volume_source_links.py` contracts for publication hashes, frozen input packets, native withholds and original-message navigation. Those native modules and model-authored Volumes remain owner work. Dreamer owns this bounded reader and its presentation; it does not claim authorship or factual acceptance of imported synthesis.

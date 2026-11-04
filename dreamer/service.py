@@ -119,7 +119,9 @@ class Dreamer:
             rows = db.execute('SELECT rowid,* FROM evidence WHERE '+' AND '.join(where)+' ORDER BY rowid',args)
             items=[]
             for row in rows:
-                if row['id'] in current or row['kind']=='turn_message':
+                if row['id'] in current or row['kind'] in {'turn_message','library_volume'}:
+                    try:self.check_evidence(unpack(row))
+                    except Refusal:continue
                     items.append(unpack(row))
                     if len(items)>limit:break
         more=len(items)>limit
@@ -129,9 +131,30 @@ class Dreamer:
         with self.store.connect() as db:
             ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(evidence_id,)).fetchone())
         if not ev:raise Refusal('not_found','Evidence is unavailable.',404)
-        if ev['restricted']:raise Refusal('source_restricted','Source access was withdrawn.',403)
+        self.check_evidence(ev)
         ev['expansion']='saved bounded observation; use native source for full context'
         return ev
+
+    def check_evidence(self,ev):
+        if not ev or ev['restricted']:raise Refusal('source_restricted','Source access was withdrawn.',403)
+        if ev['kind']=='library_volume':
+            from .library import read
+            loc=ev['locator'];native=read(self.sources,ev['source_id'],loc['edition_ref'])
+            if digest(native['edition'])!=loc['content_digest']:raise Refusal('source_revision_changed','Pinned native Volume content changed.')
+
+    def pin_volume(self,payload,key):
+        from .library import read
+        from .sources import evidence
+        source=required_text(payload,'source_id',160);ref=required_text(payload,'edition_ref',200)
+        native=read(self.sources,source,ref);v=native['edition'];body=encoded(v)
+        if len(body)>12000:raise Refusal('source_limit','This whole Volume exceeds the pin budget; cite its selected original messages instead.',413)
+        ev=evidence(source,ref,v['title'],'library_volume',body,{'kind':'native_volume','edition_ref':ref,'batch_id':native['batch_id'],
+            'content_digest':digest(v),'result_ref':native['result_ref'],'packet_sha256':native['packet_sha256'],'provenance':native['provenance']},native['recorded_at'],'unreviewed_native_synthesis')
+        def pin(db):
+            db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
+            self.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':source,'native_id':ref},key)
+            return {'ok':True,'id':ev['id'],'scope':'bounded native synthesis citation; not factual acceptance or custody transfer'}
+        return self.store.mutation(key,payload,pin)
 
     def expand_evidence(self,evidence_id,offset=0,limit=12000):
         from .reading import expand
@@ -152,8 +175,7 @@ class Dreamer:
             return {'ok':True,'id':ev['id'],'scope':'selected bounded native message; no corpus import'}
         return self.store.mutation(key,payload,pin)
 
-    @staticmethod
-    def permitted_record(db, record_id, revision, seen=None):
+    def permitted_record(self,db, record_id, revision, seen=None):
         """Check the complete pinned membership path, including old editions."""
         seen=set() if seen is None else seen
         pair=(record_id,revision)
@@ -163,10 +185,9 @@ class Dreamer:
         row=db.execute('SELECT source_refs,body FROM records WHERE id=? AND revision=?',pair).fetchone()
         if not row:raise Refusal('not_found','Pinned record edition is unavailable.',404)
         for ref in json.loads(row['source_refs']):
-            ev=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
-            if not ev or ev[0]:raise Refusal('source_restricted','A direct or inherited source is unavailable or restricted.',403)
+            self.check_evidence(unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone()))
         for member in json.loads(row['body']).get('members',[]):
-            Dreamer.permitted_record(db,member['id'],member['revision'],seen)
+            self.permitted_record(db,member['id'],member['revision'],seen)
 
     def records(self, kind='', query='', limit=50):
         if limit<1 or limit>100:raise Refusal('query_limit','Use 1–100 results.',400)
@@ -213,8 +234,7 @@ class Dreamer:
         if not re.fullmatch(r'[A-Za-z0-9:_-]{1,160}',rid):raise Refusal('invalid_id','Invalid record ID.',400)
         def save(db):
             for ref in refs:
-                ev=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
-                if not ev or ev[0]:raise Refusal('source_unavailable','Every source must resolve to permitted pinned evidence.')
+                self.check_evidence(unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone()))
             if kind in {'narrative_entry','synopsis','card_design','research','finding'} and not refs:
                 raise Refusal('evidence_required','This record needs exact supporting evidence.',400)
             head=db.execute('SELECT revision FROM heads WHERE id=?',(rid,)).fetchone();expected=payload.get('expected_revision',0)

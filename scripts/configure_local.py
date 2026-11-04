@@ -1,5 +1,7 @@
 """Register exact inspected local sources. No reads/imports or worker dispatch here."""
 import json
+import os
+import sys
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
@@ -17,10 +19,19 @@ config={
 }
 for project in ['hapa-app-hapa-dreamer','hapa-app-hapa-turns-ledger','hapa-app-hapa-graphify','hapa-raw-library-intelligence']:
  config['board:'+project]={'kind':'board','path':str(board/'data'/project/'events.ndjson'),'project_id':project,'owner':'hapa-overwatch-kanban'}
+campaign=ledger/'runtime/restart-proof/volumes-campaign-20261004'
+config['turns-library']={'kind':'volume_campaign','path':str(campaign/'queue.sqlite'),'withholds_path':str(campaign/'view-withholds.json'),'packet_roots':[str(campaign/'claims'),str(campaign/'revision-2/batches')],'ledger_source':'turns-ledger','owner':'hapa-turns-ledger'}
 p=root/'data/sources.json'
 if not p.parent.is_dir():raise SystemExit('Initialize Dreamer first.')
 if p.exists():
- if json.loads(p.read_text())!=config:raise SystemExit('Existing source configuration differs; review rather than overwrite.')
+ existing=json.loads(p.read_text())
+ if existing!=config:
+  if '--add-library' not in sys.argv or existing!={k:v for k,v in config.items() if k!='turns-library'}:raise SystemExit('Existing source configuration differs; review rather than overwrite.')
+  # One exact additive migration; prior configuration is recoverable from the preceding source commit.
+  candidate=p.with_suffix('.json.pending')
+  fd=os.open(candidate,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+  with os.fdopen(fd,'w') as f:json.dump(config,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
+  os.replace(candidate,p)
 else:
  with p.open('x') as f:json.dump(config,f,indent=2);f.write('\n')
  p.chmod(0o600)

@@ -9,7 +9,8 @@
     "Inspect ecosystem truth and progress",
     "Read source-linked discussions and media status",
     "Author narrative editions and six-field Card designs",
-    "Prepare context and model-variant queues"
+    "Prepare context and model-variant queues",
+    "Explore existing native Volumes and recover their original conversation evidence"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -59,7 +60,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "31 Python scenarios and six transport cases; live captured-history to message/context, pin and exact source expansion; preceding saved-source review/authoring slices",
+    "scope": "38 Python scenarios and six transport cases; live native Volume \u2192 Chapter input \u2192 exact source/context and pinned evidence; current native withhold propagation; prior scoped review/authoring slices",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [

@@ -13,6 +13,7 @@ async function loadSourceCoverage(container){
 }
 function pageControls(result,go){
  const row=el('div','tags');
+ if(!result.characters){row.append(el('span','muted','No text recorded for this native message. Its placement and neighboring context remain available.'));return row;}
  if(result.previous_offset!==null)row.append(button('Previous passage',()=>go(result.previous_offset),true));
  row.append(el('span','muted',`Characters ${result.offset+1}–${Math.min(result.offset+result.limit,result.characters)} of ${result.characters.toLocaleString()} · Unicode offsets`));
  if(result.next_offset!==null)row.append(button('Next passage',()=>go(result.next_offset),true));
@@ -34,8 +35,8 @@ async function readNativeMessage(id,offset=0,placement=null,back=null){
   const r=await api('/v1/dreamer/ledger/reader?'+new URLSearchParams(params));if(token!==readerRequest)return;
   const go=n=>readNativeMessage(id,n,r.selected_placement,back);
   const nodes=[badge(r.role),el('p','muted',[r.source,r.actor||'Actor unknown',r.model||'Model unknown',date(r.source_time)].join(' · ')),pageControls(r,go),el('div','prose',r.text),pageControls(r,go)];
-  const jump=el('form','toolbar'),label=el('label','','Jump to character offset (starts at zero)'),input=el('input');input.type='number';input.min='0';input.max=String(Math.max(0,r.characters-1));input.value=String(r.offset);input.required=true;label.append(input);jump.append(label,button('Read from offset',()=>{if(jump.reportValidity())go(Number(input.value));},true));jump.addEventListener('submit',e=>{e.preventDefault();if(jump.reportValidity())go(Number(input.value));});nodes.push(jump);
-  const feedback=el('p','muted','Pin this displayed page as evidence. The exact character range and native placement will be saved.');feedback.setAttribute('role','status');
+  if(r.characters){const jump=el('form','toolbar'),label=el('label','','Jump to character offset (starts at zero)'),input=el('input');input.type='number';input.min='0';input.max=String(r.characters-1);input.value=String(r.offset);input.required=true;label.append(input);jump.append(label,button('Read from offset',()=>{if(jump.reportValidity())go(Number(input.value));},true));jump.addEventListener('submit',e=>{e.preventDefault();if(jump.reportValidity())go(Number(input.value));});nodes.push(jump);}
+  const feedback=el('p','muted',r.text?'Pin this displayed page as evidence. The exact character range and native placement will be saved.':'This empty message has no text passage to pin.');feedback.setAttribute('role','status');
   const pin=button('Pin this passage as evidence',async()=>{pin.disabled=true;feedback.textContent='Saving this exact passage and source selector…';try{
    const payload={source_id:'turns-ledger',native_id:id,offset:r.offset,limit:r.limit};if(r.selected_placement){payload.conversation=r.selected_placement.conversation_key;payload.edition=r.selected_placement.edition;}
    const saved=await api('/v1/dreamer/evidence/pin',payload,crypto.randomUUID());feedback.textContent='Passage saved. It is available in the authoring evidence picker.';feedback.append(button('Inspect saved evidence',()=>evidenceDetail({id:saved.id,title:r.title}),true));
@@ -51,14 +52,14 @@ async function readNativeMessage(id,offset=0,placement=null,back=null){
   if(!r.context.length)context.append(el('p','muted','No native placement context was recorded for this message.'));nodes.push(context,jsonDetails('Native pointer, attribution and branch evidence',{pointer:r.pointer,attribution:r.attribution,selected_placement:r.selected_placement,evidence:r.evidence}));if(back)nodes.push(button('Back to reading unit',back,true));showDetail(r.title||'Untitled native message',nodes,'Native message · exact role retained');
  }catch(e){if(token===readerRequest)showDetail('Native message unavailable',[empty('Owner read did not complete',e.message),...(back?[button('Back to reading unit',back,true)]:[])],'Native Ledger reader');}
 }
-async function nativeUnitDetail(edition,ordinal,after=0){
+async function nativeUnitDetail(edition,ordinal,after=0,back=null){
  const token=++readerRequest;showDetail('Native reading unit',[el('p','loading','Loading the exact edition membership…')],'Captured history');
  try{
   const r=await api('/v1/dreamer/history/unit?'+new URLSearchParams({edition,ordinal:String(ordinal),after:String(after)}));if(token!==readerRequest)return;
   const u=r.unit,nodes=[badge(u.kind==='T'?'Turn candidate · provisional':'Execution segment'),el('p','muted',u.source+' · '+date(u.source_time)+' · '+u.message_count+' native message placements'),el('p','muted','Time basis: '+u.time_basis+' · Attribution: '+u.attribution+' · Pairing: '+u.pairing)];
-  for(const m of r.members){const b=button(`${m.position} · ${m.role} · ${m.actor||'Actor unknown'} · ${m.excerpt}`,()=>readNativeMessage(m.message_id,0,{conversation_key:u.conversation,edition:u.source_edition},()=>nativeUnitDetail(edition,ordinal,after)),true);b.classList.add('context-message');nodes.push(b);}
-  if(after)nodes.push(button('First members',()=>nativeUnitDetail(edition,ordinal),true));if(r.next_cursor)nodes.push(button('Next members',()=>nativeUnitDetail(edition,ordinal,r.next_cursor),true));
-  nodes.push(jsonDetails('Exact native unit and edition',u),el('p','muted',r.scope));showDetail(u.title||'Native reading unit',nodes,'Captured history · immutable membership');
+  for(const m of r.members){const b=button(`${m.position} · ${m.role} · ${m.actor||'Actor unknown'} · ${m.excerpt}`,()=>readNativeMessage(m.message_id,0,{conversation_key:u.conversation,edition:u.source_edition},()=>nativeUnitDetail(edition,ordinal,after,back)),true);b.classList.add('context-message');nodes.push(b);}
+  if(after)nodes.push(button('First members',()=>nativeUnitDetail(edition,ordinal,0,back),true));if(r.next_cursor)nodes.push(button('Next members',()=>nativeUnitDetail(edition,ordinal,r.next_cursor,back),true));
+  if(back)nodes.push(button('Back to Chapter input',back,true));nodes.push(jsonDetails('Exact native unit and edition',u),el('p','muted',r.scope));showDetail(u.title||'Native reading unit',nodes,'Captured history · immutable membership');
  }catch(e){if(token===readerRequest)showDetail('Reading unit unavailable',[empty('Owner read did not complete',e.message)],'Captured history');}
 }
 async function loadNativeHistory(container){

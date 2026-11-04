@@ -140,6 +140,10 @@ class Sources:
                 records.append(evidence(source_id, task['id'], task.get('title') or task['id'], 'task', task,
                     {'kind': kind, 'path': str(p), 'sha256': sha, 'byte_length': len(raw), 'task_id': task['id']}, task.get('updated_at'), 'recorded_work_state'))
             summary = {'tasks': len(tasks), 'selected': len(records), 'events': len(events), 'project_id': cfg.get('project_id'), 'watermark': sha, 'last_event_at': events[-1].get('ts') if events else None}
+        elif kind == 'volume_campaign':
+            from .library import inventory
+            summary=inventory(self,source_id);sha=digest(summary)
+            records.append(evidence(source_id,'coverage','Native Volume Library coverage','history_library',summary,{'kind':'volume_library_coverage','source_id':source_id,'summary_digest':sha},None,'saved_owner_status'))
         elif kind == 'ledger':
             p = Path(cfg['path']).resolve(strict=True)
             with readonly(p) as db:

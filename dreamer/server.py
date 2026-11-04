@@ -12,11 +12,13 @@ from . import __version__
 from .service import Dreamer
 from .store import Refusal
 from . import reading
+from . import library
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
 STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
+STATIC['/library.js']=('library.js','text/javascript; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
 
@@ -110,6 +112,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/overview':result=app.overview()
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
+                elif path=='/v1/dreamer/library':result=library.catalog(app.sources,param('source','turns-library'),param('q'),int(param('after','0')),int(param('watermark')) if param('watermark') else None,int(param('limit','12')))
+                elif path=='/v1/dreamer/library/volume':result=library.read(app.sources,param('source','turns-library'),param('ref'))
+                elif path=='/v1/dreamer/library/chapter':result=library.chapter(app.sources,param('source','turns-library'),param('batch'),param('ref'))
                 elif path=='/v1/dreamer/sources':result={'sources':[{k:v for k,v in {'id':sid,**cfg}.items() if k!='path'} for sid,cfg in app.sources.config.items()]}
                 elif path=='/v1/dreamer/evidence':result=app.evidence(param('q'),param('kind'),param('source'),int(param('after','0')),int(param('limit','40')))
                 elif path=='/v1/dreamer/evidence/detail':result=app.evidence_detail(param('id'))
@@ -139,6 +144,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
                 elif path=='/v1/dreamer/records':result=app.save_record(body,key)
                 elif path=='/v1/dreamer/evidence/pin':result=app.pin_message(body,key)
+                elif path=='/v1/dreamer/library/pin':result=app.pin_volume(body,key)
                 elif path=='/v1/dreamer/card-runs/prepare':result=app.prepare_card_run(body,key)
                 elif path=='/v1/dreamer/reviews/prepare':result=app.prepare_review(body,key)
                 elif path=='/v1/dreamer/reviews/advance':result=app.advance_review(body,key)

@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s);
-const pages=[['overview','Overview'],['truth','Ecosystem Truth'],['dreaming','Dreaming'],['media','Media'],['narrative','Narrative'],['cards','Cards'],['work','Work & Research'],['discussions','Discussions'],['search','Search']];
+const pages=[['overview','Overview'],['truth','Ecosystem Truth'],['dreaming','Dreaming'],['media','Media'],['narrative','Narrative'],['library','Library'],['cards','Cards'],['work','Work & Research'],['discussions','Discussions'],['search','Search']];
 let page='overview', overview=null, activeRequest=0, editorKind='narrative_entry';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function button(text,action,secondary=false){const b=el('button','hapa-btn'+(secondary?' secondary':''),text);b.type='button';b.addEventListener('click',action);return b;}
@@ -58,6 +58,7 @@ async function render(next=page){page=next;const token=++activeRequest;$('#page-
  else if(page==='truth'){const findings=panel('Evidence-linked review findings');await loadRecords(findings,'finding');fragment.append(findings);await loadCollection(fragment,'capability');}
  else if(page==='media')await loadCollection(fragment,'media_status');
  else if(page==='narrative')await loadNarrative(fragment);
+ else if(page==='library')await loadLibrary(fragment);
  else if(page==='cards')await loadCards(fragment);
  else if(page==='work'){const p=panel('Existing work, with evidence');p.append(el('p','muted','These are recorded native board states. A Done label alone does not establish current deployment or accepted utility.'));fragment.append(p);const proposals=panel('Proposed work updates');await loadRecords(proposals,'board_proposal');fragment.append(proposals);await loadCollection(fragment,'task');}
  else if(page==='discussions')await loadDiscussion(fragment);

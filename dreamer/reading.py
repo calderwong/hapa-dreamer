@@ -54,6 +54,13 @@ def expand(sources,ev,offset=0,limit=12000):
     cfg=sources.config.get(ev['source_id'])
     if not cfg:raise Refusal('source_unregistered','This source is no longer registered.',403)
     loc=ev['locator'];kind=cfg['kind']
+    if ev['kind']=='library_volume':
+        from .library import read
+        record=read(sources,ev['source_id'],loc['edition_ref'])
+        from .store import digest
+        if digest(record['edition'])!=loc['content_digest']:raise Refusal('source_revision_changed','Pinned native Volume content changed.')
+        return {**page(json.dumps(record,ensure_ascii=False,indent=2),offset,limit),'evidence_id':ev['id'],'verification':'exact native edition and publication digest; current owner withhold policy checked'}
+    if kind=='volume_campaign':return {**page(ev['excerpt'],offset,limit),'evidence_id':ev['id'],'verification':'saved coverage observation; native Library reader carries exact edition content'}
     if ev['kind']=='turn_message':
         native=message(sources,ev['source_id'],ev['native_id'],offset,limit)
         check=message(sources,ev['source_id'],ev['native_id'],loc.get('selector',{}).get('start',0),12000)

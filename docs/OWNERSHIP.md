@@ -5,6 +5,7 @@ The November 4 build selects existing saved evidence: Repository Observatory, Pr
 | Record | Native writer | Dreamer treatment |
 |---|---|---|
 | Raw messages, pairing/execution segments, enrichments and Ledger editions | Hapa Turns Ledger / relevant source owner; Second Brain retains its own imported records | Query-only native reader; pin a bounded explicitly selected passage with native identity/role and locator |
+| Saved Volume campaign publications and enriched Chapter inputs | Hapa Turns Ledger Volume campaign | Verify exact result and frozen packet digests; apply current native withholds; follow source pointers without editing/restarting the campaign. Campaign inputs, semantic Chapters and Dreamer Narrative levels remain distinct. |
 | Forward shared turn mirror | Current Second Brain/twin-memory/Overwind contracts | Cross-owner write route unresolved; no mirror import or duplicate corpus. Existing private reads are independently usable. |
 | Media originals, observations, index and queue controls | Raw Library Intelligence | Read compact still/video status; retain owner scope/date and holds. No decoder or PhotoKit call. |
 | Task state | Overwatch append-only events | Read bounded exact event prefixes; proposals are Dreamer records until owner apply. |
