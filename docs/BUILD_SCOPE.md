@@ -1,0 +1,15 @@
+# Build scope — November 4, 2026
+
+Direct current user instruction: “task out the kanban board with the requirements for everything and the dashboard if they are behind, then set a goal to drain the board and create the Hapa Dreamer app.” Original message ID is not exposed; authority is the directly visible user message. Goal is active in the current Codex chat. Previous scope was planning-only; this is an explicit implementation amendment.
+
+Mode: inspect native owners, prepare and write Dreamer app/source/private records, append scoped Dreamer board progress. Exact root: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`; future Desktop entry points to this owner. Native pipeline controls/records remain owner-written. No inferred resumption of expired Raw Library video work or provider spending.
+
+Standards read: shared grounding, Agent Start, HAPA_PROTOCOL_STANDARDS, process-boundary, storage placement and durable work (including canonical requirements), authorization continuity, prototype lifecycle and scoped Second Brain continuity. Exact source hashes are retained in the planning manifest; fresh gates apply at execution.
+
+Build order: source/owner registration and secure feature spine → real read-only dashboard over existing owners → durable bounded review runs and authored records → native integration/qualification → live UX and delivery. The 45 existing tasks already cover 0–11; additional implementation/qualification gaps are tracked explicitly rather than hiding them in a scaffold-complete claim.
+
+Initial aggregate authoring/test working-set ceiling: 128 MiB source/docs/fixtures/Git plus 128 MiB private test/runtime data, no model weights or media downloads. Admission ceilings will be enforced for persistent runtime separately; no native owner database size is charged as if it were copied into Dreamer. Temporary tests use bounded synthetic data and cleaned task-only paths. Whole-corpus forecasts are required before any large native execution.
+
+Recovery: new repository starts from no prior Dreamer runtime; Git commits protect source stages. Native board config is recoverable from commit 9db55d3; append-only event prefixes preserve prior task state. No repeated full owner snapshot or media copy is created.
+
+Process design: Python standard-library domain/SQLite with a single-process single-request loopback HTTP server, no automatic workers/threads/subprocesses, no startup scans or dispatch. A separate bounded file-based integration harness may launch one server child at depth one and always terminate/wait for it. No recurring scheduler is installed. Future owner dispatches require individual process-boundary review.

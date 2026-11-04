@@ -1,0 +1,63 @@
+import argparse
+import json
+import os
+from pathlib import Path
+import secrets
+import sys
+from .service import Dreamer
+from .store import Store,Refusal
+
+
+def main():
+    parser=argparse.ArgumentParser(description='Hapa Dreamer private UI/API/CLI spine')
+    parser.add_argument('--data',default=str(Path(__file__).resolve().parents[1]/'data'))
+    sub=parser.add_subparsers(dest='command',required=True)
+    sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('queue')
+    p=sub.add_parser('serve');p.add_argument('--port',type=int,default=8824)
+    p=sub.add_parser('refresh');p.add_argument('--sources',required=True);p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
+    p=sub.add_parser('evidence');p.add_argument('--query',default='');p.add_argument('--kind',default='');p.add_argument('--source',default='')
+    p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
+    p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
+    p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
+    p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=12000)
+    p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
+    p=sub.add_parser('run');p.add_argument('id')
+    p=sub.add_parser('record');p.add_argument('id');p.add_argument('--revision',type=int)
+    p=sub.add_parser('ledger-search');p.add_argument('--query',default='');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
+    args=parser.parse_args()
+    try:
+        app=Dreamer(args.data);cmd=args.command
+        if cmd=='init':
+            result=app.store.initialize();token=app.store.root/'api-token'
+            if not token.exists():
+                fd=os.open(str(token),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+                with os.fdopen(fd,'w') as f:f.write(secrets.token_urlsafe(48)+'\n')
+        elif cmd=='serve':
+            from .server import serve
+            serve(args.data,args.port);return 0
+        elif cmd=='status':result=app.overview()
+        elif cmd=='capabilities':result=app.capabilities()
+        elif cmd=='verify-history':result=app.store.verify_history()
+        elif cmd=='queue':result=app.queue()
+        elif cmd=='runs':result=app.runs(args.after)
+        elif cmd=='run':result=app.run(args.id)
+        elif cmd=='record':result=app.record(args.id,args.revision)
+        elif cmd=='evidence':result=app.evidence(args.query,args.kind,args.source)
+        elif cmd=='records':result=app.records(args.kind,args.query)
+        elif cmd=='context':result=app.context(args.purpose,args.max_bytes)
+        elif cmd=='ledger-search':result=app.sources.ledger_search(args.source,args.query,args.after)
+        elif cmd=='refresh':
+            selected=args.sources.split(',')
+            result={'ok':True,'dry_run':True,'registered':all(s in app.sources.config for s in selected),'sources':selected,'effects':'Read selected native snapshots; write only Dreamer projections'} if args.dry_run else app.refresh(selected,args.request_key)
+        elif cmd in {'save-record','prepare-card-run'}:
+            p=Path(args.file)
+            if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+            payload=json.loads(p.read_text())
+            result={'ok':True,'dry_run':True,'schema_validation':'not executed','effects':'Save Dreamer record or prepare design-only Card run; no native dispatch'} if args.dry_run else (app.save_record(payload,args.request_key) if cmd=='save-record' else app.prepare_card_run(payload,args.request_key))
+        print(json.dumps(result,ensure_ascii=False))
+        return 0 if result.get('ok',True) else 1
+    except (Refusal,OSError,ValueError) as e:
+        print(json.dumps({'ok':False,'error':e.code if isinstance(e,Refusal) else type(e).__name__,'message':str(e)}))
+        return 1
+
+if __name__=='__main__':sys.exit(main())

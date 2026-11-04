@@ -1,0 +1,101 @@
+"""One owned server child, depth one; finally cleanup returns the port baseline."""
+import http.client
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from dreamer.store import Store
+
+
+class HttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if os.environ.get('HAPA_DREAMER_ROLE')=='test-server':raise RuntimeError('Server role cannot orchestrate tests')
+        cls.tmp=tempfile.TemporaryDirectory(prefix='hapa-dreamer-http-')
+        cls.data=Path(cls.tmp.name);Store(cls.data).initialize();cls.token='synthetic-fixture-token-'+'x'*40
+        (cls.data/'api-token').write_text(cls.token)
+        with socket.socket() as sock:sock.bind(('127.0.0.1',0));cls.port=sock.getsockname()[1]
+        cls.proc=None
+        try:
+            cls.proc=subprocess.Popen([sys.executable,'-B','-m','dreamer','--data',str(cls.data),'serve','--port',str(cls.port)],cwd=Path(__file__).resolve().parents[1],env={'PATH':'/usr/bin:/bin','PYTHONDONTWRITEBYTECODE':'1','HAPA_DREAMER_ROLE':'test-server'},stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+            deadline=time.monotonic()+5
+            while time.monotonic()<deadline:
+                if cls.proc.poll() is not None:raise RuntimeError('Owned test server exited before readiness')
+                try:
+                    c=http.client.HTTPConnection('127.0.0.1',cls.port,timeout=.5);c.request('GET','/health');r=c.getresponse();r.read();c.close()
+                    if r.status==200:return
+                except OSError:time.sleep(.05)
+            raise RuntimeError('Server readiness deadline exceeded; no retry')
+        except BaseException:cls.cleanup();raise
+    @classmethod
+    def cleanup(cls):
+        if cls.proc is not None:
+            if cls.proc.poll() is None:
+                cls.proc.terminate()
+                try:cls.proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:cls.proc.kill();cls.proc.wait(timeout=2)
+            if cls.proc.stderr:cls.proc.stderr.close()
+        cls.tmp.cleanup()
+    @classmethod
+    def tearDownClass(cls):
+        cls.cleanup()
+        with socket.socket() as sock:
+            sock.settimeout(.3)
+            if sock.connect_ex(('127.0.0.1',cls.port))==0:raise AssertionError('Owned server port remained open')
+    def request(self,method,path,headers=None,body=None):
+        c=http.client.HTTPConnection('127.0.0.1',self.port,timeout=3)
+        try:
+            c.request(method,path,body=body,headers=headers or {});r=c.getresponse();payload=r.read();return r.status,dict(r.getheaders()),payload
+        finally:c.close()
+    def first_party(self):return {'Origin':f'http://127.0.0.1:{self.port}','Sec-Fetch-Site':'same-origin','X-Hapa-Intent':'dreamer-ui','Content-Length':'0'}
+    def test_private_routes_require_auth_and_health_is_minimal(self):
+        status,_,body=self.request('GET','/health');self.assertEqual(status,200);self.assertNotIn(self.token.encode(),body)
+        status,_,body=self.request('GET','/v1/dreamer/overview');self.assertEqual(status,401);self.assertTrue(json.loads(body)['pre_dispatch_auth_rejection'])
+        status,_,_=self.request('GET','/v1/dreamer/overview',{'Authorization':'Bearer '+self.token});self.assertEqual(status,200)
+    def test_session_host_origin_intent_and_httponly_contract(self):
+        status,_,_=self.request('POST','/v1/session',{'Content-Length':'0'});self.assertEqual(status,403)
+        h=self.first_party();h['Origin']='https://example.invalid'
+        self.assertEqual(self.request('POST','/v1/session',h)[0],403)
+        h=self.first_party();h['Host']='localhost:'+str(self.port)
+        self.assertEqual(self.request('POST','/v1/session',h)[0],403)
+        status,headers,body=self.request('POST','/v1/session',self.first_party());self.assertEqual(status,200)
+        self.assertIn('HttpOnly',headers['Set-Cookie']);self.assertIn('SameSite=Strict',headers['Set-Cookie']);self.assertNotIn(self.token.encode(),body)
+        cookie=headers['Set-Cookie'].split(';')[0]
+        self.assertEqual(self.request('GET','/v1/dreamer/overview',{'Cookie':cookie})[0],200)
+        h={'Cookie':cookie,'Content-Type':'application/json','Idempotency-Key':'csrf-test-001'}
+        self.assertEqual(self.request('POST','/v1/dreamer/records',h,'{}')[0],403)
+    def test_no_path_escape_and_browser_bearer_rejected(self):
+        h={'Authorization':'Bearer '+self.token}
+        self.assertEqual(self.request('GET','/v1/dreamer/docs?name=../../data/api-token',h)[0],404)
+        h['Origin']=f'http://127.0.0.1:{self.port}'
+        self.assertEqual(self.request('GET','/capabilities',h)[0],403)
+    def test_unknown_mutation_does_not_dispatch(self):
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'unknown-call-001'}
+        status,_,_=self.request('POST','/v1/dreamer/generate',h,'{}');self.assertEqual(status,404)
+
+    def test_session_rejects_each_missing_gate_and_foreign_fetch_site(self):
+        for field in ['Origin','Sec-Fetch-Site','X-Hapa-Intent']:
+            h=self.first_party();h.pop(field)
+            self.assertEqual(self.request('POST','/v1/session',h)[0],403,field)
+        h=self.first_party();h['Sec-Fetch-Site']='cross-site'
+        self.assertEqual(self.request('POST','/v1/session',h)[0],403)
+        h=self.first_party();h['Content-Length']='2'
+        self.assertEqual(self.request('POST','/v1/session',h,'{}')[0],403)
+
+    def test_payload_bounds_and_invalid_json_leave_history_unchanged(self):
+        auth={'Authorization':'Bearer '+self.token}
+        before=self.request('GET','/v1/dreamer/history/verify',auth)[2]
+        h={**auth,'Content-Type':'application/json','Idempotency-Key':'body-admission-001'}
+        self.assertEqual(self.request('POST','/v1/dreamer/records',h,'not-json')[0],400)
+        self.assertEqual(self.request('POST','/v1/dreamer/records',h,'[]')[0],400)
+        # Declared oversize is rejected before attempting to read a payload.
+        h['Content-Length']=str(256*1024+1)
+        self.assertEqual(self.request('POST','/v1/dreamer/records',h,'')[0],413)
+        self.assertEqual(before,self.request('GET','/v1/dreamer/history/verify',auth)[2])
+
+if __name__=='__main__':unittest.main()

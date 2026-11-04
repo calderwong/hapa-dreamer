@@ -1,0 +1,27 @@
+"""Register exact inspected local sources. No reads/imports or worker dispatch here."""
+import json
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[1]
+workspace=root.parent
+home=Path.home()
+board=home/'Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban'
+ledger=home/'Documents/Codex/2026-05-27/can-you-do-a-servey-of/work/hapa-turn-ledger'
+config={
+ 'repository-observatory':{'kind':'repository_audit','path':str(workspace/'outputs/hapa-repository-audit/data/audit.json'),'owner':'hapa-repository-observatory'},
+ 'productivity-metrics':{'kind':'metrics','path':str(workspace/'work/hapa-productivity-metrics-dashboard/public/data/dashboard-data.json'),'owner':'hapa-productivity-metrics-dashboard'},
+ 'honest-discovery':{'kind':'document','path':str(home/'Desktop/hapa/docs/HONEST_DISCOVERY.md'),'title':'Node Space Honest Discovery','owner':'hapa'},
+ 'photos-stills':{'kind':'media_status','path':str(workspace/'hapa-raw-library-intelligence/data/get-current/status.json'),'title':'Apple Photos still-image delivery','owner':'hapa-raw-library-intelligence'},
+ 'photos-video':{'kind':'media_status','path':str(workspace/'hapa-raw-library-intelligence/data/video-current/status.json'),'title':'Apple Photos video delivery','owner':'hapa-raw-library-intelligence'},
+ 'turns-ledger':{'kind':'ledger','path':str(ledger/'runtime/restart-proof/ledger.sqlite'),'owner':'hapa-turns-ledger'},
+}
+for project in ['hapa-app-hapa-dreamer','hapa-app-hapa-turns-ledger','hapa-app-hapa-graphify','hapa-raw-library-intelligence']:
+ config['board:'+project]={'kind':'board','path':str(board/'data'/project/'events.ndjson'),'project_id':project,'owner':'hapa-overwatch-kanban'}
+p=root/'data/sources.json'
+if not p.parent.is_dir():raise SystemExit('Initialize Dreamer first.')
+if p.exists():
+ if json.loads(p.read_text())!=config:raise SystemExit('Existing source configuration differs; review rather than overwrite.')
+else:
+ with p.open('x') as f:json.dump(config,f,indent=2);f.write('\n')
+ p.chmod(0o600)
+print(json.dumps({'ok':True,'registered_sources':len(config),'native_operations':0}))

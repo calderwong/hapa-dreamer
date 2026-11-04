@@ -1,0 +1,17 @@
+{
+  "observed_at": "2026-11-04T20:17:54.150Z",
+  "project": "hapa-app-hapa-dreamer",
+  "tasks": 51,
+  "dependencyHealth": {
+    "ok": true,
+    "totalEdges": 127,
+    "unknown": [],
+    "cycles": [],
+    "readyViolations": [],
+    "milestoneInversions": [],
+    "proseDependencyGaps": [],
+    "unrootedGates": [],
+    "criticalPathInversions": []
+  },
+  "scope": "authorized implementation; acceptance pending"
+}

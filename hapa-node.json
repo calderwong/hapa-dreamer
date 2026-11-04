@@ -1,0 +1,65 @@
+{
+  "id": "hapa-dreamer",
+  "owner_id": "hapa-dreamer",
+  "name": "Hapa Dreamer",
+  "kind": "node",
+  "stage": "implementation-in-progress",
+  "intention": "Connect Hapa intentions, conversations, media, knowledge and work through an evidence-linked dashboard and durable dreaming process.",
+  "use_cases": [
+    "Inspect ecosystem truth and progress",
+    "Read source-linked discussions and media status",
+    "Author narrative editions and six-field Card designs",
+    "Prepare context and model-variant queues"
+  ],
+  "non_goals": [
+    "Replace native media or turn custody",
+    "Resume paused/expired native workers implicitly",
+    "Publish private content"
+  ],
+  "docs": [
+    "README.md",
+    "AGENTS.md",
+    "docs/REQUIREMENTS.md",
+    "docs/DASHBOARD_DESIGN.md",
+    "docs/BUILD_SCOPE.md"
+  ],
+  "interfaces": {
+    "ui": {
+      "url": "http://127.0.0.1:8824/",
+      "state": "local-first-slice-live-verified"
+    },
+    "api": {
+      "prefix": "/v1/dreamer",
+      "authentication": "bounded HttpOnly first-party session or private bearer"
+    },
+    "cli": {
+      "command": "python3 -B -m dreamer",
+      "state": "source-built"
+    }
+  },
+  "dependencies": [
+    "hapa-overwatch-kanban",
+    "hapa-turns-ledger",
+    "hapa-raw-library-intelligence",
+    "hapa-design-system"
+  ],
+  "write_owner": "Dreamer control records only; native owner writes require explicit adapter qualification",
+  "privacy": "local-private; no raw corpus or credentials in source control",
+  "launch_eligibility": {
+    "mode": "manual loopback only",
+    "automatic_work": false,
+    "review": "docs/BUILD_SCOPE.md"
+  },
+  "verification": {
+    "date": "2026-11-04",
+    "scope": "18 source tests plus live source/pin/narrative/Card/set/run/chapter/narrow-layout workflows",
+    "result": "first-slice-passed; full-cycle acceptance open"
+  },
+  "limitations": [
+    "Native model/capture/media dispatch not connected",
+    "Full 0\u201311 cycle, richer source expansion and complete board acceptance remain open"
+  ],
+  "board_ref": "hapa-app-hapa-dreamer",
+  "source_ref": "/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer",
+  "supersedes": null
+}

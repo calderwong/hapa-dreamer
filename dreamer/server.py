@@ -1,0 +1,146 @@
+"""Single-process, loopback-only HTTP facade; startup and GETs never dispatch work."""
+from __future__ import annotations
+import hmac
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+from pathlib import Path
+import secrets
+import time
+from urllib.parse import parse_qs, urlsplit
+from . import __version__
+from .service import Dreamer
+from .store import Refusal
+
+APP_ROOT=Path(__file__).resolve().parents[1]
+STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
+STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
+
+
+class Server(HTTPServer):
+    allow_reuse_address=False
+    request_queue_size=8
+    def __init__(self,address,data):
+        if address[0]!='127.0.0.1':raise Refusal('loopback_required','Only literal 127.0.0.1 is supported.',400)
+        self.app=Dreamer(data)
+        # Read-only readiness; explicit CLI init creates schema/credentials.
+        self.app.capabilities()
+        with self.app.store.connect() as db:
+            schema=db.execute('SELECT value FROM meta WHERE key="schema"').fetchone()
+            if not schema or schema[0]!='hapa.dreamer.v1':raise Refusal('schema_mismatch','The existing store needs an explicit owner migration.',503)
+        self.token=(self.app.store.root/'api-token').read_text().strip()
+        if len(self.token)<32:raise Refusal('credential_missing','Initialize a valid local API credential.',503)
+        self.sessions={}
+        super().__init__(address,Handler)
+        self.authority='127.0.0.1:'+str(self.server_address[1])
+        self.origin='http://'+self.authority
+    def get_request(self):
+        sock,addr=super().get_request();sock.settimeout(5);return sock,addr
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version='HapaDreamer'
+    sys_version=''
+    protocol_version='HTTP/1.0'
+    def log_message(self,*args):pass
+
+    def respond(self,status,data,ctype='application/json; charset=utf-8',headers=None):
+        body=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False,separators=(',',':')).encode()
+        self.send_response(status)
+        self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)))
+        self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        for k,v in (headers or {}).items():self.send_header(k,v)
+        self.end_headers();self.wfile.write(body)
+
+    def host_gate(self):
+        if self.headers.get('Host')!=self.server.authority:raise Refusal('host_rejected','Exact loopback authority required.',403)
+
+    def first_party(self):
+        return self.headers.get('Origin')==self.server.origin and self.headers.get('Sec-Fetch-Site')=='same-origin' and self.headers.get('X-Hapa-Intent')=='dreamer-ui'
+
+    def authenticate(self,mutation=False):
+        authorization=self.headers.get('Authorization','')
+        if authorization.startswith('Bearer ') and hmac.compare_digest(authorization[7:],self.server.token):
+            if self.headers.get('Origin') is not None:raise Refusal('browser_bearer_rejected','Browser requests must use a private session.',403)
+            return
+        cookie=SimpleCookie()
+        try:cookie.load(self.headers.get('Cookie',''))
+        except Exception:raise Refusal('auth_required','Session required.',401)
+        sid=cookie.get('hapa_dreamer')
+        if not sid or self.server.sessions.get(sid.value,0)<time.monotonic():raise Refusal('auth_required','Session expired or missing; no action was dispatched.',401)
+        if mutation and not self.first_party():raise Refusal('csrf_rejected','First-party mutation required.',403)
+
+    def body(self):
+        if self.headers.get('Transfer-Encoding'):raise Refusal('body_encoding','Transfer encoding is not supported.',400)
+        try:size=int(self.headers.get('Content-Length','0'))
+        except ValueError:raise Refusal('invalid_length','Invalid Content-Length.',400)
+        if size<0 or size>256*1024:raise Refusal('body_limit','Body exceeds 256 KiB.',413)
+        if self.headers.get('Content-Type','').split(';')[0]!='application/json':raise Refusal('json_required','JSON request required.',415)
+        raw=self.rfile.read(size)
+        if len(raw)!=size:raise Refusal('partial_body','Request body is incomplete.',400)
+        try:result=json.loads(raw)
+        except (ValueError,UnicodeDecodeError):raise Refusal('invalid_json','Invalid JSON.',400)
+        if not isinstance(result,dict):raise Refusal('invalid_body','Request body must be an object.',400)
+        return result
+
+    def do_GET(self):self.handle_request(False)
+    def do_POST(self):self.handle_request(True)
+
+    def handle_request(self,mutation):
+        try:
+            self.host_gate();url=urlsplit(self.path);path=url.path;q=parse_qs(url.query)
+            param=lambda key,default='':q.get(key,[default])[0]
+            if not mutation and path=='/health':return self.respond(200,{'ok':True,'owner':'hapa-dreamer','version':__version__,'stage':'prototype','dispatch':'none-on-startup'})
+            if not mutation and path in STATIC:
+                name,ctype=STATIC[path];return self.respond(200,(APP_ROOT/'web'/name).read_bytes(),ctype)
+            if mutation and path=='/v1/session':
+                if not self.first_party() or self.headers.get('Content-Length','0')!='0':raise Refusal('session_rejected','Empty-body first-party session request required.',403)
+                self.server.sessions={k:v for k,v in self.server.sessions.items() if v>time.monotonic()}
+                if len(self.server.sessions)>=32:raise Refusal('session_limit','Local session capacity reached.',429)
+                sid=secrets.token_urlsafe(32);self.server.sessions[sid]=time.monotonic()+1800
+                return self.respond(200,{'ok':True,'expires_in_seconds':1800},'application/json; charset=utf-8',{'Set-Cookie':f'hapa_dreamer={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=1800'})
+            self.authenticate(mutation)
+            app=self.server.app
+            if not mutation:
+                if path=='/capabilities':result=app.capabilities()
+                elif path=='/v1/dreamer/overview':result=app.overview()
+                elif path=='/v1/dreamer/sources':result={'sources':[{k:v for k,v in {'id':sid,**cfg}.items() if k!='path'} for sid,cfg in app.sources.config.items()]}
+                elif path=='/v1/dreamer/evidence':result=app.evidence(param('q'),param('kind'),param('source'),int(param('after','0')),int(param('limit','40')))
+                elif path=='/v1/dreamer/evidence/detail':result=app.evidence_detail(param('id'))
+                elif path=='/v1/dreamer/records':result=app.records(param('kind'),param('q'),int(param('limit','50')))
+                elif path=='/v1/dreamer/records/detail':result=app.record(param('id'),int(param('revision')) if param('revision') else None)
+                elif path=='/v1/dreamer/queue':result=app.queue()
+                elif path=='/v1/dreamer/runs':result=app.runs(int(param('after','0')),int(param('limit','30')))
+                elif path=='/v1/dreamer/runs/detail':result=app.run(param('id'))
+                elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','12000')))
+                elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
+                elif path=='/v1/dreamer/ledger/message':result=app.sources.ledger_message(param('source','turns-ledger'),param('id'))
+                elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
+                elif path=='/v1/dreamer/docs':
+                    name=param('name','README.md')
+                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md'}
+                    if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
+                    result={'name':name,'text':(APP_ROOT/name).read_text()}
+                else:raise Refusal('not_found','Unknown route.',404)
+            else:
+                body=self.body();key=self.headers.get('Idempotency-Key','')
+                if not 8<=len(key)<=200:raise Refusal('request_key_required','A stable request key is required.',400)
+                if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
+                elif path=='/v1/dreamer/records':result=app.save_record(body,key)
+                elif path=='/v1/dreamer/evidence/pin':result=app.pin_message(body,key)
+                elif path=='/v1/dreamer/card-runs/prepare':result=app.prepare_card_run(body,key)
+                else:raise Refusal('not_found','Unknown action; no work was dispatched.',404)
+            self.respond(200,result)
+        except Refusal as e:self.respond(e.status,{'ok':False,'error':e.code,'message':e.message,'pre_dispatch_auth_rejection':e.code=='auth_required'})
+        except (ValueError,TypeError,KeyError):self.respond(400,{'ok':False,'error':'invalid_input','message':'Check the request fields and bounds.'})
+        except (BrokenPipeError,ConnectionResetError,TimeoutError):pass
+        except Exception:self.respond(503,{'ok':False,'error':'operation_unavailable','message':'Operation unavailable; retain the last good view and inspect the native owner.'})
+
+
+def serve(data,port):
+    server=Server(('127.0.0.1',port),data)
+    try:server.serve_forever(poll_interval=.25)
+    except KeyboardInterrupt:pass
+    finally:server.server_close()

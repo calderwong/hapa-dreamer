@@ -1,0 +1,9 @@
+# Ownership and upstream provenance
+
+**Owned:** Hapa Dreamer orchestration, bounded projections, authored records, UI/API/CLI and tests in this repository. Built for Calder under the November 4 app request.
+
+**Adapted:** NeonBlade Operator token and component grammar from `/Users/calderwong/Desktop/hapa-design-system`; bounded query-only/status and native corpus-search patterns inspected in Raw Library and Hapa Turns Ledger. Code here is a scoped adapter, not a copied native corpus or transfer of ownership.
+
+**Integrated:** Hapa Repository Observatory, Productivity Metrics, Node Space Honest Discovery, Overwatch task events, Turns Ledger and Raw Library status receipts. Each remains the owner of its records and the limits of its own qualification. Exact private roots are registered in ignored `data/sources.json`.
+
+**Upstream:** Python standard library (SQLite/HTTP/JSON) and browser Web APIs. No third-party package, media model or runtime dependency has been downloaded. Native Hell Week/Card-plane integrations remain unqualified until their exact owner routes and custody are verified. No inherited benchmark is claimed as a Dreamer achievement.

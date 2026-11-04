@@ -1,0 +1,319 @@
+"""Versioned evidence, review and authoring operations shared by every surface."""
+from __future__ import annotations
+import json
+import re
+import sqlite3
+import uuid
+from pathlib import Path
+from .store import Store, Refusal, digest, encoded, now
+from .sources import Sources, replay_board
+
+KINDS = {'goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link'}
+LAYERS = {'factual','interpretive','lore'}
+
+
+def unpack(row):
+    if row is None:
+        return None
+    r = dict(row)
+    for key in ['body', 'source_refs', 'locator', 'manifest', 'result']:
+        if key in r and isinstance(r[key], str):
+            r[key] = json.loads(r[key])
+    return r
+
+
+def required_text(obj, field, maximum=12000):
+    value = obj.get(field)
+    if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+        raise Refusal('invalid_field', f'{field} must be nonempty text of at most {maximum} characters.', 400)
+    return value
+
+
+class Dreamer:
+    def __init__(self, root):
+        self.store = Store(root)
+        config = self.store.root / 'sources.json'
+        self.sources = Sources(json.loads(config.read_text()) if config.is_file() else {})
+
+    def capabilities(self):
+        return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
+                'implemented': ['bounded native snapshots', 'owner Ledger search/reader', 'truth/evidence inspection', 'versioned authored records', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
+                'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
+
+    def overview(self):
+        with self.store.connect() as db:
+            sources = [unpack(r) for r in db.execute('SELECT * FROM sources ORDER BY id')]
+            counts = {r[0]: r[1] for r in db.execute('SELECT r.kind,count(*) FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision GROUP BY r.kind')}
+            runs = [unpack(r) for r in db.execute('SELECT * FROM runs ORDER BY updated_at DESC LIMIT 10')]
+            queue = {r[0]: r[1] for r in db.execute('SELECT state,count(*) FROM queue GROUP BY state')}
+            last = db.execute('SELECT at FROM events ORDER BY seq DESC LIMIT 1').fetchone()
+        for source in sources:
+            source['body'].pop('record_ids', None)
+        for run in runs:run.pop('manifest',None)
+        return {'owner': 'hapa-dreamer', 'observed_at': now(), 'sources': sources, 'record_counts': counts,
+                'runs': runs, 'card_queue': queue, 'last_durable_advance': last[0] if last else None,
+                'synopsis': self.records(kind='synopsis', limit=1)['items'], 'capabilities': self.capabilities(),
+                'limits': {'local_control_bytes': self.store.footprint(), 'local_ceiling_bytes': 128 * 1024 * 1024},
+                'note': 'Saved source observations retain their own dates; opening this view starts no work.'}
+
+    def refresh(self, selected, request_key):
+        if not isinstance(request_key, str) or not 8 <= len(request_key) <= 200:
+            raise Refusal('request_key_required', 'Use a stable request key of 8–200 characters.', 400)
+        if not isinstance(selected, list) or not selected or len(selected) > 16 or any(not isinstance(s, str) for s in selected) or len(set(selected)) != len(selected):
+            raise Refusal('selection_limit', 'Choose 1–16 distinct registered sources.', 400)
+        if any(s not in self.sources.config for s in selected):
+            raise Refusal('unknown_source', 'Every selected source must be registered before refresh.', 404)
+        outcomes = []
+        for source_id in selected:
+            if source_id not in self.sources.config:
+                raise Refusal('unknown_source', 'Source is not registered.', 404)
+            try:
+                snap = self.sources.inspect(source_id)
+                records = snap.pop('records')
+                for index in range(0, len(records), 12):
+                    batch = records[index:index+12]
+                    def save_batch(db, batch=batch):
+                        for ev in batch:
+                            db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                                       tuple(encoded(ev[k]) if k == 'locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
+                        return {'ok': True, 'saved': len(batch)}
+                    self.store.mutation('snapshot:' + digest([source_id, snap['watermark'], index]), {'source':source_id,'watermark':snap['watermark'],'batch':index}, save_batch)
+                snap['body']['record_ids'] = [r['id'] for r in records]
+                def publish(db):
+                    db.execute('INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?,?)', (source_id, snap['kind'], 'available', snap['watermark'], snap['observed_at'], encoded(snap['body'])))
+                    self.store.event(db, 'source.snapshot', {'source': source_id, 'watermark': snap['watermark'], 'records': len(records)}, 'source:' + digest([request_key,source_id,snap['watermark']]))
+                    return {'ok':True,'source':source_id,'records':len(records),'watermark':snap['watermark']}
+                outcome = self.store.mutation('source:' + digest([request_key,source_id,snap['watermark']]), {'source':source_id,'watermark':snap['watermark']}, publish)
+                outcomes.append(outcome)
+            except (OSError, ValueError, sqlite3.Error, Refusal) as exc:
+                error = exc.code if isinstance(exc, Refusal) else type(exc).__name__
+                def failed(db):
+                    old = db.execute('SELECT body,watermark FROM sources WHERE id=?',(source_id,)).fetchone()
+                    body = json.loads(old['body']) if old else {}
+                    body['last_error'] = error; body['failed_refresh_at'] = now()
+                    db.execute('INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?,?)',(source_id,self.sources.config[source_id]['kind'],'stale' if old else 'unavailable',old['watermark'] if old else None,now(),encoded(body)))
+                    return {'ok':False,'source':source_id,'error':error,'retained_last_good':bool(old)}
+                outcomes.append(self.store.mutation(request_key+':failure:'+source_id, {'source':source_id,'error':error}, failed))
+        return {'ok': all(x['ok'] for x in outcomes), 'results': outcomes, 'scope': 'explicit source projection refresh; no native writes or workers'}
+
+    def evidence(self, query='', kind='', source='', after=0, limit=40):
+        if limit < 1 or limit > 100 or after < 0 or len(query) > 300:
+            raise Refusal('query_limit', 'Invalid query bounds.', 400)
+        with self.store.connect() as db:
+            current = set()
+            for row in db.execute('SELECT body FROM sources'):
+                current.update(json.loads(row[0]).get('record_ids', []))
+            where = ['rowid>?', 'restricted=0']; args = [after]
+            if kind: where.append('kind=?'); args.append(kind)
+            if source: where.append('source_id=?'); args.append(source)
+            if query:
+                where.append("(title LIKE ? ESCAPE '\\' OR excerpt LIKE ? ESCAPE '\\')")
+                value = '%' + query.replace('\\','\\\\').replace('%','\\%').replace('_','\\_') + '%'; args += [value,value]
+            # Bounded local projection. Stale revisions remain detail-addressable, not mixed into latest results.
+            rows = db.execute('SELECT rowid,* FROM evidence WHERE '+' AND '.join(where)+' ORDER BY rowid',args)
+            items=[]
+            for row in rows:
+                if row['id'] in current or row['kind']=='turn_message':
+                    items.append(unpack(row))
+                    if len(items)>limit:break
+        more=len(items)>limit
+        return {'items':items[:limit],'next_cursor':items[limit-1]['rowid'] if more else None,'mode':'literal local projection','sort':'stable saved row order','scope':'current selected source snapshots; unavailable owners remain coverage gaps'}
+
+    def evidence_detail(self, evidence_id):
+        with self.store.connect() as db:
+            ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(evidence_id,)).fetchone())
+        if not ev:raise Refusal('not_found','Evidence is unavailable.',404)
+        if ev['restricted']:raise Refusal('source_restricted','Source access was withdrawn.',403)
+        ev['expansion']='saved bounded observation; use native source for full context'
+        return ev
+
+    def pin_message(self,payload,key):
+        source_id=required_text(payload,'source_id',160);native_id=required_text(payload,'native_id',200)
+        message=self.sources.ledger_message(source_id,native_id)
+        from .sources import evidence
+        passage=message['body'][:12000]
+        ev=evidence(source_id,native_id,message['title'] or 'Native message','turn_message',passage,{'kind':'ledger_message','message_id':native_id,'source_id':source_id,'role':message['role'],'actor':message['actor'],'model':message['model'],'selector':{'start':0,'end':len(passage),'unit':'unicode_codepoints'},'truncated':message['truncated'] or len(message['body'])>len(passage),'native_evidence':json.loads(message['evidence_json'])},message['source_time'],'native_message_observation')
+        def pin(db):
+            db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
+            self.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':source_id,'native_id':native_id},key)
+            return {'ok':True,'id':ev['id'],'scope':'selected bounded native message; no corpus import'}
+        return self.store.mutation(key,payload,pin)
+
+    @staticmethod
+    def permitted_record(db, record_id, revision, seen=None):
+        """Check the complete pinned membership path, including old editions."""
+        seen=set() if seen is None else seen
+        pair=(record_id,revision)
+        if pair in seen:return
+        if len(seen)>=1024:raise Refusal('lineage_limit','Split this collection before expanding its lineage.')
+        seen.add(pair)
+        row=db.execute('SELECT source_refs,body FROM records WHERE id=? AND revision=?',pair).fetchone()
+        if not row:raise Refusal('not_found','Pinned record edition is unavailable.',404)
+        for ref in json.loads(row['source_refs']):
+            ev=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
+            if not ev or ev[0]:raise Refusal('source_restricted','A direct or inherited source is unavailable or restricted.',403)
+        for member in json.loads(row['body']).get('members',[]):
+            Dreamer.permitted_record(db,member['id'],member['revision'],seen)
+
+    def records(self, kind='', query='', limit=50):
+        if limit<1 or limit>100:raise Refusal('query_limit','Use 1–100 results.',400)
+        with self.store.connect() as db:
+            clauses=[];args=[]
+            if kind:clauses.append('r.kind=?');args.append(kind)
+            if query:clauses.append('r.title LIKE ?');args.append('%'+query[:300]+'%')
+            rows=db.execute('SELECT r.* FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision'+(' WHERE '+' AND '.join(clauses) if clauses else '')+' ORDER BY r.at DESC LIMIT ?',args+[limit])
+            items=[unpack(r) for r in rows]
+            for item in items:
+                unavailable=[]
+                for ref in item['source_refs']:
+                    e=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
+                    if not e or e[0]:unavailable.append(ref)
+                try:self.permitted_record(db,item['id'],item['revision'])
+                except Refusal as exc:
+                    unavailable.append(exc.code)
+                item['restricted_sources']=unavailable
+                if unavailable:
+                    item['title']='Restricted authored record'
+                    item['body']={'withheld':'Source restricted; inspect the owner policy.'}
+        return {'items':items,'scope':'latest authored revisions; prior editions retained'}
+
+    def record(self, record_id, revision=None):
+        with self.store.connect() as db:
+            if revision is None:
+                head=db.execute('SELECT revision FROM heads WHERE id=?',(record_id,)).fetchone()
+                if not head:raise Refusal('not_found','Record is unavailable.',404)
+                revision=head[0]
+            row=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(record_id,revision)).fetchone())
+            if not row:raise Refusal('not_found','Edition is unavailable.',404)
+            self.permitted_record(db,record_id,revision)
+            for ref in row['source_refs']:
+                ev=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
+                if not ev or ev[0]:raise Refusal('source_restricted','A cited source is unavailable or restricted.',403)
+            row['history']=[dict(r) for r in db.execute('SELECT revision,at,digest FROM records WHERE id=? ORDER BY revision',(record_id,))]
+        return row
+
+    def save_record(self, payload, key):
+        kind=payload.get('kind'); title=required_text(payload,'title',500); body=payload.get('body'); refs=payload.get('source_refs',[])
+        if kind not in KINDS or not isinstance(body,dict):raise Refusal('invalid_record','Unknown kind or invalid body.',400)
+        if not isinstance(refs,list) or len(refs)>64 or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most 64 exact evidence IDs.',400)
+        rid=payload.get('id') or 'record:'+digest([key,kind])[:24]
+        if not re.fullmatch(r'[A-Za-z0-9:_-]{1,160}',rid):raise Refusal('invalid_id','Invalid record ID.',400)
+        def save(db):
+            for ref in refs:
+                ev=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
+                if not ev or ev[0]:raise Refusal('source_unavailable','Every source must resolve to permitted pinned evidence.')
+            if kind in {'narrative_entry','synopsis','card_design','research','finding'} and not refs:
+                raise Refusal('evidence_required','This record needs exact supporting evidence.',400)
+            head=db.execute('SELECT revision FROM heads WHERE id=?',(rid,)).fetchone();expected=payload.get('expected_revision',0)
+            if (head[0] if head else 0)!=expected:raise Refusal('stale_revision','Read the current revision before changing it.')
+            if kind=='synopsis':
+                text=required_text(body,'text',12000);count=len(text.split())
+                if count>500:raise Refusal('synopsis_too_long','Synopsis exceeds 500 rendered whitespace-delimited words.',400)
+                body['word_count']=count;body['counter']='unicode-whitespace-v1'
+            if kind=='narrative_entry':
+                required_text(body,'text')
+                if body.get('layer') not in LAYERS:raise Refusal('invalid_layer','Choose factual, interpretive or lore.',400)
+            if kind in {'chapter','book','volume','card_set'}:
+                member_kind={'chapter':'narrative_entry','book':'chapter','volume':'book','card_set':'card_design'}[kind]
+                members=body.get('members')
+                if not isinstance(members,list) or not members or len(members)>128:raise Refusal('invalid_members','Choose 1–128 pinned members.',400)
+                seen=set()
+                for member in members:
+                    if not isinstance(member,dict):raise Refusal('invalid_members','Members require ID and exact revision.',400)
+                    pair=(member.get('id'),member.get('revision'))
+                    if pair in seen:raise Refusal('duplicate_member','A member occurs twice in this ordered set.',400)
+                    seen.add(pair)
+                    row=db.execute('SELECT kind FROM records WHERE id=? AND revision=?',pair).fetchone()
+                    if not row or row[0]!=member_kind:raise Refusal('invalid_member_kind','Member must be a pinned '+member_kind+'.',400)
+                    self.permitted_record(db,*pair)
+            if kind=='card_design':
+                for field in ['name','description','flavor_text','image_prompt']:required_text(body,field)
+                abilities=body.get('abilities');parameters=body.get('parameters')
+                if not isinstance(abilities,list) or len(abilities)>32:raise Refusal('invalid_abilities','Use a structured abilities list.',400)
+                for ability in abilities:
+                    if not isinstance(ability,dict):raise Refusal('invalid_ability','Abilities must be structured.',400)
+                    for field in ['name','purpose','trigger','effect','limits','implementation_status']:required_text(ability,field,2000)
+                if not isinstance(parameters,list) or len(parameters)>64:raise Refusal('invalid_parameters','Use a typed parameters list.',400)
+                if not parameters:required_text(body,'no_parameters_reason',1000)
+                for parameter in parameters:
+                    if not isinstance(parameter,dict) or not all(k in parameter for k in ['name','type','value','domain','constraints','purpose']):raise Refusal('invalid_parameter','Each parameter needs name/type/value/domain/constraints/purpose.',400)
+                    for field in ['name','domain','constraints','purpose']:required_text(parameter,field,2000)
+                    value=parameter['value'];ptype=parameter['type']
+                    valid=(ptype=='string' and isinstance(value,str)) or (ptype=='boolean' and isinstance(value,bool)) or (ptype=='integer' and type(value) is int) or (ptype=='number' and type(value) in {int,float} and __import__('math').isfinite(value))
+                    if not valid:raise Refusal('invalid_parameter_type','Parameter value must match string, boolean, integer or finite number.',400)
+                body['custody']='design_candidate';body['acknowledgement']='not_delivered';body['canon']='not_promoted'
+            if kind=='watch':
+                body['enabled']=False;body['execution']='proposal_only'
+            revision=(head[0] if head else 0)+1;at=now();dh=digest({'kind':kind,'title':title,'body':body,'source_refs':refs})
+            db.execute('INSERT INTO records VALUES(?,?,?,?,?,?,?,?)',(rid,revision,kind,title,encoded(body),encoded(refs),at,dh))
+            db.execute('INSERT OR REPLACE INTO heads VALUES(?,?)',(rid,revision))
+            self.store.event(db,'record.saved',{'id':rid,'revision':revision,'digest':dh,'kind':kind},key)
+            return {'ok':True,'id':rid,'revision':revision,'kind':kind,'digest':dh}
+        # Validation enriches a private copy, leaving idempotency input unchanged.
+        payload=json.loads(encoded(payload));body=payload['body'];original=json.loads(encoded(payload))
+        return self.store.mutation(key,original,save)
+
+    def prepare_card_run(self,payload,key):
+        set_id=required_text(payload,'set_id',160);model=required_text(payload,'model',200)
+        def prepare(db):
+            row=db.execute('SELECT * FROM records WHERE id=? AND revision=?',(set_id,payload.get('set_revision'))).fetchone()
+            if not row or row['kind']!='card_set':raise Refusal('invalid_set','Select an exact saved Card set revision.',400)
+            self.permitted_record(db,set_id,payload.get('set_revision'))
+            parent=payload.get('parent_run')
+            if parent:
+                prior=db.execute('SELECT manifest FROM runs WHERE id=?',(parent,)).fetchone()
+                manifest=json.loads(prior[0]) if prior else {}
+                if manifest.get('kind')!='illustration' or manifest.get('set_id')!=set_id or manifest.get('set_revision')!=payload.get('set_revision'):
+                    raise Refusal('invalid_parent','A comparison run must preserve its parent’s exact Card set edition.',400)
+            if not isinstance(payload.get('settings',{}),dict):raise Refusal('invalid_settings','Model settings must be a structured object.',400)
+            members=json.loads(row['body'])['members'];run_id='art:'+digest([key,set_id])[:24]
+            frozen=[]
+            for member in members:
+                design=db.execute('SELECT * FROM records WHERE id=? AND revision=?',(member['id'],member['revision'])).fetchone()
+                b=json.loads(design['body'])
+                frozen.append({**member,'design_digest':design['digest'],'prompt_digest':digest(b['image_prompt']),'prompt':b['image_prompt'],'name':b['name']})
+            manifest={'kind':'illustration','set_id':set_id,'set_revision':payload['set_revision'],'model':model,'settings':payload.get('settings',{}),'members':frozen,'parent_run':parent,'dispatch':'not_implemented_no_spend','scope':'design-only prepared run'}
+            at=now();db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,?)',(run_id,'prepared',payload.get('purpose','Illustrate saved Card designs'),encoded(manifest),at,at,'Native model dispatch requires qualified owner adapter'))
+            for member in frozen:
+                qid=run_id+':'+member['id'];db.execute('INSERT INTO queue VALUES(?,?,?,?,?,?,?)',(qid,set_id,run_id,'needs_design_review',1,encoded(member),at))
+            self.store.event(db,'card_run.prepared',{'run_id':run_id,'set_id':set_id,'members':len(frozen),'parent_run':parent},key)
+            return {'ok':True,'run_id':run_id,'members':len(frozen),'state':'prepared','dispatch':'none'}
+        return self.store.mutation(key,payload,prepare)
+
+    def queue(self):
+        with self.store.connect() as db:
+            items=[unpack(r) for r in db.execute('SELECT * FROM queue ORDER BY updated_at DESC LIMIT 200')]
+            for item in items:
+                try:self.permitted_record(db,item['body']['id'],item['body']['revision'])
+                except Refusal:
+                    item['body']={'name':'Restricted design','withheld':'Source access is restricted.'};item['state']='source_restricted'
+            return {'items':items,'scope':'design queue; no model dispatch installed'}
+
+    def runs(self, after=0, limit=30):
+        if not 1<=limit<=100 or after<0:raise Refusal('query_limit','Invalid run-history bounds.',400)
+        with self.store.connect() as db:
+            rows=list(db.execute('SELECT rowid,* FROM runs WHERE rowid>? ORDER BY rowid LIMIT ?',(after,limit+1)))
+        items=[]
+        for row in rows[:limit]:
+            item=unpack(row);item.pop('manifest',None);items.append(item)
+        return {'items':items,'next_cursor':items[-1]['rowid'] if len(rows)>limit else None}
+
+    def run(self, run_id):
+        with self.store.connect() as db:
+            run=unpack(db.execute('SELECT * FROM runs WHERE id=?',(run_id,)).fetchone())
+            if not run:raise Refusal('not_found','Run is unavailable.',404)
+            m=run['manifest']
+            if m.get('kind')=='illustration':self.permitted_record(db,m['set_id'],m['set_revision'])
+            run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
+            run['history']=[{'at':r['at'],'type':r['type'],'payload':json.loads(r['payload'])} for r in db.execute('SELECT at,type,payload FROM events WHERE json_extract(payload,\'$.run_id\')=? ORDER BY seq',(run_id,))]
+        return run
+
+    def context(self,purpose='Catch up',max_bytes=12000):
+        if max_bytes<1024 or max_bytes>48000:raise Refusal('invalid_budget','Context budget must be 1024–48000 bytes.',400)
+        overview=self.overview()
+        packet={'schema':'hapa.dreamer.context.v1','purpose':purpose[:500],'generated_at':now(),'sources':[{k:s.get(k) for k in ['id','status','watermark','observed_at']} for s in overview['sources']],'record_counts':overview['record_counts'],'latest_synopsis':overview['synopsis'],'controls':['Native pauses/deadlines remain binding','No paid/model dispatch from read-only review','Fresh-read current Hapa instructions before execution'],'capability_limits':overview['capabilities']['not_qualified'],'expansion':'Use evidence, records and native Ledger reader routes.','omissions':['Raw source corpus omitted; select exact evidence for expansion.']}
+        packet['serialized_bytes']=0
+        for _ in range(4):packet['serialized_bytes']=len(encoded(packet).encode())
+        if packet['serialized_bytes']>max_bytes:raise Refusal('insufficient_budget','Mandatory context exceeds the requested budget; request expansion.',413)
+        return packet

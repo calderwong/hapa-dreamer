@@ -1,0 +1,43 @@
+# Hapa Dreamer
+
+Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: implementation in progress; no general completion claim.**
+
+Canonical source: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`.
+Board: [Hapa Dreamer](http://127.0.0.1:5181/?project=hapa-app-hapa-dreamer).
+Requirements: [version 0.2](docs/REQUIREMENTS.md). Dashboard: [design](docs/DASHBOARD_DESIGN.md).
+
+Shared entry: [Hapa grounding](/Users/calderwong/Desktop/hapa/docs/HAPA_SHARED_GROUNDING.md), then [Agent Start](/Users/calderwong/Desktop/hapa/docs/AGENT_START.md). Read these and this repository's AGENTS before changing behavior.
+
+Dreamer owns review/run records, evidence-linked projections, narrative manifests and synopsis editions, and queue orchestration. Native owners retain Turns, media originals/indexes, Cards/artwork/custody and task event logs. Source records are referenced, not mirrored. Existing native pauses, expired deadlines, privacy and delivery holds remain binding.
+
+This repository is initialized before application code, under Calder's November 4 instruction to drain the requirements board and create Hapa Dreamer. See `docs/BUILD_SCOPE.md` for the current scope and implementation evidence. Runtime data and credentials remain ignored and private.
+
+## Use the current local prototype
+
+Python 3.9+ standard library only; no package installation. From this repository:
+
+```sh
+python3 -B -m dreamer init
+python3 -B scripts/configure_local.py
+python3 -B -m dreamer serve --port 8824
+```
+
+Open [Hapa Dreamer](http://127.0.0.1:8824/). A private browser session is established automatically. **Refresh source snapshots** explicitly reads the registered native observations and saves bounded Dreamer projections; opening or refreshing a page does not start source pipelines. If the port already belongs to Dreamer, reuse that app instead of launching a duplicate. Control-C stops a foreground server; it does not stop any native owner pipeline.
+
+CLI examples:
+
+```sh
+python3 -B -m dreamer status
+python3 -B -m dreamer ledger-search --query Hapa
+python3 -B -m dreamer evidence --kind media_status
+python3 -B -m dreamer context --purpose 'Continue the Dreamer build'
+python3 -B -m dreamer verify-history
+```
+
+`save-record FILE --request-key KEY` and `prepare-card-run FILE --request-key KEY` use the same validation as the UI/API. Dry-run reports intended effects without applying writes; full domain validation occurs on apply. Native generation is not connected. Records remain drafts/candidates until their appropriate review and owner delivery.
+
+Authenticated API: `/capabilities`, `/v1/dreamer/overview`, `/sources`, `/evidence`, `/records`, `/queue`, `/context`, `/ledger/search`, `/ledger/message`; explicit POST actions are `/refresh`, `/records`, `/evidence/pin` and `/card-runs/prepare`. API clients read the private ignored credential from `data/api-token`; never paste it into the browser. The browser uses a bounded HttpOnly session through `/v1/session`.
+
+Current evidence and open scope: [implementation status](docs/IMPLEMENTATION_STATUS.md), [ownership](docs/OWNERSHIP.md), [process/storage review](docs/PROCESS_REVIEW.md). Verify with `python3 -B -m unittest discover -s tests -v`. Test HTTP uses one owned loopback child and removes its temporary fixture; no native data/model work occurs.
+
+For normal use, run `python3 -B scripts/launch.py`. It reuses an authenticated existing Dreamer instance or serves in the foreground; it refuses an unknown port occupant. No auto-start schedule is installed. Cards → Create Card set → Prepare illustration run preserves exact editions and prompts. Narrative → Create chapter/book/volume preserves ordered membership. Run comparison preparation never calls a provider. Use `runs`, `run ID`, and `record ID --revision N` for the corresponding CLI readers.
