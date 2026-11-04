@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records only; native sources query-only'}
 
@@ -100,7 +100,10 @@ class Dreamer:
                     db.execute('INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?,?)',(source_id,self.sources.config[source_id]['kind'],'stale' if old else 'unavailable',old['watermark'] if old else None,now(),encoded(body)))
                     return {'ok':False,'source':source_id,'error':error,'retained_last_good':bool(old)}
                 outcomes.append(self.store.mutation(request_key+':failure:'+source_id, {'source':source_id,'error':error}, failed))
-        return {'ok': all(x['ok'] for x in outcomes), 'results': outcomes, 'scope': 'explicit source projection refresh; no native writes or workers'}
+        from .visibility import observe,reason
+        try:audit=observe(self,request_key+':visibility')
+        except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:audit={'state':'not_recorded',**reason(exc)}
+        return {'ok': all(x['ok'] for x in outcomes), 'results': outcomes, 'visibility_observation':audit,'scope': 'explicit source projection refresh; no native writes or workers'}
 
     def evidence(self, query='', kind='', source='', after=0, limit=40):
         if limit < 1 or limit > 100 or after < 0 or len(query) > 300:
@@ -109,23 +112,28 @@ class Dreamer:
             current = set()
             for row in db.execute('SELECT body FROM sources'):
                 current.update(json.loads(row[0]).get('record_ids', []))
-            where = ['rowid>?', 'restricted=0']; args = [after]
+            where = ['rowid>?']; args = [after]
             if kind: where.append('kind=?'); args.append(kind)
             if source: where.append('source_id=?'); args.append(source)
             if query:
                 where.append("(title LIKE ? ESCAPE '\\' OR excerpt LIKE ? ESCAPE '\\')")
                 value = '%' + query.replace('\\','\\\\').replace('%','\\%').replace('_','\\_') + '%'; args += [value,value]
             # Bounded local projection. Stale revisions remain detail-addressable, not mixed into latest results.
-            rows = db.execute('SELECT rowid,* FROM evidence WHERE '+' AND '.join(where)+' ORDER BY rowid',args)
-            items=[]
-            for row in rows:
+            rows = list(db.execute('SELECT rowid,* FROM evidence WHERE '+' AND '.join(where)+' ORDER BY rowid LIMIT 501',args))
+            items=[];excluded=[];older=0;cursor=after;examined=0
+            for row in rows[:500]:
+                cursor=row['rowid'];examined+=1
                 if row['id'] in current or row['kind'] in {'turn_message','library_volume'}:
                     try:self.check_evidence(unpack(row))
-                    except Refusal:continue
+                    except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:
+                        from .visibility import reason
+                        excluded.append({'id':row['id'],**reason(exc)});continue
                     items.append(unpack(row))
-                    if len(items)>limit:break
-        more=len(items)>limit
-        return {'items':items[:limit],'next_cursor':items[limit-1]['rowid'] if more else None,'mode':'literal local projection','sort':'stable saved row order','scope':'current selected source snapshots; unavailable owners remain coverage gaps'}
+                    if len(items)>=limit:break
+                else:older+=1
+        more=any(r['rowid']>cursor for r in rows)
+        return {'items':items,'next_cursor':cursor if more else None,'mode':'literal local projection','sort':'stable saved row order','scope':'current selected source snapshots; unavailable owners remain coverage gaps',
+            'visibility':{'examined':examined,'excluded':excluded,'excluded_count':len(excluded),'older_snapshot_observations_omitted':older,'audit_route':'/v1/dreamer/visibility','scope':'counts for this inspected page only; filters and uninspected pages are not restrictions'}}
 
     def evidence_detail(self, evidence_id):
         with self.store.connect() as db:
@@ -204,13 +212,15 @@ class Dreamer:
                     e=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
                     if not e or e[0]:unavailable.append(ref)
                 try:self.permitted_record(db,item['id'],item['revision'])
-                except Refusal as exc:
-                    unavailable.append(exc.code)
+                except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:
+                    from .visibility import reason
+                    item['visibility']={'rule':'inherited_record_guard',**reason(exc),'audit_route':'/v1/dreamer/visibility'}
+                    unavailable.append(item['visibility']['code'])
                 item['restricted_sources']=unavailable
                 if unavailable:
-                    item['title']='Restricted authored record'
-                    item['body']={'withheld':'Source restricted; inspect the owner policy.'}
-        return {'items':items,'scope':'latest authored revisions; prior editions retained'}
+                    item['title']='Restricted authored record' if item.get('visibility',{}).get('category','restriction')=='restriction' else 'Unavailable authored record'
+                    item['body']={'withheld':item.get('visibility',{}).get('reason','Source restricted; inspect the owner policy.')}
+        return {'items':items,'scope':'latest authored revisions; prior editions retained','visibility':{'excluded_count':sum(bool(i['restricted_sources']) for i in items),'audit_route':'/v1/dreamer/visibility','scope':'displayed page; prior editions remain separately readable'}}
 
     def record(self, record_id, revision=None):
         with self.store.connect() as db:
@@ -345,8 +355,10 @@ class Dreamer:
             items=[unpack(r) for r in db.execute('SELECT * FROM queue ORDER BY updated_at DESC LIMIT 200')]
             for item in items:
                 try:self.permitted_record(db,item['body']['id'],item['body']['revision'])
-                except Refusal:
-                    item['body']={'name':'Restricted design','withheld':'Source access is restricted.'};item['state']='source_restricted'
+                except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:
+                    from .visibility import reason
+                    issue=reason(exc);item['visibility']={'rule':'inherited_record_guard',**issue,'audit_route':'/v1/dreamer/visibility'}
+                    item['body']={'name':'Restricted design' if issue['category']=='restriction' else 'Unavailable design','withheld':issue['reason']};item['state']='source_restricted' if issue['category']=='restriction' else 'source_unavailable'
             return {'items':items,'scope':'design queue; no model dispatch installed'}
 
     def runs(self, after=0, limit=30):

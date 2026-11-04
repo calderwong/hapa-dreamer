@@ -15,6 +15,7 @@ from . import reading
 from . import library
 from . import truth
 from . import work
+from . import visibility
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
@@ -23,6 +24,7 @@ STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
 STATIC['/library.js']=('library.js','text/javascript; charset=utf-8')
 STATIC['/intentions.js']=('intentions.js','text/javascript; charset=utf-8')
 STATIC['/work.js']=('work.js','text/javascript; charset=utf-8')
+STATIC['/visibility.js']=('visibility.js','text/javascript; charset=utf-8')
 STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
@@ -117,6 +119,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/overview':result=app.overview()
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
+                elif path=='/v1/dreamer/visibility':result=visibility.snapshot(app)
+                elif path=='/v1/dreamer/visibility/history':result=visibility.history(app,int(param('before')) if param('before') else None)
+                elif path=='/v1/dreamer/visibility/observation':result=visibility.history_detail(app,int(param('seq','0')))
                 elif path=='/v1/dreamer/work/boards':result=work.boards(app)
                 elif path=='/v1/dreamer/work':result=work.diagnose(app,param('source'),param('q'),int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('issue'))
                 elif path=='/v1/dreamer/work/proposal-check':result=work.check_proposal(app,param('id'),int(param('revision')) if param('revision') else None)
@@ -145,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md'}
+                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -153,6 +158,8 @@ class Handler(BaseHTTPRequestHandler):
                 body=self.body();key=self.headers.get('Idempotency-Key','')
                 if not 8<=len(key)<=200:raise Refusal('request_key_required','A stable request key is required.',400)
                 if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
+                elif path=='/v1/dreamer/visibility/observe':result=visibility.observe(app,key)
+                elif path=='/v1/dreamer/visibility/library':result=visibility.inspect_library(app,body,key)
                 elif path=='/v1/dreamer/records':result=app.save_record(body,key)
                 elif path=='/v1/dreamer/evidence/pin':result=app.pin_message(body,key)
                 elif path=='/v1/dreamer/library/pin':result=app.pin_volume(body,key)

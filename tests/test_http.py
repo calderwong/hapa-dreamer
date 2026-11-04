@@ -78,6 +78,19 @@ class HttpTests(unittest.TestCase):
         h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'unknown-call-001'}
         status,_,_=self.request('POST','/v1/dreamer/generate',h,'{}');self.assertEqual(status,404)
 
+    def test_visibility_read_and_explicit_observation_share_authenticated_spine(self):
+        headers={'Authorization':'Bearer '+self.token}
+        self.assertEqual(self.request('GET','/v1/dreamer/visibility')[0],401)
+        status,_,body=self.request('GET','/v1/dreamer/visibility',headers)
+        self.assertEqual(status,200);self.assertEqual(json.loads(body)['schema'],'hapa.dreamer.visibility.v1')
+        headers.update({'Content-Type':'application/json','Idempotency-Key':'http-visibility-observe'})
+        status,_,body=self.request('POST','/v1/dreamer/visibility/observe',headers,'{}')
+        self.assertEqual(status,200);self.assertEqual(json.loads(body)['state'],'recorded')
+        status,_,body=self.request('GET','/v1/dreamer/visibility/history',headers)
+        event=json.loads(body)['items'][0]
+        status,_,body=self.request('GET','/v1/dreamer/visibility/observation?seq='+str(event['seq']),headers)
+        self.assertEqual(status,200);self.assertIn('observation',json.loads(body))
+
     def test_session_rejects_each_missing_gate_and_foreign_fetch_site(self):
         for field in ['Origin','Sec-Fetch-Site','X-Hapa-Intent']:
             h=self.first_party();h.pop(field)

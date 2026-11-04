@@ -44,3 +44,21 @@ corrected projection without rewriting old evidence. Legacy citations retain the
 legacy replay recipe. The comparison harness is one Node process, no children,
 reads only existing configured boards, compares compact field selections with
 the native owner's projector, and writes no native store.
+
+Visibility telemetry adds no process, thread, provider call, schedule or native
+write. Recovery point is f821fc0 plus the existing immutable control history.
+Current context grounding, standards, storage and durable-work requirements were
+freshly read. The semantic-reader experiment remains an undeployed private draft;
+its blanket parent suppression is not active app behavior. Visibility reads inspect
+at most 4,000 saved evidence rows and 1,000 each record editions/queue items/runs;
+coverage gaps are explicit. Metadata response/event ceiling is 240 KiB under the
+existing 128 MiB aggregate allocation. No withheld payload is copied into telemetry.
+Native Library impact audits inspect at most 200 catalog entries per explicit
+advance, with the existing two-second query/deadline and packet caps. They freeze
+catalog watermark and policy hash, commit each cursor with its metadata event,
+retain completed pages across restart, refuse changed policy, and replay request
+keys before new reads. At most 200 pages per census; no automatic worker. Current
+catalog forecast: 2,587 entries, at least 13 advances, approximately 3–30 seconds
+of native reads depending on packet overlap; measure the actual pass. This is a
+read-only metadata census, not capture, inference, migration or backup. The existing
+owned-child HTTP and interruption fixtures are reused for final qualification.

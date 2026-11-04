@@ -69,3 +69,10 @@ cited minimal change proposals. Inspect exact task evidence, explain priority,
 link an intention, and save or defer a proposal. **Check current native board**
 detects later events without applying changes. CLI: `work-boards`, `work --source
 SOURCE`, `check-proposal ID`. See [board review contracts](docs/WORK.md).
+
+**Hidden & Restricted** makes excluded content visible as a reasoned state:
+owner flags, Dreamer's own rules, affected outputs, source failures, and ordinary
+display limits are distinguished. The Overview shows counts; the detail view
+lists exact references and recorded reasons, unknown author/times, and observed
+change history. Native Library impact is counted through a resumable metadata
+census. See [visibility scope and controls](docs/VISIBILITY.md).

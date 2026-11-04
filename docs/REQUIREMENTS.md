@@ -381,3 +381,22 @@ Immediate proposed order: unify existing Truth/media status and available Ledger
 | Cross-cutting delivery and proof | RUN; NFR; milestones | DRM-01–02, DRM-25–30 |
 
 Task details, dependencies, owner roles, requirement IDs and acceptance evidence are in [BACKLOG.md](/Users/calderwong/Documents/Codex/2026-06-29/can/outputs/hapa-dreamer/BACKLOG.md). Source provenance and limitations are in [ECOSYSTEM_REVIEW.md](/Users/calderwong/Documents/Codex/2026-06-29/can/outputs/hapa-dreamer/ECOSYSTEM_REVIEW.md). [HANDOFF.md](/Users/calderwong/Documents/Codex/2026-06-29/can/outputs/hapa-dreamer/HANDOFF.md) is the compact continuation entry.
+
+
+## November 4 amendment — visibility for anything hidden
+
+Calder explicitly requires telemetry and visibility for withheld, suppressed or
+omitted content. Each Dreamer restriction must name its rule and owner, exact
+affected identity, recorded reason, decision/observation-time distinction,
+attribution gaps, and review route. Native flags and Dreamer's own inherited-view
+policies must remain distinguishable. Missing/inaccessible sources, privacy
+restrictions and ordinary filter/page/budget limits must not be conflated.
+
+The Dashboard must expose current counts, explicit placeholders/notices, affected
+outputs and append-only observed changes. Impact counts must identify the exact
+inspected scope; incomplete/unregistered native scope remains unknown. Audits
+resume from durable frozen cursors, preserve earlier observations, and do not copy
+hidden payloads into telemetry or silently lift restrictions. Every future source
+adapter and derived view must supply the same visibility contract. This amendment
+is implemented for current Dreamer paths and the registered native Library under
+DRM-52; adapter expansion remains part of DRM-46 and DRM-43.

@@ -35,6 +35,11 @@ def main():
     p=sub.add_parser('library-volume');p.add_argument('ref');p.add_argument('--source',default='turns-library')
     p=sub.add_parser('library-chapter');p.add_argument('batch');p.add_argument('ref');p.add_argument('--source',default='turns-library')
     sub.add_parser('work-boards')
+    sub.add_parser('visibility')
+    p=sub.add_parser('visibility-history');p.add_argument('--before',type=int)
+    p=sub.add_parser('visibility-observation');p.add_argument('seq',type=int)
+    p=sub.add_parser('observe-visibility');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
+    p=sub.add_parser('inspect-library-visibility');p.add_argument('--source',default='turns-library');p.add_argument('--restart',action='store_true');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('work');p.add_argument('--source',required=True);p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark');p.add_argument('--issue',default='')
     p=sub.add_parser('check-proposal');p.add_argument('id');p.add_argument('--revision',type=int)
     sub.add_parser('truth-sources')
@@ -72,6 +77,21 @@ def main():
         elif cmd=='truth-entity':
             from .truth import detail
             result=detail(app,args.evidence)
+        elif cmd=='visibility':
+            from .visibility import snapshot
+            result=snapshot(app)
+        elif cmd=='visibility-history':
+            from .visibility import history
+            result=history(app,args.before)
+        elif cmd=='visibility-observation':
+            from .visibility import history_detail
+            result=history_detail(app,args.seq)
+        elif cmd=='observe-visibility':
+            from .visibility import observe
+            result={'ok':True,'dry_run':True,'effects':'Append bounded visibility metadata only; no source content or native changes'} if args.dry_run else observe(app,args.request_key)
+        elif cmd=='inspect-library-visibility':
+            from .visibility import inspect_library
+            result={'ok':True,'dry_run':True,'effects':'Read at most 200 native catalog entries; append control metadata and a durable cursor only'} if args.dry_run else inspect_library(app,{'source_id':args.source,'restart':args.restart},args.request_key)
         elif cmd=='library':
             from .library import catalog
             result=catalog(app.sources,args.source,args.query,args.after,args.watermark)

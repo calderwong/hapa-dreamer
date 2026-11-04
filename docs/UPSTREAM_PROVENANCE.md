@@ -16,3 +16,9 @@ retains readiness, completion gates, full history and append custody. Dreamer's
 legacy/v2/v3 projections are versioned readers; the v3 read-only comparison matched
 six fields over 270 actual selected tasks. This is not a claim of runtime or user
 acceptance parity, nor authorship of the native coordination protocol.
+
+Visibility telemetry integrates the existing Ledger `view-withholds.json` policy
+as an attributed source. Its reasons are native author reports, not new Dreamer
+credential findings. Dreamer owns the audit, conservative inherited-view rules,
+counts, history and UI; their publication does not prove human endorsement of
+each inherited restriction. Original sensitive content is not copied to telemetry.

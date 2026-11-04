@@ -45,6 +45,7 @@ def compile_packet(app,purpose,max_bytes):
             'record_counts':overview['record_counts'],'latest_synopsis':({'id':synopsis['id'],'revision':synopsis['revision'],'text':synopsis['body']['text'],
                 'word_count':synopsis['body']['word_count'],'evidence_ids':synopsis['source_refs']} if synopsis else None),
             'media_controls':media,'card_queue':overview['card_queue'],
+            'visibility':{'excluded_authored_records':len(records)-len(visible),'scope':'latest 100 authored records considered by this packet','audit_route':'/v1/dreamer/visibility','reason':'Restricted or unavailable lineage omitted from content; exact rules, causes and observed history are available in Hidden & Restricted.'},
             'recent_runs':[{'id':r['id'],'state':r['effective_state'],'purpose':r['purpose'],'last_change':r['updated_at'],'route':'/v1/dreamer/runs/detail?id='+r['id']} for r in overview['runs']],
             'controls':['Native pauses, deadlines, privacy and owner delivery controls remain binding; this packet grants no new authority.',
                         'No model/capture/media dispatch or paid budget is supplied by this handoff.',

@@ -82,9 +82,9 @@ def inventory(sources,source_id):
         'dispatch':'none; reading does not resume a campaign, model or capture worker'}
 
 
-def catalog(sources,source_id='turns-library',query='',after=0,watermark=None,limit=12):
-    if len(query)>300 or after<0 or not 1<=limit<=20:raise Refusal('query_limit','Invalid Library page bounds.',400)
-    cfg=config(sources,source_id);flags,policy_sha=policy(cfg);cache={};items=[];scanned=0;cursor=after;deadline=time.monotonic()+2
+def catalog(sources,source_id='turns-library',query='',after=0,watermark=None,limit=12,audit=False):
+    if len(query)>300 or after<0 or not 1<=limit<=(200 if audit else 20) or (audit and query):raise Refusal('query_limit','Invalid Library page bounds.',400)
+    cfg=config(sources,source_id);flags,policy_sha=policy(cfg);cache={};items=[];scanned=0;cursor=after;deadline=time.monotonic()+2;excluded=[]
     with readonly(cfg['path']) as db:
         high=db.execute('SELECT COALESCE(max(rowid),0) FROM catalog').fetchone()[0]
         watermark=high if watermark is None else watermark
@@ -98,18 +98,20 @@ def catalog(sources,source_id='turns-library',query='',after=0,watermark=None,li
             if not volume:raise Refusal('source_integrity','Catalog points to an absent published edition.')
             held=bool(set(volume['chapter_refs'])&held_chapters(body,flags))
             if held:
+                affected_refs=sorted({i['chapter_ref'] for c in body['chapters'] if c['chapter_ref'] in volume['chapter_refs'] for i in c['interpretations'] if i['chapter_ref'] in flags})
+                excluded.append({'edition_ref':volume['edition_ref'],'interpretation_refs':affected_refs,'rule':'volume_dependency_guard','reason':'Dreamer conservatively withholds this Volume because it cites an owner-flagged interpretation. This does not establish that the entire Volume is sensitive.'})
                 # Do not search sensitive titles/text or disclose them through a hit.
                 if query:continue
-                item={'edition_ref':volume['edition_ref'],'title':'Source-restricted Volume','restricted':True,'scope':'Native withhold policy affects a cited interpretation.'}
+                item={'edition_ref':volume['edition_ref'],'title':'Source-restricted Volume','restricted':True,'scope':'Native withhold policy affects a cited interpretation.','visibility':excluded[-1]}
             else:
                 fields=[volume['title'],volume['scope'],volume['summary']['text']]+volume['tags']+volume['categories']
                 if query.casefold() not in ' '.join(fields).casefold():continue
                 item={k:volume[k] for k in ['edition_ref','title','scope','summary','tags','categories']}
                 item.update(chapter_count=len(volume['chapter_refs']),recorded_at=row['saved_at'],batch_id=row['batch_id'],restricted=False)
-            items.append(item)
+            items.append({'edition_ref':volume['edition_ref'],'restricted':held} if audit else item)
             if len(items)>=limit:break
     return bounded({'items':items,'watermark':watermark,'next_cursor':cursor if cursor<watermark else None,'scanned_entries':scanned,
-        'policy_sha256':policy_sha,'sort':'stable native catalog row order within a frozen watermark',
+        'policy_sha256':policy_sha,'visibility':{'excluded':excluded,'excluded_count':len(excluded),'audit_route':'/v1/dreamer/visibility','scope':'this scanned catalog page only; native policy count is not an affected-Volume count'},'sort':'stable native catalog row order within a frozen watermark',
         'search_scope':'literal title/scope/summary/tags/category search; at most 200 entries per request; continue pages for the remaining frozen scope',
         'trust':'unreviewed native synthesis; no source or model execution'})
 
@@ -135,7 +137,7 @@ def chapter(sources,source_id,batch_id,ref):
     if not c:raise Refusal('not_found','Chapter input is absent from this pinned packet.',404)
     visible=[]
     for i in c['interpretations']:
-        visible.append(i if i['chapter_ref'] not in flags else {'chapter_ref':i['chapter_ref'],'name':'Protected first-pass summary','summary':'Withheld by the source owner.','status':'source_restricted'})
+        visible.append(i if i['chapter_ref'] not in flags else {'chapter_ref':i['chapter_ref'],'name':'Protected first-pass summary','summary':'Withheld by the source owner.','status':'source_restricted','visibility':{'rule':'native_interpretation_policy','reason':flags[i['chapter_ref']],'audit_route':'/v1/dreamer/visibility'}})
     sources_cfg=sources.config.get(cfg.get('ledger_source',''))
     resolved=[];unique_messages=set();membership=set();complete=True
     if not sources_cfg or sources_cfg.get('kind')!='ledger':raise Refusal('source_unavailable','Exact native Ledger source is not registered.',404)

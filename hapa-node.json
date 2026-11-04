@@ -10,7 +10,8 @@
     "Read source-linked discussions and media status",
     "Author narrative editions and six-field Card designs",
     "Prepare context and model-variant queues",
-    "Explore existing native Volumes and recover their original conversation evidence"
+    "Explore existing native Volumes and recover their original conversation evidence",
+    "Inspect every registered hiding rule, recorded reason, affected output and observed change history"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -27,7 +28,8 @@
     "docs/SOURCE_READING.md",
     "docs/TRUTH.md",
     "docs/CONTEXT.md",
-    "docs/REPOSITORY_REVIEW.md"
+    "docs/REPOSITORY_REVIEW.md",
+    "docs/VISIBILITY.md"
   ],
   "interfaces": {
     "ui": {
@@ -63,7 +65,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "45 Python scenarios and six transport cases across scoped checks; live all-stage context \u2192 exact Card set edition; Truth reviews, native Library/source tracing and prior review/authoring slices",
+    "scope": "64 Python scenarios and six transport cases; live visibility counts/reasons/history; native census of 2,587 Volumes plus earlier context, board, intentions, Truth and source-reader slices",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [

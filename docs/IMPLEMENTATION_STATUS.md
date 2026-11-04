@@ -1,6 +1,6 @@
 # Implementation status — November 4, 2026
 
-**Active goal: drain the 51-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
+**Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
 ## Working first slice
 
@@ -171,3 +171,27 @@ original broad writer/history prerequisites are refined to the grounded baseline
 and actual source review: neither passive board replay nor a cited proposal needs
 a resolved production turn writer or complete semantic-history coverage. DRM-02,
 DRM-10, DRM-22 and full UI/cycle qualification retain their separate open scope.
+
+## Restriction visibility — November 4, 14:43 local
+
+Calder requested visibility and telemetry for anything hidden. Added permanent
+Hidden & Restricted navigation and Overview counts, exact native flag reasons,
+unknown actor/decision-time labels, Dreamer-versus-owner rule attribution, affected
+saved editions/queues/runs, source-failure distinctions, page exclusion notices,
+and append-only observed change history. See VISIBILITY.md. No new semantic
+parent suppression was deployed; the bounded semantic reader is still unfinished.
+
+The actual audit covers all 1,844 saved evidence observations, 23 record editions,
+one queue item and two runs; no saved Dreamer output is currently restricted.
+The existing owner policy contains 11 flags. A resumable native census scanned
+all 2,587 frozen catalog entries in 13 pages and found four Volumes affected by
+Dreamer's pre-existing conservative dependency rule. Baseline/census observations
+took 0.676 seconds; 89 events verified at that checkpoint, 6,295,552 allocated
+control bytes. These are private observed metadata, not copied sensitive bodies.
+
+64 Python cases and six transport cases passed. Subsequent display/count wording
+and context-omission changes passed targeted checks. Live UI shows all reasons,
+four Volume references, separate counts and observed history; repeated observation
+adds no duplicate event. New DRM-52 records this scoped outcome. Full 0–11 process,
+source acquisition, semantic hierarchy, native dispatch and general UI acceptance
+remain open; the active goal is not complete.
