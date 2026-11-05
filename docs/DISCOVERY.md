@@ -92,11 +92,13 @@ restored, sampled browser warnings/errors empty. Saved query and cohort are
 append-only private events with attributed author, current access and no provider
 or pipeline side effects. No blanket dashboard or full-cycle acceptance is claimed.
 
-Related-discussion suggestion/review integration is qualified below. Remaining
-DRM-43 scope is final requirement-level search acceptance, including applicable
-capture-date and freshness ordering. Declared native metadata/date
-filtering now has an explicit bounded-window scope (below); capture dates remain
-in exact media detail rather than an invented single search timestamp.
+Related-discussion suggestion/review and capture-date/freshness integration are
+qualified below. DRM-43 remains open: Search still omits ten saved capture-preview,
+capture and media runs because `_permit` lacks their native access policies.
+Connect those existing run readers to Search with their current source checks;
+verify result → original run/output/evidence before requirement-level closure.
+This is a missing user navigation path, not a request for more omission telemetry.
+Declared native ordering retains its explicit bounded-window scope.
 Saved-result facets and the concept → exact source → cohort/context journey are
 now qualified below.
 Native message, media-analysis, Library and captured-title search are now
@@ -390,3 +392,46 @@ had no page overflow; the evidence table has its own horizontal scroll. Sampled
 console was empty. Proof: `discussion-review-acceptance.json` and desktop/narrow
 screenshots in task outputs. Reuse discussion:08ac8b720450036257d329b4, editions1–2;
 do not recreate it for qualification. Full DRM-43/application acceptance is open.
+
+
+## Capture dates and saved-result freshness — November 5
+
+Search now offers native **Media capture metadata · precision interval** ordering
+and UTC date ranges. A bounded adapter uses Raw Library's current metadata-head,
+review and hash-bound Photos fallback contract. Explicitly zoned Photos dates or
+EXIF timestamps with an offset produce a precision interval; sorting uses its
+lower bound. Overlapping intervals do not prove sequence or camera-clock accuracy.
+Rejected, conflicting, unzoned, historical-revision or identity-conflicting dates
+remain unknown. Multiple Photos occurrences sharing one asset remain distinct;
+the shared file receives no invented single capture date. The result exposes
+assertions, state and occurrence scope separately from analysis-recorded time.
+
+At most80 exact asset/revision pairs,128 occurrence references per asset,
+48,000 characters per metadata record,2MiB aggregate input and192KiB date response
+are admitted through the existing query-only SQLite reader. No native index is
+installed or populated. Four-page/80-hit native candidate ordering and exact
+window cursors remain unchanged. New media pins retain the inspected capture
+assertions in their locator; old citations are not silently rewritten.
+
+Saved Search adds **Freshness · last successful read / saved update**. Current
+snapshot evidence uses the last successful owner read, pinned passages use their
+inspection time, and authored records/runs/queues use their saved update. A failed
+refresh retains the last good time and exposes stale status. Freshness does not
+prove a remote source is current. This metadata participates in the watermark.
+Saved queries preserve both date choices and their original scope.
+
+Qualification:343 tests passed14.891s. Cases cover offsets/precision/conflicts,
+hash and occurrence identity, metadata rejection without fallback resurrection,
+obsolete analysis heads, pagination/date filters, pin-to-saved-search, bounded
+refusal and successful versus failed freshness checks. The actual UI saved and
+reopened the settings, pinned one video analysis passage, and found it again by
+its June23,2025 capture day, distinct from November2026 analysis and inspection.
+Native API/CLI/domain pages agree; saved API/domain output agrees apart from
+measured request duration. Two pages have distinct IDs, ordered dates and the same
+window digest. Readback appended no events. Narrow body390/main379/form347px;
+sampled browser console empty. This is agent qualification, not human acceptance.
+
+Reuse query `discovery:98f07c942303900b5d8975a1` and evidence
+`ev:5d7794af9c9a853eedf213c0404bf967`; do not recreate them. Private proof:
+`capture-dates-acceptance.json`, `capture-dates-saved.png`,
+`capture-dates-narrow.png` in task outputs. No native worker or restoration ran.

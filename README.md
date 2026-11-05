@@ -216,6 +216,9 @@ Reusable queries also restore chosen native source groups, media type and concep
 level; older saved queries explicitly retain their saved-items-only scope.
 Native metadata/date filters support custom ordering within an explicitly stated
 candidate window, with stable continuation and saved settings.
+Media capture dates now follow native timestamp precision and occurrence identity;
+saved results offer freshness by last successful read or saved update. Search
+shows capture, analysis and inspection dates separately, retaining unknown dates.
 See [discovery contracts](docs/DISCOVERY.md).
 
 **Narrative** now supports attributed entries, ordered and sealable Chapter →

@@ -121,9 +121,12 @@ def pin(app,payload,key):
         if type(offset) is not int or offset<0 or offset>=len(text) or type(limit) is not int or not 1<=limit<=10000:
             raise Refusal('query_limit','Select a nonempty media evidence page of at most 10,000 characters.',400)
         obs=native['body']['observation'];asset=native['body']['asset']
+        from .media_dates import capture_dates
+        dates=capture_dates(app.sources,[(asset['id'],obs['revision'])])[(asset['id'],obs['revision'])]
         ev=evidence(SOURCE,observation_id,asset['rel'].rsplit('/',1)[-1]+' · '+obs['kind'],'media_observation',text[offset:offset+limit],
             {'kind':'media_observation','path':native['path'],'observation_id':observation_id,'content_digest':native['digest'],
              'asset_id':asset['id'],'asset_revision':obs['revision'],'analysis_id':obs['analysis'],'start_us':obs['start_us'],'end_us':obs['end_us'],
+             'captured_at':dates['capture_time'],'capture_dates':dates,
              'selector':{'start':offset,'end':min(offset+limit,len(text)),'unit':'unicode_codepoints'},'truncated':offset>0 or offset+limit<len(text)},obs['created'],'native_analysis_observation')
         db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
         app.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':SOURCE,'native_id':observation_id},key)

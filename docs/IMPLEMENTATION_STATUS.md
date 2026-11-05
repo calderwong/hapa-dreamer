@@ -15,10 +15,12 @@ and concept level; legacy views preserve their saved-items-only scope. Native
 metadata/date filters now support explicitly bounded candidate ordering with
 exact window continuations and saved criteria. Related-discussion suggestions
 now group exact co-cited passages, open supporting work and save attributed
-proposal/accept/reject editions without rewriting earlier decisions.336 tests
-passed; the real browser saved and accepted a connection and reopened its original
-proposal. Final DRM-43 acceptance remains open, including applicable capture-date
-and freshness ordering; native capture dates still belong to exact media detail. See
+proposal/accept/reject editions without rewriting earlier decisions. Native media
+capture-date ordering and saved-result freshness are now integrated;343 tests
+passed. The real browser saved/reopened date criteria and found a pinned video
+passage by capture day. DRM-43 remains open for ten saved capture-preview/capture/
+media runs omitted by an unregistered Search access policy: connect their existing
+source-checked readers and verify original run/output/evidence navigation. See
 [native discovery](DISCOVERY.md#native-indexes-in-the-same-search--november-5).
 
 Truth now compares historical and latest published observations with exact

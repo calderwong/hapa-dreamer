@@ -21,7 +21,7 @@ def native_filters(value):
     out.update(value)
     if any(not isinstance(v, str) or len(v)>1024 for v in out.values()):
         raise Refusal('invalid_native_search', 'Native metadata filters must be bounded text.', 400)
-    if out['date_kind'] not in {'source_time', 'recorded_time'} or out['sort'] not in {'native','title','newest','oldest','relevance'}:
+    if out['date_kind'] not in {'source_time', 'recorded_time', 'capture_time'} or out['sort'] not in {'native','title','newest','oldest','relevance'}:
         raise Refusal('invalid_native_search', 'Choose a declared native date meaning and ordering.', 400)
     # Reuse the saved-search UTC range validator without inventing date aliases.
     criteria({'from':out['from'], 'to':out['to']})
@@ -80,7 +80,7 @@ def criteria(value):
     for key, val in out.items():
         if not isinstance(val, str) or len(val) > (1024 if key in FACETS else 300 if key == 'q' else 160):
             raise Refusal('invalid_search', 'Search fields must be bounded text.', 400)
-    if out['type'] not in {'', 'evidence', 'record', 'run', 'queue'} or out['sort'] not in {'title', 'newest', 'oldest', 'priority', 'relevance'} or out['date_kind'] not in {'saved_time', 'source_time', 'capture_time', 'discovery_time', 'update_time'}:
+    if out['type'] not in {'', 'evidence', 'record', 'run', 'queue'} or out['sort'] not in {'title', 'newest', 'oldest', 'priority', 'relevance'} or out['date_kind'] not in {'saved_time', 'source_time', 'capture_time', 'discovery_time', 'update_time', 'freshness_time'}:
         raise Refusal('invalid_search', 'Choose a supported type, ordering and date meaning.', 400)
     for key in ['from', 'to']:
         if out[key]:
@@ -195,18 +195,23 @@ def _item(typ, row):
                 source_time=timestamp(original), run_id=row.get('run_id'), facets=declared_facets(typ,row),
                 discovery_time=timestamp(saved) if typ=='evidence' else None,
                 update_time=timestamp(saved) if typ in {'run','queue','record'} else None,
+                freshness_time=timestamp(saved),freshness_basis='Saved observation time' if typ=='evidence' else 'Saved edition or run/queue update time',
+                capture_dates=(row.get('locator') or {}).get('capture_dates'),
                 capture_time=timestamp((row.get('locator') or {}).get('captured_at')))
 
 
 def _catalog(app, db):
     app = Access(app)
     started = time.monotonic();consumed = 0
-    versions = []
+    versions = [];freshness={}
     for count, s in enumerate(db.execute('SELECT * FROM sources ORDER BY id LIMIT 129'), 1):
         if count > 128:raise Refusal('discovery_limit', 'Source inventory exceeds this discovery scope.', 413)
         consumed += len(encoded(dict(s)).encode())
         if consumed > MAX_BYTES:raise Refusal('discovery_limit', 'Source metadata exceeds its 8 MiB read bound.', 413)
         versions.append([s['id'], s['watermark'], s['status']])
+        body=json.loads(s['body']);maintenance=body.get('maintenance',{})
+        freshness[s['id']]={'at':maintenance.get('last_good_read_at') or (s['observed_at'] if s['status']=='available' else None),
+                            'status':s['status'],'record_ids':body.get('record_ids',[])}
     queries = [
         ('evidence', "SELECT * FROM evidence WHERE id IN (SELECT j.value FROM sources s,json_each(s.body,'$.record_ids') j) OR kind IN ('turn_message','library_volume','semantic_node','media_observation','secondbrain_message') ORDER BY id LIMIT 4001", 4000),
         ('record', 'SELECT r.* FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision ORDER BY r.id LIMIT 1001', 1000),
@@ -221,7 +226,7 @@ def _catalog(app, db):
             if typ == 'evidence':older -= 1
             rows.append((typ, unpack(raw)))
     commitments = [[typ, row['id'], digest(row)] for typ, row in rows]
-    stamp = digest([versions, commitments, app.sources.config])
+    stamp = digest([versions, commitments, app.sources.config, freshness])
     items = [];excluded = []
     for typ, row in rows:
         if time.monotonic() - started > 5:raise Refusal('discovery_time_limit', 'Discovery exceeded its read window; use the narrower native readers.')
@@ -233,6 +238,10 @@ def _catalog(app, db):
         if typ=='evidence':
             cfg=app.sources.config.get(row['source_id'],{})
             if isinstance(cfg.get('project_id'),str):item['facets']['project']=[cfg['project_id']]
+            f=freshness.get(row['source_id'],{})
+            if row['id'] in f.get('record_ids',[]):
+                item['freshness_time']=timestamp(f.get('at'))
+                item['freshness_basis']='Last successful source snapshot read; current source status: '+f['status']
         items.append(item)
     # Queue model facets come only from a run admitted by the same access pass.
     run_facets={r['id']:r['facets'] for r in items if r['type']=='run'}
@@ -286,7 +295,7 @@ def _search(app, db, query, after=0, limit=30, watermark=None, collect=False):
                   facets=facets, unknown_dates_before_date_filter=unknown, coverage=coverage,
                   scope='Current saved projections and pinned evidence, latest authored editions, run and queue metadata. Native indexes are searched in separately scoped groups on this screen.',
                   ranking='Entire admitted current saved scope. Literal relevance: exact title100/contained title50 plus at most20 text occurrences; no semantic similarity. Priority P0–P3 then unknown. Exact identity tie-break; unknown dates last. Record/queue text includes field names.',
-                  date_meaning='Source time: native evidence declaration. Discovery: evidence inspection. Capture: explicitly recorded captured_at only. Update: saved record edition or run/queue update. Saved: existing mixed inspection/creation/update field. UTC days; missing fields remain unknown.', facet_meaning='Declared metadata only; actor is a declaration, not proven human authorship. Goal uses exact declared objective IDs, not inferred relevance. __unknown__ selects absent metadata. Filters do not infer missing associations.')
+                  date_meaning='Source time: native evidence declaration. Discovery: evidence inspection. Capture: explicit captured_at or qualified media precision-interval lower bound only. Freshness: last successful snapshot read, pinned observation, or saved edition/run/queue update; not proof the underlying source is current. Update: saved record edition or run/queue update. Saved: existing mixed inspection/creation/update field. UTC days; missing fields remain unknown.', facet_meaning='Declared metadata only; actor is a declaration, not proven human authorship. Goal uses exact declared objective IDs, not inferred relevance. __unknown__ selects absent metadata. Filters do not infer missing associations.')
     if len(encoded(result).encode()) > 240*1024:raise Refusal('discovery_response_limit', 'Visibility metadata exceeds the response budget; inspect the visibility audit.', 413)
     return (result, [target(r) for r in matches]) if collect else result
 

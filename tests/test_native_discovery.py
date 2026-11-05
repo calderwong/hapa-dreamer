@@ -110,7 +110,7 @@ class NativeDiscoveryTests(unittest.TestCase):
             with self.assertRaises(Refusal):d.search(self.app,'turns-ledger','Hapa',cursor,r['watermark'],1,filters={'sort':'title'})
         with sqlite3.connect(self.path) as db:db.execute("UPDATE corpus_messages SET actor='Changed' WHERE row_id=1")
         with self.assertRaises(Refusal):d.search(self.app,'turns-ledger','Hapa',r['next_cursor'],r['watermark'],1,filters={'sort':'title'})
-        for f in [[],{'date_kind':'capture_time'},{'from':'2026-12-01','to':'2026-01-01'},{'actor':[]},{'priority':'P0'}]:
+        for f in [[],{'date_kind':'invented_time'},{'from':'2026-12-01','to':'2026-01-01'},{'actor':[]},{'priority':'P0'}]:
             with self.assertRaises(Refusal):d.search(self.app,'turns-ledger',filters=f)
 
     def test_window_notice_collection_and_nonadvancing_native_cursor(self):

@@ -45,3 +45,12 @@ Research execution is **Owned** by Dreamer. The Graphify dossier is **Integrated
 source evidence from its existing owner API/core/tests/docs; no engine was copied,
 run or rebranded. Statements about native behavior are source observations or
 labeled inference. Source hashes and exact IDs remain in private Dreamer evidence.
+
+
+Capture-date resolution is **Adapted** from Raw Library's `rawlib/chronology.py`
+and `rawlib/search_dates.py`, with current analysis selection and exact metadata
+review semantics from `core.py` and `review_projection.py`. Raw Library owns
+metadata, Photos occurrence mappings and their review history. Dreamer owns the
+bounded query-only adapter and Search presentation, not a new chronology index.
+The exact local owner is `../hapa-raw-library-intelligence`; no original media,
+full index or upstream benchmark is copied.

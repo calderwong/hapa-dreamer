@@ -81,10 +81,13 @@ def _page(app, source, query='', after='', watermark=None, limit=12, media_kind=
         scope=result['scope'];display_mode=result['mode']
     elif source=='photos-catalog':
         result=media.search(app.sources,query,media_kind,cursor,limit=limit)
+        from .media_dates import capture_dates
+        dates=capture_dates(app.sources,[(r['asset'],r['revision']) for r in result['items']]) if result['items'] else {}
         for r in result['items']:
             items.append({'id':r['id'],'type':'native_media','title':r['rel'].rsplit('/',1)[-1]+' · '+r['kind'],
                 'excerpt':r['excerpt'],'family':r['media_kind'],'actor':None,'model':None,
-                'source_time':None,'recorded_time':r['created'],'time_basis':'Analysis recorded time; original capture time is available only in source detail.',
+                'source_time':None,'recorded_time':r['created'],'time_basis':'Analysis recorded time and capture metadata are separate; multiple occurrences or unresolved capture dates remain unplaced.',
+                'capture_time':dates[(r['asset'],r['revision'])]['capture_time'],'capture_dates':dates[(r['asset'],r['revision'])],
                 'asset':r['asset'],'revision':r['revision'],'current_revision':r['current_revision'],
                 'start_us':r['start_us'],'end_us':r['end_us']})
         scope=result['scope'];display_mode=result['query_basis']
@@ -201,7 +204,7 @@ def search(app, source, query='', after='', watermark=None, limit=12, media_kind
         'candidate_window':{'start':start,'digest':window_stamp,'native_pages':pages,'admitted_hits':len(rows),'matching_hits':len(matches),
             'unknown_dates_before_date_filter':unknown,'has_later_native_candidates':next_cursor is not None,
             'serialized_input_bytes':consumed,'display_offset':offset},
-        'date_meaning':'source_time is a native source declaration. recorded_time is native publication/import/analysis time where supplied; never capture time. Missing or timezone-free values remain unknown; UTC days, unknowns last and excluded by ranges.',
+        'date_meaning':'source_time is a native source declaration. recorded_time is publication/import/analysis time. capture_time is the lower bound of a compatible native media capture precision interval; multi-occurrence files, rejected/conflicting/unzoned metadata remain unknown. UTC days, unknowns last and excluded by ranges; equal or overlapping intervals do not prove capture order.',
         'filter_meaning':'Exact declared metadata within this candidate window only; __unknown__ means absent metadata. No inferred actor/model/tag. Literal relevance uses title and returned excerpt, not full-text semantic ranking.',
         'visibility':{**page['visibility'],'excluded':list({digest(e):e for e in excluded}.values()),'inspected_scope':pages},
         'pagination':'Same candidate window is recomputed under its generation guard for display pages. Subsequent windows retain native order, not global rank; changed sources refuse continuation.'}
