@@ -1,5 +1,55 @@
 'use strict';
+async function loadMediaReview(container){
+ const p=panel('Review new media analysis'),state=el('p','loading','Reading your saved review checkpoint…');state.setAttribute('role','status');p.append(state);container.append(p);
+ try{const r=await api('/v1/dreamer/media/review/latest');state.className='muted';state.textContent=r.scope;
+  if(r.route_error)p.append(el('p','feedback error',r.route_error));
+  const run=r.run,controls=el('div','actions');p.append(controls);
+  async function prepare(start){for(const b of controls.querySelectorAll('button'))b.disabled=true;state.className='loading';state.textContent='Saving a finite review window…';try{const result=await api('/v1/dreamer/media/review/prepare',start?{start}:{});if(result.no_new_observations){state.className='muted';state.textContent='No new catalog observations since the completed checkpoint. Saved reviews remain available.';}else await runDetail(result.run_id);}catch(e){state.className='feedback error';state.textContent=e.message+' Inspect saved reviews before retrying an uncertain save.';}finally{for(const b of controls.querySelectorAll('button'))b.disabled=false;}}
+  if(!run){p.append(el('p','prose','Choose your starting scope once. Existing analysis stays searchable in either case. Each review contains at most 128 observations; later additions wait for the next batch.'));
+   controls.append(button('Review existing and new analysis',()=>prepare('existing')),button('Start tracking new analysis from now',()=>prepare('from_now'),true));
+  }else{p.append(el('p','prose',run.pending+' unfinished · '+run.selected+' selected for cultivation · '+run.no_candidate+' without a candidate in the latest review'),el('p','muted','Saved checkpoint '+run.checkpoint+' · window ends '+run.window_end+' · last decision/change '+date(run.updated_at)));
+   if(run.baseline_excluded)p.append(el('p','attention',run.baseline_excluded.meaning+' Baseline boundary '+run.baseline_excluded.through_cursor+'.'));
+   controls.append(button(run.pending?'Continue unfinished review':'Review next analysis batch',()=>run.pending?runDetail(run.id):prepare()),button('Open latest saved review',()=>runDetail(run.id),true));}
+ }catch(e){state.className='feedback error';state.textContent=e.message;}
+}
+
+function mediaReviewDecisionNodes(r,id,offset,limit){
+ const box=panel('Record this review decision');
+ if(r.unit.status!=='pending'){box.append(badge(r.unit.status),el('p','prose',r.unit.result.reason),button('Return to saved review',()=>runDetail(r.review_run),true));return [box];}
+ const form=el('form'),actor=field('actor','Reviewer','text',''),reason=field('reason','Why select this evidence, or why no candidate?','textarea',''),state=el('p','muted');
+ actor.querySelector('input').required=true;reason.querySelector('textarea').required=true;state.setAttribute('role','status');
+ const controls=el('div','actions');let busy=false;
+ async function decide(disposition){if(busy||!form.reportValidity())return;busy=true;for(const b of controls.querySelectorAll('button'))b.disabled=true;state.className='loading';state.textContent='Saving the exact citation and decision together…';
+  try{await api('/v1/dreamer/media/review/decide',{run_id:r.review_run,observation_id:id,digest:r.digest,offset,limit,disposition,actor:new FormData(form).get('actor'),reason:new FormData(form).get('reason')});await runDetail(r.review_run);}
+  catch(e){state.className='feedback error';state.textContent=e.message+' Inspect the saved review before retrying an uncertain response.';}
+  finally{busy=false;for(const b of controls.querySelectorAll('button'))b.disabled=false;}}
+ controls.append(button('Select for cultivation',()=>decide('selected')),button('Record no candidate',()=>decide('no_candidate'),true));
+ form.addEventListener('submit',e=>e.preventDefault());form.append(el('p','muted','Both decisions retain this exact citation page and your reason. Leaving without a decision keeps the item unfinished. Selection does not claim that Lore or Cards have been produced.'),actor,reason,controls,state);box.append(form);return [box];
+}
+
+function mediaReviewRunNodes(run){
+ const t=run.media_review_progress,m=run.manifest,selected=new Set(),nodes=[el('p','prose',t.pending+' unfinished · '+t.selected+' selected for cultivation · '+t.no_candidate+' without a candidate'),el('p','muted',t.scope),el('p','muted','Checkpoint '+t.checkpoint+' · frozen window '+m.since+'–'+m.upper+'. The checkpoint advances only when all items have a decision.')];
+ if(t.baseline_excluded)nodes.push(el('p','attention',t.baseline_excluded.meaning+' Through boundary '+t.baseline_excluded.through_cursor+'.'));
+ if(t.more_at_prepare)nodes.push(el('p','muted','Additional observations were already waiting outside this 128-item batch. Finish it, then prepare the next batch.'));
+ if(m.prior_run)nodes.push(button('Open previous review',()=>runDetail(m.prior_run),true));
+ const pending=run.units.find(u=>u.status==='pending');if(pending){const spec=m.items.find(x=>String(x.cursor)===pending.id);nodes.push(button('Inspect next unfinished observation',()=>openMediaObservation(spec.id,0,run.id)));}
+ if(!run.units.length)nodes.push(empty('Starting checkpoint saved','No existing observations were marked reviewed by a from-now baseline. Return to Media to look for later analysis.'));
+ const state=el('p','muted'),cultivate=button('Cultivate selected citations · 0',async()=>{cultivate.disabled=true;state.className='loading';state.textContent='Reading the exact saved citations…';try{const evidence=await Promise.all([...selected].map(id=>api('/v1/dreamer/evidence/detail?id='+encodeURIComponent(id))));await openCycleEditor({sources:['photos-catalog'],evidence,mine:true,cultivate:true,purpose:'Cultivate cited media from review '+run.id});}catch(e){state.className='feedback error';state.textContent=e.message;}finally{cultivate.disabled=!selected.size;}});cultivate.disabled=true;nodes.push(cultivate,state);
+ const list=el('div','card-grid'),paging=el('div','actions'),pageLabel=el('p','muted');let page=Math.max(0,Math.floor(run.units.findIndex(u=>u.status==='pending')/16));
+ function draw(){list.replaceChildren();paging.replaceChildren();const start=page*16;
+  for(const u of run.units.slice(start,start+16)){const spec=m.items.find(x=>String(x.cursor)===u.id),p=panel('Observation '+spec.cursor),r=u.result;p.append(badge(u.status.replaceAll('_',' ')),el('p','muted',spec.id+' · '+spec.asset+' · analysis '+spec.analysis));
+   if(r.reason)p.append(el('p','prose',r.reason),el('p','muted','Reviewed by '+r.actor+' · '+date(r.decided_at)));
+   p.append(button(u.status==='pending'?'Inspect & decide':'Inspect current native evidence',()=>openMediaObservation(spec.id,0,run.id),true));
+   if(r.evidence_id)p.append(button('Open saved citation & cultivation tools',()=>evidenceDetail({id:r.evidence_id},{returnTo:()=>runDetail(run.id),returnLabel:'Back to saved media review'}),true));
+   if(u.status==='selected'){const label=el('label','check-row'),input=el('input');input.type='checkbox';input.checked=selected.has(r.evidence_id);input.addEventListener('change',()=>{if(input.checked&&selected.size>=16){input.checked=false;state.textContent='Choose at most 16 citations for one cycle. Other selected items remain in this review.';return;}if(input.checked)selected.add(r.evidence_id);else selected.delete(r.evidence_id);cultivate.disabled=!selected.size;cultivate.textContent='Cultivate selected citations · '+selected.size;});label.append(input,document.createTextNode('Include in cultivation cycle'));p.append(label);}
+   list.append(p);}
+  pageLabel.textContent=run.units.length?'Items '+(start+1)+'–'+Math.min(start+16,run.units.length)+' of '+run.units.length:'';
+  if(page>0)paging.append(button('Previous review page',()=>{page--;draw();},true));if(start+16<run.units.length)paging.append(button('Next review page',()=>{page++;draw();},true));}
+ draw();nodes.push(pageLabel,list,paging,button('Return to Media',()=>{document.querySelector('dialog[open]')?.close();render('media');},true));return nodes;
+}
+
 async function loadMedia(container){
+ await loadMediaReview(container);
  await loadMediaCoverage(container);
  const delivery=panel('Native media selections & results');delivery.append(el('p','','Freeze exact Photos identities and follow their saved original, index and evidence receipts inside a dreaming cycle.'),button('Track native media delivery',openMediaDelivery));container.append(delivery);
  const p=panel('Explore indexed photos & videos');
@@ -18,13 +68,13 @@ async function loadMedia(container){
    const r=await api('/v1/dreamer/media/search?'+new URLSearchParams(q));watermark=r.watermark;
    for(const item of r.items){const b=el('button','hapa-card');b.type='button';b.dataset.cardType='media';b.dataset.granularity='standard';b.append(el('span','micro',item.media_kind+' · '+item.kind.replaceAll('_',' ')),el('h3','',item.rel.split('/').pop()),el('p','muted',item.excerpt.slice(0,220)),badge(item.revision===item.current_revision?'Current source revision':'Historical source revision'),el('p','muted','Analysis saved '+date(item.created)));b.addEventListener('click',()=>openMediaObservation(item.id));list.append(b);}
    if(!r.items.length&&!append)list.append(empty(r.next_cursor===null?'No observations in this selection':'No matching observations on this page',r.next_cursor===null?'Try another phrase or media type. Missing matches do not establish absence in Photos.':'Load older observations to continue through the bounded native index page.'));
-   cursor=r.next_cursor;more.hidden=cursor===null;state.className='muted';state.textContent='Observation watermark '+watermark+' · '+r.sort+'. Use this watermark above on the next visit to see newly committed analysis. '+r.query_basis+'.';
+   cursor=r.next_cursor;more.hidden=cursor===null;state.className='muted';state.textContent='Observation watermark '+watermark+' · '+r.sort+'. Saved media reviews remember progress automatically; this search filter is optional. '+r.query_basis+'.';
   }catch(e){state.className='feedback error';state.textContent=e.message;more.hidden=true;}finally{busy=false;submit.disabled=false;more.disabled=false;}}
  form.addEventListener('submit',e=>{e.preventDefault();load();});p.append(form,state,list,more);container.append(p);await load();
 }
-async function openMediaObservation(id,offset=0){
+async function openMediaObservation(id,offset=0,reviewRun=null){
  showDetail('Media evidence',[el('p','loading','Reading the exact analysis and its native provenance…')],'Native media · analysis is not scene truth');
- try{const r=await api('/v1/dreamer/media/observation?'+new URLSearchParams({id})),b=r.body,o=b.observation;
+ try{const r=await api((reviewRun?'/v1/dreamer/media/review/inspect?':'/v1/dreamer/media/observation?')+new URLSearchParams({id,...(reviewRun?{run_id:reviewRun}:{})})),b=r.body,o=b.observation;
   // The server supplies its exact canonical text; selectors never depend on JS object key ordering.
   const text=r.text,limit=10000,passage=Array.from(text).slice(offset,offset+limit).join('');
   const state=el('p','muted');
@@ -32,10 +82,11 @@ async function openMediaObservation(id,offset=0){
   const nodes=[badge(b.revision_state),el('p','muted',b.asset.kind+' · '+o.kind+' · '+date(o.created)),el('p','prose',b.scope),el('p','muted',b.protection),
    el('h3','','Recorded analysis'),el('div','prose',o.payload.text||o.payload.summary?.text||o.payload.analysis?.text||'Structured analysis; expand the original output below.'),jsonDetails('Original analysis output',o.payload),el('p','muted','Source interval: '+(o.start_us/1000000).toFixed(3)+'–'+(o.end_us/1000000).toFixed(3)+' seconds · '+o.stream),
    jsonDetails('Source identities, recipe, Photos occurrences & review history',b),el('h3','','Exact citation page'),el('p','muted','Unicode characters '+(offset+1)+'–'+Math.min(offset+limit,r.characters)+' of '+r.characters),jsonDetails('Exact selected citation text',passage),pin,state];
-  if(offset>0)nodes.push(button('Previous evidence page',()=>openMediaObservation(id,Math.max(0,offset-limit)),true));
-  if(offset+limit<r.characters)nodes.push(button('Next evidence page',()=>openMediaObservation(id,offset+limit),true));
+  if(offset>0)nodes.push(button('Previous evidence page',()=>openMediaObservation(id,Math.max(0,offset-limit),reviewRun),true));
+  if(offset+limit<r.characters)nodes.push(button('Next evidence page',()=>openMediaObservation(id,offset+limit,reviewRun),true));
+  if(reviewRun){nodes.unshift(button('Back to saved review',()=>runDetail(reviewRun),true));nodes.push(...mediaReviewDecisionNodes(r,id,offset,limit));}
   showDetail(b.asset.rel.split('/').pop(),nodes,'Native media · exact observation');
- }catch(e){showDetail('Media evidence unavailable',[el('p','feedback error',e.message)]);}
+ }catch(e){showDetail('Media evidence unavailable',[el('p','feedback error',e.message),...(reviewRun?[button('Back to saved review',()=>runDetail(reviewRun),true)]:[])]);}
 }
 
 async function openMediaDelivery(){

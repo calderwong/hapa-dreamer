@@ -111,7 +111,7 @@ def read(sources, observation_id):
     return {'body':body,'text':encoded(body),'characters':len(encoded(body)),'digest':digest(body),'path':str(p),'owner':'hapa-raw-library-intelligence'}
 
 
-def pin(app,payload,key):
+def pin(app,payload,key,_db=None):
     def save(db):
         observation_id=payload.get('observation_id');expected=payload.get('digest')
         native=read(app.sources,observation_id)
@@ -131,4 +131,4 @@ def pin(app,payload,key):
         db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
         app.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':SOURCE,'native_id':observation_id},key)
         return {'ok':True,'id':ev['id'],'scope':SCOPE}
-    return app.store.mutation(key,payload,save)
+    return save(_db) if _db is not None else app.store.mutation(key,payload,save)

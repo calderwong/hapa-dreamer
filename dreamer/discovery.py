@@ -136,6 +136,9 @@ def _permit(app, db, typ, row):
         elif kind == 'media_delivery':
             from .media_delivery import permission
             permission(app,m)
+        elif kind == 'media_review':
+            from .media_review import permission
+            permission(app,m,db,row['id'])
         elif kind in {'board_delivery', 'knowledge_delivery','card_owner_delivery'}:
             if kind == 'card_owner_delivery':from .card_owner import permission
             elif kind == 'board_delivery':from .board_delivery import permission

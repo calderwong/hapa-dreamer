@@ -462,3 +462,19 @@ readable, but this requires narrower metadata queries/paging before claiming
 full lineage coverage. Do not silently raise the cap or report the audit healthy.
 Large native capture still needs current recovery/storage admission and bounded
 publication; the complete board goal remains active.
+
+
+## Persistent media reviews — November 5
+
+Media now saves finite oldest-first observation windows, explicit initial scope,
+per-item cited decisions and a checkpoint that waits for every disposition.
+Unfinished windows reopen; late arrivals remain in the next batch. Existing exact
+media readers, atomic evidence pins, run history, Search/lineage and the shared
+mining/Lore/Card/context workflow are reused. No native backup/index dispatch.
+366 tests passed14.865s; browser completed the synthetic selection-to-context
+journey, then admitted a backdated next delta. Narrow390px/343px dialog and keyboard
+dismissal passed; sampled console empty. Live entry deployed and inspected; no
+production baseline or review decisions made. See MEDIA.md and
+`outputs/hapa-dreamer/media-review-acceptance.json` for exact scope and proofs.
+DRM34 remains in progress for its broader cultivation/native-ingestion acceptance;
+board closure is not inferred from these tests. Restoration remains deferred.

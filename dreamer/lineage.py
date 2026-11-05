@@ -102,7 +102,7 @@ def graph(app,db):
         if r['revision']!=r['head']:
             cause(node,'newer_record_edition','A later authored edition exists. Descendants still pin this exact older edition; no automatic substitution.',replacement=[target('record',r['id'],r['head'])])
     unit_refs={}
-    unit_rows=db.execute("SELECT u.run_id,e.value AS ref FROM units u,json_each(json_extract(u.result,'$.accepted.source_refs')) e WHERE u.stage='research_pass' UNION SELECT u.run_id,e.value AS ref FROM units u,json_each(json_extract(u.result,'$.checkpoints')) c,json_each(json_extract(c.value,'$.source_refs')) e WHERE u.stage='research_pass' LIMIT 64001").fetchall()
+    unit_rows=db.execute("SELECT u.run_id,e.value AS ref FROM units u,json_each(json_extract(u.result,'$.accepted.source_refs')) e WHERE u.stage='research_pass' UNION SELECT u.run_id,e.value AS ref FROM units u,json_each(json_extract(u.result,'$.checkpoints')) c,json_each(json_extract(c.value,'$.source_refs')) e WHERE u.stage='research_pass' UNION SELECT run_id,json_extract(result,'$.evidence_id') AS ref FROM units WHERE stage='media_review' AND json_extract(result,'$.evidence_id') IS NOT NULL LIMIT 64001").fetchall()
     if len(unit_rows)>64000:omissions.append('research source references exceed the 64,000-reference allowance')
     for row in unit_rows[:64000]:unit_refs.setdefault(row['run_id'],set()).add(row['ref'])
     cycle_refs={}

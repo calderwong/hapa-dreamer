@@ -79,6 +79,11 @@ occurrences. This is agent-assisted execution; see [mining](docs/MINING.md).
 
 **Track native media delivery** freezes selected Photos identities, saves dated original/catalog/index readback, opens exact media evidence and connects the result to cycle step 7 and context. Native holds and partial coverage remain visible. New backup/index dispatch remains open.
 
+**Saved media reviews** remember unfinished batches and the last fully reviewed
+checkpoint. Select exact citations for the existing mining → Lore/Card → context
+workflow; new analysis waits for the next finite batch. Review completion and
+cultivation output remain separate. See [saved media review](docs/MEDIA.md#saved-incremental-review--november-5).
+
 **Media** now searches existing native photo/video analysis, reads exact source
 and interval provenance, and pins evidence into the shared mining → Lore/Card →
 queue/context workflow. New-analysis watermarks include late-arriving source

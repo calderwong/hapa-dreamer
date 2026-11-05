@@ -77,7 +77,7 @@ def compile_packet(app,purpose,max_bytes,selection_id=None,next_action=None):
             'synopsis_selection':overview['synopsis_state'],
             'media_controls':media,'card_queue':overview['card_queue'],
             'visibility':{'excluded_authored_records':len(records)-len(visible),'scope':'latest 100 authored records considered by this packet','audit_route':'/v1/dreamer/visibility','reason':'Restricted or unavailable lineage omitted from content; exact rules, causes and observed history are available in Hidden & Restricted.'},
-            'recent_runs':[{'id':r['id'],'state':r['effective_state'],'purpose':r['purpose'],'last_change':r['updated_at'],'lineage_state':r.get('lineage',{}).get('state','unknown'),'route':'/v1/dreamer/runs/detail?id='+r['id'],**({'owner_progress':r['owner_progress']} if 'owner_progress' in r else {})} for r in overview['runs']],
+            'recent_runs':[{'id':r['id'],'state':r['effective_state'],'purpose':r['purpose'],'last_change':r['updated_at'],'lineage_state':r.get('lineage',{}).get('state','unknown'),'route':'/v1/dreamer/runs/detail?id='+r['id'],**({'owner_progress':r['owner_progress']} if 'owner_progress' in r else {}),**({'media_review':r['media_review_progress']} if 'media_review_progress' in r else {})} for r in overview['runs']],
             'controls':['Native pauses, deadlines, privacy and owner delivery controls remain binding; this packet grants no new authority.',
                         'No model/capture/media dispatch or paid budget is supplied by this handoff.',
                         'Fresh-read current Hapa grounding and execution instructions before acting.',

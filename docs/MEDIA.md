@@ -5,6 +5,90 @@ execution and automatic recurring media cultivation remain open (DRM-33/34).
 Raw Library owns originals, catalog, inference, reviews and delivery controls.
 Dreamer reads its registered catalog without importing or initializing Raw Library.
 
+## Saved incremental review — November 5
+
+Media → **Review new media analysis** now remembers unfinished review batches and
+completed checkpoints. Choose **Review existing and new analysis** (start at zero)
+or **Start tracking new analysis from now** (explicitly exclude older observations,
+which remain searchable and are never labeled reviewed). No starting choice is
+made on page load. An existing checkpoint cannot be silently reset.
+
+Preparation freezes the oldest next 128 observation identities, in insertion
+order, with the catalog configuration, source revision/analysis, prior run and
+upper boundary. It does not snapshot observation bodies. An unfinished run is
+reused; new arrivals wait for a later batch. Rows beyond the batch are explicitly
+reported. The last boundary identity is rechecked before continuing. This assumes
+the native append/insertion ordering already used by media search; arbitrary
+native rowid rewrites and edits to older reviewed rows are not change monitoring.
+
+Inspect an item with the existing exact reader, enter an attributed reason, then
+**Select for cultivation** or **Record no candidate**. Both save an exact bounded
+citation and decision in the same transaction. The current analysis/provenance
+content digest must still match the inspection. An unavailable, oversized,
+changed or undecided item remains pending; it is never silently skipped. Already
+committed decisions are immutable. The saved checkpoint advances only after all
+items have final dispositions. A completed review means accounted-for decisions,
+not completed knowledge, Lore, Cards, new originals or full scene understanding.
+
+Run history shows counts, pending items, prior review, decisions and exact saved
+citations. Choose up to 16 selected citations, across its 16-item display pages,
+then **Cultivate selected citations** to seed the existing source-checked mining,
+Lore/Card consideration, queue, dashboard and context workflow. The user can add
+captured turn evidence in that editor. Source duplication does not establish
+independent support. Saved review runs participate in Search, evidence lineage,
+visibility checks and recent-run context. Earlier runs remain in history when the
+next batch starts; cultivation outcomes remain in their producing cycles.
+
+Shared `dreamer/media_review.py` routes:
+
+- GET `/v1/dreamer/media/review/latest`; CLI `media-review-latest`.
+- GET `/v1/dreamer/media/review/inspect?run_id=...&id=...`; CLI
+  `media-review-inspect RUN_ID OBSERVATION_ID`.
+- POST `/v1/dreamer/media/review/prepare`: initial `start: existing|from_now`,
+  thereafter `{}`. CLI `media-review-prepare FILE --request-key KEY`.
+- POST `/v1/dreamer/media/review/decide`: `run_id`, `observation_id`, inspected
+  `digest`, `actor`, `reason`, `disposition: selected|no_candidate`, optional
+  Unicode `offset`/`limit`. CLI `media-review-decide FILE --request-key KEY`.
+- Normal shared run readers expose the frozen identities, units and events.
+  Both writes support labeled CLI dry-run and stable request replay.
+
+The existing runs/units/events store is reused, with no schema, index corpus,
+media cache, owner import or process path added. Maximum manifest is 256 KiB,
+128 compact identities/decisions and one <=10,000-character citation per decision;
+UTF-8 worst-case citation payload is <=5.12 MB per full batch before existing
+locator/event/database overhead. Aggregate admission remains 128 MiB across
+control DB/journal/logs/files with its 8 MiB commit and 2 MiB prepared-file reserves.
+This is a finite interactive/agent batch, not a forecast or admission of the
+entire native catalog (observed insertion watermark16,124,155; not a row count).
+No full-image copy or native write.
+SQL reads retain two-second budgets; each decision is atomic, with at most one
+uncommitted citation/decision replay and zero intentional accepted-unit replay.
+No new worker, native execution deadline, schedule or media/model allocation.
+
+Qualification: 366 full application tests passed in 14.865s. Eight focused review
+cases cover two interrupted decisions, committed replay, exact checkpoint and
+128-item boundary continuation, late arrivals, baseline exclusions, unavailable
+items, changed source/route/identity, existing cycle/context and source lineage.
+Authenticated read routes and API/CLI/domain equality are verified. Browser
+acceptance saved one selection and two no-candidate decisions, reopened unfinished
+work at checkpoint zero, completed at three, then admitted a backdated fourth
+observation while retaining checkpoint three. Its selected citation completed
+mining/self-review → synthetic Lore → explicit zero-Card result → dashboard →
+context. This is synthetic workflow qualification, not real knowledge quality or
+image generation. The initial browser handoff exposed an ID-versus-evidence-object
+mismatch; corrected selection arrived with its exact title/source and completed.
+390px layout (343px dialog), keyboard dismissal and empty sampled console passed.
+The fixture verifier initially used `status` instead of the existing context
+`state` field; corrected exact checks passed without repeating source work.
+
+The real deployed Media entry was inspected, and the first three native analysis
+records were readable (sampled 0.126s cold, ~0.010s warm). No production baseline,
+review decisions or pipeline changes were made. Those samples are not a corpus
+throughput claim. Proofs are `media-review-browser-acceptance.json`,
+`media-review-acceptance.json`, and the `media-review-*.png` screenshots in the
+existing sibling delivery outputs. DRM-34 retains broader automatic cultivation
+and DRM-33 fresh backup/index dependencies; full step-7 acceptance remains open.
+
 ## Frozen census and native controls
 
 Media → **Photo & video coverage** shows each native lane's initial frozen census,
