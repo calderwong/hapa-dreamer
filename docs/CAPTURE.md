@@ -1,8 +1,56 @@
 # Native Turn Miner capture integration
 
-Status: native boundary repair and read-only dashboard delivered; Dreamer capture
-dispatch and full all-source acquisition remain in progress. Source owner is
-Hapa Turns Ledger. No source corpus is copied into Dreamer.
+Status: explicit finite Codex capture is connected through UI/API/CLI and the
+existing native importer; live corpus qualification and other source acquisition
+remain open. Source owner is Hapa Turns Ledger. No source corpus is copied into
+Dreamer. The current contract below supersedes older dispatch-status notes; prior
+repair evidence remains dated history. Restoration work remains deferred.
+
+## Start, follow and stop capture — November5
+
+In Dreaming or Discussions, **Preview new Codex scope**, then **Start capture ·
+10 minute window**. The saved run links exact native history. **Refresh capture
+run** reads receipts; the native capture panel exposes committed bytes and source
+gaps. **Stop this capture window** terminates only Dreamer's owned capture,
+retaining source/index commits. Read back after worker exit before continuation.
+Continuation preserves the frozen inventory, cursor, consumed attempts and byte
+allocation. It never resumes native pauses or the old schedule.
+
+| Surface | Start/continue | Stop/readback | Saved execution |
+|---|---|---|---|
+| API | POST `/v1/dreamer/capture/execute` | POST `/capture/stop`, `/capture/reconcile` under `/v1/dreamer` | GET `/v1/dreamer/capture/execution` |
+| CLI | `capture-execute FILE --request-key KEY` | `capture-stop FILE`, `capture-reconcile FILE`, each with request key | `run ID` |
+
+Start payload is `{ "preview_id": "saved-preview-id", "seconds": 600 }`;
+continue uses `run_id` instead. Stop/readback require only `run_id`. CLI forwards
+to the foreground server, which owns cleanup; it never detaches another worker.
+All actions retain existing loopback authentication. Dry-run does not dispatch.
+
+A saved preview is not a reservation: changes before native admission refuse.
+Create a fresh preview for changed inventory. Once admitted, a stable native key
+recovers the exact plan after a lost acknowledgment. One owned child, no model,
+no schedule; responsive HTTP uses the existing event-loop execution lifecycle.
+Native source and global capture controls are checked before and during work.
+The child retains a lifetime lock across parent loss. Ambiguous exits require
+native readback with both execution and bulk locks free before another window.
+At most32 explicit windows per capture; two windows without committed advancement
+refuse further continuation. Completed scopes require a new preview for new growth.
+
+Native commit `d1f5fab` adds a frozen128GiB whole-state /12GiB growth allocation,
+including DB/WAL/SHM/logs and4GiB transaction reserve, with SQLite page ceilings
+on capture/projection writers. Source batches are at most512 records, normally
+16MiB with the existing64MiB single-record bound. Prefix/projection/verification
+share the run deadline. These controls govern this writer, not unrelated native
+producers. Reading publication is deferred; captured messages enter native search
+without rebuilding the entire reading corpus. Existing candidate is reused; no
+restoration or additional full snapshot is performed.
+
+222 Dreamer tests passed in10.506s, including five new lifecycle cases. The real
+owner fixture also passed: all20 messages searchable from2793 source bytes, exact
+completed native receipt, publication deferred, child reaped. Native45-case
+focused suite covers repeated commit interruptions, pause, deadlines and storage
+holds. Fixture success is not live corpus coverage or all-harness acquisition.
+The process, storage and timing bounds are in PROCESS_REVIEW.md.
 
 ## Native execution boundary
 

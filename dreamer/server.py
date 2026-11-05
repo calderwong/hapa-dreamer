@@ -18,7 +18,7 @@ from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
 from . import research, knowledge, discovery, narrative, capture
-from . import capture_plan, card_owner, native_cards, artwork, comparison, card_control, card_execution
+from . import capture_plan, card_owner, native_cards, artwork, comparison, card_control, card_execution, capture_execution
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
@@ -61,13 +61,17 @@ class Server(HTTPServer):
         if len(self.token)<32:raise Refusal('credential_missing','Initialize a valid local API credential.',503)
         self.sessions={}
         self.execution=card_execution.Execution(self.app)
+        self.capture_execution=capture_execution.Execution(self.app)
         super().__init__(address,Handler)
         self.authority='127.0.0.1:'+str(self.server_address[1])
         self.origin='http://'+self.authority
     def service_actions(self):
         self.execution.poll()
+        self.capture_execution.poll()
     def server_close(self):
-        try:self.execution.close()
+        try:
+            self.execution.close()
+            self.capture_execution.close()
         finally:super().server_close()
     def get_request(self):
         sock,addr=super().get_request();sock.settimeout(5);return sock,addr
@@ -157,6 +161,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/capture':result=capture.status(app.sources,param('source','turns-ledger'))
                 elif path=='/v1/dreamer/capture/recovery':result=capture.recovery_status(capture.configuration(app.sources,param('source','turns-ledger')))
                 elif path=='/v1/dreamer/capture/preview':result=capture_plan.latest(app)
+                elif path=='/v1/dreamer/capture/execution':result=capture_execution.latest(app)
                 elif path=='/v1/dreamer/capture/events':result=capture.events(app.sources,param('source','turns-ledger'),param('run'),int(param('after','0')),int(param('watermark')) if param('watermark') else None)
                 elif path=='/v1/dreamer/lineage':result=lineage.audit(app,int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('affected','true')!='false')
                 elif path=='/v1/dreamer/lineage/detail':result=lineage.detail(app,{'kind':param('kind'),'id':param('id'),'revision':int(param('revision')) if param('revision') else None})
@@ -197,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -206,6 +211,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not 8<=len(key)<=200:raise Refusal('request_key_required','A stable request key is required.',400)
                 if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
                 elif path=='/v1/dreamer/capture/preview':result=capture_plan.preview(app,body,key)
+                elif path=='/v1/dreamer/capture/execute':
+                    if self.server.execution.child:raise Refusal('execution_active','Finish the current artwork execution before capture.')
+                    result=self.server.capture_execution.start(body,key)
+                elif path=='/v1/dreamer/capture/stop':result=self.server.capture_execution.stop(body,key)
+                elif path=='/v1/dreamer/capture/reconcile':result=self.server.capture_execution.reconcile(body,key)
                 elif path=='/v1/dreamer/narrative/review':result=narrative.review(app,body,key)
                 elif path=='/v1/dreamer/narrative/export':result=narrative.export(app,body)
                 elif path=='/v1/dreamer/discovery/save':result=discovery.save(app,body,key)
@@ -223,7 +233,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/board-delivery/advance':result=board_delivery.advance(app,body,key)
                 elif path=='/v1/dreamer/native-cards/pin':result=native_cards.pin(app,body,key)
                 elif path=='/v1/dreamer/native-cards/review':result=native_cards.review(app,body,key)
-                elif path=='/v1/dreamer/card-owner/execute':result=self.server.execution.start(body,key)
+                elif path=='/v1/dreamer/card-owner/execute':
+                    if self.server.capture_execution.child:raise Refusal('capture_active','Finish the current capture before artwork execution.')
+                    result=self.server.execution.start(body,key)
                 elif path=='/v1/dreamer/card-owner/execution-reconcile':result=self.server.execution.reconcile(body,key)
                 elif path=='/v1/dreamer/card-owner/control':result=card_control.operate(app,body,key)
                 elif path=='/v1/dreamer/card-owner/prepare':result=card_owner.prepare(self.server.app,body,key)

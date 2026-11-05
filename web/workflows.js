@@ -39,6 +39,7 @@ async function runDetail(id){try{
  if(m.kind==='card_owner_delivery')nodes.push(...cardOwnerRunNodes(run));
  if(m.kind==='knowledge_delivery')nodes.push(...knowledgeRunNodes(run));
  if(m.kind==='research')nodes.push(...researchRunNodes(run));
+ if(m.kind==='capture_execution')nodes.push(...captureExecutionNodes(run));
  if(m.kind==='capture_preview')nodes.push(...capturePreviewNodes(run));
  if(m.kind==='dream_cycle')nodes.push(...cycleRunNodes(run));
  if(m.kind==='saved_evidence_review')nodes.push(...reviewRunDetail(run));

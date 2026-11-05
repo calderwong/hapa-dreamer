@@ -257,3 +257,41 @@ verification, while full-owner restore qualification remains open. App source
 rollback baseline dde4058; native baseline25c5acc. Preview registration was
 explicitly repinned after checking all four installed source/doc/test hashes;
 the old/new code digests are retained in the Dreamer append-only event history.
+
+## Native capture execution — November5
+
+`capture_execution.Execution` reuses the existing event-loop owner's pipe polling,
+signal escalation, process-group cleanup and reaping. Server dispatch excludes
+simultaneous artwork/capture children. The fixed child is Python `-E -s -B` plus
+`scripts/capture_execute.py`, in the pinned Ledger root; explicit environment is
+PATH, PYTHONDONTWRITEBYTECODE and HAPA_DREAMER_ROLE=capture-execution. No shell,
+worker children, threads, model calls, schedules or automatic retry. UI/API/CLI
+share server-owned execution. The helper inherits only its lifetime-lock file
+handle, so a parent crash cannot permit another capture while that helper lives.
+It also checks parent identity, deadline and native enabled control per batch.
+
+Explicit windows30–1800seconds, at most32 windows per frozen capture. Native time
+budget leaves5seconds for output/cleanup; parent deadline escalates TERM2s/KILL2s.
+Output is capped64KiB and only typed owner receipts/errors enter history. Stop
+retains native commits; ambiguous exit requires exact native readback after both
+lifetime and bulk locks are free. Two windows with no committed advancement stop
+continuation. Repeated readback does not consume another attempt or reset growth.
+The native plan uses the preview fingerprint and stable native key. Replay reuses
+that exact scope; changes require a new preview, never moving the current target.
+
+Storage: Dreamer retains existing128MiB control budget, no raw conversations.
+Native state uses its existing location,128GiB aggregate and12GiB per-run growth,
+including DB/WAL/SHM/logs;4GiB transaction reserve. The importer enforces page
+ceilings for its writer and bounds records/bytes; unrelated producers are not
+retrofitted. Existing single rollback candidate remains; no new clone, restoration
+or media copy is part of this path. Reading publication is deferred; new indexed
+messages are searchable independently. Historical paused schedules remain paused.
+
+Whole-scope forecast: last observed Codex delta≈2.27GB across243 files, versus
+≈70.9GB existing owner state. Capture+projection allowance is12GiB including4GiB
+reserve. Full throughput is unmeasured after these fixes; windows commit chunks
+and revise the forecast from actual advancement. A complete one-window run is
+not assumed. Prefix verification is cooperative and may reread a file prefix on
+resume; source records are never copied to per-window stores. Native tests cover
+two interruption seams; application and real-owner integration evidence follows
+in CAPTURE.md. Restoration work remains explicitly deferred.

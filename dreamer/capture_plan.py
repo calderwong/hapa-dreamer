@@ -140,9 +140,9 @@ def preview(app, p, key):
     elapsed = round(time.monotonic()-started, 3); at = now()
     def save(db):
         rid = 'capture-preview:' + digest(key)[:24]
-        holds = ['Native recovery point and whole-workload storage admission are not qualified.',
-                 'Native run lease and reading-edition publication are not yet qualified for this scope.',
-                 'Dreamer capture dispatch is not connected; this preview made no native writes.']
+        holds = ['Preview made no native writes. Start capture explicitly to process this exact inventory.',
+                 'Capture uses128GiB whole-owner /12GiB incremental bounds and preserves native pauses; no model or schedule is started.',
+                 'Reading-edition publication is deferred. New captured messages enter native search first.']
         m = {'kind':'capture_preview', 'source':source, 'observed_at':at, 'owner':'hapa-turns-ledger',
              'source_refs':[], 'inventory':inventory, 'error':error, 'duration_seconds':elapsed,
              'native_dispatch':'none', 'execution_holds':holds,

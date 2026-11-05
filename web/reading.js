@@ -26,6 +26,7 @@ async function loadCaptureStatus(container){
   if(r.unavailable_tables.length)p.append(el('p','', 'Unavailable telemetry: '+r.unavailable_tables.join(', ')));
   p.append(el('p','muted','Opening this view reads saved receipts. Preview new scope explicitly checks the native planner; it does not start capture.'),jsonDetails('Exact capture receipts and coverage',r));
   await loadCapturePreview(p);
+  await loadCaptureExecution(p);
  }catch(e){p.replaceChildren(el('h2','','Native capture telemetry unavailable'),el('p','',e.message));}
 }
 function captureRecoveryPanel(value,source){
@@ -43,7 +44,7 @@ function capturePreviewNodes(run){
  const m=run.manifest,rows=[badge(run.status),el('p','muted','Preview observed '+date(m.observed_at)+' · '+m.duration_seconds+' seconds')];
  if(m.inventory){const i=m.inventory;rows.push(el('p','',`${i.files.toLocaleString()} registered files · ${i.pending_bytes.toLocaleString()} bytes beyond saved cursors · ${i.previous_cursor_bytes.toLocaleString()} prior cursor bytes.`),el('p','muted',i.basis),el('p','muted','Inventory fingerprint: '+i.inventory_digest));}
  if(m.error)rows.push(el('p','attention',m.error.code+' · '+m.error.message));
- rows.push(el('p','',m.scope),el('h3','','Why capture has not started'));
+ rows.push(el('p','',m.scope),el('h3','','Capture scope and next action'));
  for(const hold of m.execution_holds)rows.push(el('p','attention',hold));
  return rows;
 }
@@ -54,7 +55,7 @@ async function loadCapturePreview(container){
   try{const r=await api('/v1/dreamer/capture/preview',{source:'turns-ledger'},pendingKey);pendingKey=null;show({id:r.run_id,status:r.status,manifest:r.manifest});state.textContent='Preview saved. Native capture was not started.';}
   catch(e){state.textContent=e.message+' Retry reuses this preview request key.';}finally{state.className='muted';inspect.disabled=false;}
  });
- function show(r){result.replaceChildren(...capturePreviewNodes(r),button('Inspect saved preview history',()=>runDetail(r.id),true));}
+ function show(r){result.replaceChildren(...capturePreviewNodes(r),button('Inspect saved preview history',()=>runDetail(r.id),true));if(r.status==='preview_observed')result.append(button('Start capture · 10 minute window',()=>captureAction('execute',{preview_id:r.id,seconds:600})));}
  p.append(el('p','muted','Metadata preview only. New growth can change the next inventory; saved previews retain their exact observations.'),inspect,state,result);container.append(p);
  try{const r=await api('/v1/dreamer/capture/preview');if(r.latest)show(r.latest);state.textContent=r.latest?'Last saved scope shown below.':'No preview saved yet.';}
  catch(e){state.textContent=e.message;}
@@ -134,4 +135,25 @@ async function loadNativeHistory(container){
   if(!r.items.length&&!append)results.append(empty('No matching reading units','Change the title or source filter. Unknown source times and attribution remain represented.'));cursor=r.next_cursor;more.hidden=!cursor;
  }catch(e){if(!append)results.replaceChildren(empty('Captured history unavailable',e.message));else state.textContent=e.message;}finally{more.disabled=false;}}
  form.addEventListener('submit',e=>{e.preventDefault();search();});container.append(form,editionMore,state,results,more);await loadEditions();await search();
+}
+
+async function captureAction(action,payload){
+ const state=el('p','loading','Contacting the native capture owner…');let key=crypto.randomUUID();
+ const retry=button('Reconcile this request',send,true);retry.hidden=true;
+ showDetail('Turn Miner capture',[state,retry],'Explicit finite capture · native source custody');
+ async function send(){retry.disabled=true;try{const r=await api('/v1/dreamer/capture/'+action,payload,key);state.className='muted';state.textContent='Saved '+r.state+'.';retry.hidden=true;await runDetail(r.run_id);}catch(e){state.className='attention';state.textContent=e.message+' The request key is retained; no automatic retry.';retry.hidden=false;}finally{retry.disabled=false;}}
+ await send();
+}
+function captureExecutionNodes(run){
+ const m=run.manifest,u=run.units.find(x=>x.id==='capture')?.result||{},r=u.receipt||{},native=r.latest||{};
+ const rows=[el('p','',m.scope),el('p','muted',`Window ${u.attempts||0} of32 · ${u.state||run.status} · deadline ${date(new Date(u.deadline*1000).toISOString())}`),el('p','',`${(u.committed_bytes||0).toLocaleString()} / ${m.inventory.captured_bytes.toLocaleString()} bytes committed at last completed observation.`),el('p','muted','Native state: '+(native.status||'No terminal readback yet')+'. Reading publication is deferred; captured messages are searchable.'),button('Refresh capture run',()=>runDetail(run.id),true),button('Inspect native capture events',()=>openCaptureEvents(m.source,m.native_run),true)];
+ if(['starting','running'].includes(u.state))rows.push(button('Stop this capture window',()=>captureAction('stop',{run_id:run.id}),true));
+ if(['awaiting_receipt','starting','running'].includes(u.state))rows.push(button('Read back after worker exit',()=>captureAction('reconcile',{run_id:run.id}),true));
+ if(u.state==='observed'&&!['complete','complete_with_gaps'].includes(native.status))rows.push(button('Continue capture · 10 minute window',()=>captureAction('execute',{run_id:run.id,seconds:600})));
+ if(native.status==='complete_with_gaps')rows.push(el('p','attention','Frozen scope finished with source gaps. Inspect the native issues; attempts are retained.'));
+ rows.push(jsonDetails('Capture allocation and exact native receipt',u));return rows;
+}
+async function loadCaptureExecution(container){
+ const p=panel('Current capture execution');container.append(p);p.append(el('p','loading','Reading the saved capture run…'));
+ try{const r=await api('/v1/dreamer/capture/execution');p.replaceChildren(el('h2','','Current capture execution'));if(r.latest)p.append(...captureExecutionNodes(r.latest));else p.append(el('p','muted','No Dreamer capture has been started. Preview new scope above.'));}catch(e){p.replaceChildren(el('p','attention',e.message));}
 }

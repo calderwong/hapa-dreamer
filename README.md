@@ -35,7 +35,7 @@ runs, Cards and native media progress. Full native cycle execution remains in pr
 **Turn Miner capture telemetry** in Dreaming and Discussions exposes native
 controls, dated capture receipts, byte progress, quarantine and paged event
 history. The native importer now honors frozen byte boundaries and keyed,
-pause-preserving preparation. Dreamer dispatch remains in progress. See
+pause-preserving preparation. Explicit finite Codex capture is connected through preview → start → native search, with stop/readback/continuation. Live corpus qualification and other harnesses remain open. See
 [capture integration and limits](docs/CAPTURE.md).
 
 Canonical source: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`.
