@@ -9,8 +9,9 @@ overview (DRM-42). Reuse `docs/ARCHITECTURE.md` and `docs/OVERVIEW.md`; do not r
 them. The first selected review/handoff (DRM-28) is delivered in `d4b7bdd`;
 `docs/READ_ONLY_REVIEW.md` records its exact scope. Finite local cycle composition is delivered in `a240051`: exact output links,
 atomic authoring/Card queue preparation and context, plus controls and UI. Reuse
-`docs/CYCLES.md`; this is not native/model execution. Next: connect newly authored
-Lore/Card sets and actual typed Card execution/receipts, then qualify remaining
+`docs/CYCLES.md`; this is not native/model execution. Lore/Card co-production now connects newly authored Lore and complete designs to
+exact sets, concept reuse and queue preparation through the same cycle. Next:
+connect actual typed Card execution/receipts, then qualify remaining
 cycle/native/global dashboard scope. Do not repeat the cycle control-store build.
 The full application remains incomplete. Restoration is not the next work item.
 

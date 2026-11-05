@@ -48,7 +48,7 @@ def permission(app, db, manifest, stage_units):
     for ref in manifest.get('goals', []):record_ref(app, db, ref, {'goal'})
     for plan in manifest.get('stages', []):
         for ref in plan.get('outputs', []):record_ref(app, db, ref)
-        if plan.get('action') == 'card_queue':
+        if plan.get('action') == 'card_queue' and 'set_id' in plan:
             record_ref(app, db, {'id': plan['set_id'], 'revision': plan['set_revision']}, {'card_set'})
     for unit in stage_units:
         for ref in unit['result'].get('outputs', []):
@@ -104,10 +104,12 @@ def prepare(app, payload, key):
             action = p.get('action');plan = {'step': step, 'name': STAGES[step][1], 'action': action}
             allowed = {'not_requested', 'native'}
             if step in KINDS:allowed |= {'reuse', 'author'}
+            if step == 9:allowed.add('lore_cards')
             if step == 10:allowed.add('card_queue')
             if step == 6:allowed.add('context')
             if step == 11:allowed.add('dashboard')
             if action not in allowed:raise Refusal('invalid_action', 'Choose a supported typed stage action.', 400)
+            if action == 'lore_cards' and not refs:raise Refusal('evidence_required', 'Select saved evidence for Lore and Card co-production before freezing the cycle.', 400)
             dependencies = p.get('depends_on', [])
             if not isinstance(dependencies, list) or any(type(d) is not int or d not in ORDER[:ORDER.index(step)] for d in dependencies) or len(set(dependencies)) != len(dependencies):
                 raise Refusal('invalid_dependencies', 'Dependencies must be distinct earlier stages in cycle order.', 400)
@@ -118,8 +120,15 @@ def prepare(app, payload, key):
                 plan['outputs'] = [record_ref(app, db, r, KINDS[step]) for r in outputs]
                 if len({(r['id'], r['revision']) for r in plan['outputs']}) != len(outputs):raise Refusal('duplicate_output', 'An output occurs twice.', 400)
             if action == 'card_queue':
-                pinned = record_ref(app, db, {'id': p.get('set_id'), 'revision': p.get('set_revision')}, {'card_set'})
-                plan.update(set_id=pinned['id'], set_revision=pinned['revision'], set_digest=pinned['digest'], model=required_text(p, 'model', 200))
+                if 'set_from_stage' in p:
+                    if p['set_from_stage'] != 9 or selected.get(9, {}).get('action') != 'lore_cards' or p.get('set_id'):
+                        raise Refusal('invalid_set_dependency', 'Choose the Card set co-produced by Narrative stage 9, or an existing set.', 400)
+                    plan['set_from_stage'] = 9
+                    plan['depends_on'] = sorted(set(dependencies+[9]))
+                else:
+                    pinned = record_ref(app, db, {'id': p.get('set_id'), 'revision': p.get('set_revision')}, {'card_set'})
+                    plan.update(set_id=pinned['id'], set_revision=pinned['revision'], set_digest=pinned['digest'])
+                plan['model'] = required_text(p, 'model', 200)
                 settings = p.get('settings', {})
                 if not isinstance(settings, dict) or len(encoded(settings).encode()) > 8000:raise Refusal('invalid_settings', 'Use bounded model settings.', 400)
                 plan['settings'] = settings
@@ -195,7 +204,7 @@ def advance(app, payload, key):
         if chosen is None:raise Refusal('no_eligible_stage', 'No pending stage is ready. Inspect dependencies and held native actions.')
         n = int(chosen['stage']);plan = next(p for p in m['stages'] if p['step'] == n)
         permission(app, db, m, us)
-        action = plan['action'];out = [];origin = 'generated'
+        action = plan['action'];out = [];origin = 'generated';details = {}
         if action == 'reuse':out = [record_ref(app, db, r, KINDS[n]) for r in plan['outputs']];origin = 'reused'
         elif action == 'author' and payload.get('outputs') is not None:
             refs=payload['outputs']
@@ -210,17 +219,31 @@ def advance(app, payload, key):
                 if not set(record.get('source_refs', [])) <= set(m['source_refs']):raise Refusal('evidence_outside_scope', 'New authored citations must come from the frozen cycle evidence.', 400)
                 result = app.save_record(record, rid+':'+chosen['id']+':record:'+str(i), _db=db)
                 out.append(record_ref(app, db, result, KINDS[n]))
+        elif action == 'lore_cards':
+            from .cultivation import produce
+            out, details = produce(app, db, payload.get('bundle'), m['source_refs'], rid+':'+chosen['id'])
+            origin = 'authored'
         elif action == 'card_queue':
-            result = app.prepare_card_run({k: plan[k] for k in ['set_id', 'set_revision', 'model', 'settings']}, rid+':'+chosen['id']+':cards', _db=db)
-            child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (result['run_id'],)).fetchone())
-            out = [{'type': 'run', 'id': child['id'], 'kind': 'illustration', 'manifest_digest': digest(child['manifest']), 'scope': 'Prepared queue; no generation or native custody delivery'}]
+            queue_plan = dict(plan)
+            if 'set_from_stage' in plan:
+                prior = next(u for u in us if u['stage'] == str(plan['set_from_stage']))
+                sets = [o for o in prior['result']['outputs'] if o.get('kind') == 'card_set']
+                if sets:
+                    queue_plan.update(set_id=sets[0]['id'], set_revision=sets[0]['revision'])
+                else:
+                    details['reason'] = 'No Card candidates: '+prior['result']['no_candidate_reason']
+                    details['disposition'] = 'no_candidate'
+            if 'set_id' in queue_plan:
+                result = app.prepare_card_run({k: queue_plan[k] for k in ['set_id', 'set_revision', 'model', 'settings']}, rid+':'+chosen['id']+':cards', _db=db)
+                child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (result['run_id'],)).fetchone())
+                out = [{'type': 'run', 'id': child['id'], 'kind': 'illustration', 'manifest_digest': digest(child['manifest']), 'scope': 'Prepared queue; no generation or native custody delivery'}]
         elif action == 'context':out = [record_ref(app, db, context_record(app, db, run, us, rid+':context'))]
         elif action == 'dashboard':
             out = [{'type': 'projection', 'id': rid, 'route': '/v1/dreamer/runs/detail?id='+rid, 'scope': 'Cycle stages, outputs and retained history are projected from the shared run store.'}]
         elapsed = time.monotonic()-started
         if min(budget-elapsed, parse_deadline(m['deadline'])-time.time()) < m['commit_reserve_seconds']:
             raise Refusal('lease_exhausted', 'The unit reached its commit reserve; its writes and links were rolled back together.')
-        at = now();result = {**chosen['result'], 'attempts': chosen['result']['attempts']+1,
+        at = now();result = {**chosen['result'], **details, 'attempts': chosen['result']['attempts']+1,
             'outputs': out, 'origin': origin, 'submission_digest': digest(payload), 'duration_seconds': round(elapsed, 6),
             'accepted_meaning': 'Selected local action committed, not full requirement or owner acceptance.'}
         result['output_digest'] = digest(out)

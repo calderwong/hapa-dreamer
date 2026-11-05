@@ -25,6 +25,7 @@ async function narrativeDetail(ref){
  try{const r=await api('/v1/dreamer/narrative/detail?'+new URLSearchParams({id:ref.id,...(ref.revision?{revision:ref.revision}:{})})),b=r.body;
   const nodes=[badge(r.kind.replaceAll('_',' ')+' · '+(b.layer||'curated synthesis')),badge(r.curation.state),el('p','muted','Edition '+r.revision+' · Authored '+date(r.at)),...lineageNotice(r.lineage)];
   if(b.text)nodes.push(el('div','prose',b.text));if(r.curation.sealed)nodes.push(badge('This exact membership is sealed'));
+  if(b.card_consideration)nodes.push(el('h3','','Card consideration'),el('p','prose',b.card_consideration.candidate_count+' candidates · '+b.card_consideration.actor+(b.card_consideration.reason?' · '+b.card_consideration.reason:'')));
   if(b.word_count!==undefined)nodes.push(el('p','muted',b.word_count+' / 500 words · plain synopsis body · '+b.counter));
   if(b.period)nodes.push(el('p','muted','Declared period: '+date(b.period.start)+' → '+date(b.period.end)+' · '+b.period.uncertainty));
   for(const [key,label] of [...narrativeCommon,...narrativeEntryFields])if(b[key])nodes.push(el('h3','',label),el('p','prose',b[key]));

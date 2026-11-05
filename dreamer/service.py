@@ -225,7 +225,7 @@ class Dreamer:
         if row['kind'] in {'story_frame','gap','research_brief'} and body.get('schema'):
             from .story import check_targets
             check_targets(self,db,body,json.loads(row['source_refs']))
-        if body.get('schema')=='hapa.dreamer.narrative.v1':
+        if body.get('schema') in {'hapa.dreamer.narrative.v1','hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1'}:
             for linked in body.get('targets',[]):
                 self.permitted_record(db,linked['id'],linked['revision'],seen)
         if body.get('schema')=='hapa.dreamer.cycle-context.v1':
@@ -326,6 +326,8 @@ class Dreamer:
                     raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
             if head and json.loads(old['body']).get('schema')=='hapa.dreamer.narrative.v1' and body.get('schema')!='hapa.dreamer.narrative.v1':
                 raise Refusal('narrative_schema_required','Keep the typed narrative contract on subsequent editions.',400)
+            if head and json.loads(old['body']).get('schema') in {'hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1'} and body.get('schema')!=json.loads(old['body'])['schema']:
+                raise Refusal('card_schema_required','Keep the Card lineage contract on subsequent editions.',400)
             if kind in {'narrative_entry','chapter','book','volume','synopsis'} and body.get('schema')=='hapa.dreamer.narrative.v1':
                 from .narrative import validate
                 validate(self,db,kind,body,refs,unpack(old) if head else None)
@@ -351,6 +353,11 @@ class Dreamer:
                 required_text(body,'text')
                 if body.get('layer') not in LAYERS:raise Refusal('invalid_layer','Choose factual, interpretive or lore.',400)
             if kind in {'chapter','book','volume','card_set'}:
+                if kind=='card_set' and body.get('schema')=='hapa.dreamer.lore-card-set.v1':
+                    from .cycle import record_ref
+                    if not isinstance(body.get('targets'),list) or len(body['targets'])!=1:raise Refusal('lore_required','A co-produced set needs its exact Lore edition.',400)
+                    record_ref(self,db,body['targets'][0],{'narrative_entry'})
+                    required_text(body,'actor',200)
                 member_kind={'chapter':'narrative_entry','book':'chapter','volume':'book','card_set':'card_design'}[kind]
                 members=body.get('members')
                 if not isinstance(members,list) or not members or len(members)>128:raise Refusal('invalid_members','Choose 1–128 pinned members.',400)
@@ -366,6 +373,9 @@ class Dreamer:
                     if not row or row[0]!=member_kind:raise Refusal('invalid_member_kind','Member must be a pinned '+member_kind+'.',400)
                     self.permitted_record(db,*pair)
             if kind=='card_design':
+                if body.get('schema')=='hapa.dreamer.card-design.v1':
+                    from .cultivation import validate_design
+                    validate_design(self,db,body,rid,json.loads(old['body']) if head else None)
                 for field in ['name','description','flavor_text','image_prompt']:required_text(body,field)
                 abilities=body.get('abilities');parameters=body.get('parameters')
                 if not isinstance(abilities,list) or len(abilities)>32:raise Refusal('invalid_abilities','Use a structured abilities list.',400)

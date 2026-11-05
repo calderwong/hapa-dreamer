@@ -25,9 +25,23 @@ Actions:
   Existing validators save the records and cycle links in the same transaction.
   Agent/operator authorship is required. Alternatively, the UI can link exact
   outputs authored through the existing views using `outputs` on advance.
+- `lore_cards` (stage9): submit `bundle` containing attributed new `narrative`
+  (ordinary narrative-entry payload), `actor`, `cards`, and `set_title`.
+  Each candidate is either `{design: {concept_id, name, description, flavor_text,
+  abilities, parameters, no_parameters_reason, image_prompt}}` or
+  `{record: {id, revision, digest}}`. New designs use the Lore's exact evidence,
+  selected from frozen cycle evidence. The existing six-field validator applies.
+  Lore, new designs, ordered set and stage receipt commit together. New concept
+  keys cannot duplicate a saved design: explicitly reuse its exact edition;
+  the new set retains the occurrence without editing the prior design. With no
+  worthwhile candidate, submit `cards: []` and `no_candidate_reason`; save Lore
+  and the decision without manufacturing an empty set. This is agent/operator
+  authoring, not an autonomous model or a replacement Hell Week discovery engine.
 - `card_queue`: prepare the selected immutable Card set for the named model using
   the existing Card service. Saves its child run and queue items atomically with
-  the cycle link. This is queue preparation, not image execution or native custody.
+  the cycle link. `set_from_stage: 9` instead of `set_id`/`set_revision` freezes
+  a dependency on the newly co-produced set; a zero-candidate decision produces
+  an explicit no-candidate queue disposition. This is queue preparation, not image execution or native custody.
 - `context`: save a readable cycle handoff after other requested actions have
   left pending state. Requested native holds remain explicit in that handoff.
 - `dashboard`: commit a link to this cycle's live shared stage/output projection.
@@ -128,3 +142,28 @@ dashboard stage committed and a handoff saved. Four actions completed in
 0.015–0.027seconds each; one Photos request remained held. Pause/keyboard-resume,
 exact Card prompt and390px overflow checks passed. This is a small real saved-
 evidence workload, not a forecast for native media, provider work or the full corpus.
+
+## Lore → Card authoring journey
+
+In the cycle editor, select saved sources and exact evidence, choose Narrative
+→ Author Lore and consider Cards together, then Cards → Prepare saved Card set
+for illustration → New set from this cycle's Lore. Open Author Lore + Cards to
+write Lore and add zero, one or many candidates. The form supports structured
+abilities and typed parameters, as well as exact-edition concept reuse. Commit,
+then advance Cards to see the set's designs and frozen prompts in the shared
+queue. Card details link back to their originating Lore; sets record additional
+occurrences of reused concepts. The handoff includes the same exact editions.
+
+The bundle ceiling is128 candidates within the existing256KiB request limit;
+this is an admission bound, not a Card-per-section quota. Larger selections must
+be split explicitly; no candidates are silently truncated. Existing shared
+128MiB control allocation,8MiB reserve,5-second transaction lease and atomic
+rollback apply. There are no new stores, processes, external requests or media
+copies. The owner artwork, custody, acknowledgement and model-comparison work
+remain open; this change does not claim Step10 complete.
+
+Targeted qualification adds co-production through queue/context, a legitimate
+zero-candidate decision, stable-concept reuse with separate occurrences, missing
+fields/source mismatch rollback, two transaction interruptions, lost-ack replay,
+source withdrawal and identity-preserving edits. Tests use synthetic inputs;
+separate real UI evidence is recorded in the delivery receipt.

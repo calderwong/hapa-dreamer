@@ -4,7 +4,9 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Architecture design and the integrated overview are delivered (`9dd2efa`), as is
 the first selected review/handoff (`d4b7bdd`). Finite local cycle composition now connects stage outputs, Card queue preparation
-and cycle handoffs. Native execution, illustration delivery and remaining shared
+and cycle handoffs. Lore + Cards authoring now saves complete designs with the
+same evidence and queues the newly created set, including explicit zero-candidate
+and existing-concept reuse decisions. Native execution, illustration delivery and remaining shared
 dashboard scope are still open.
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;

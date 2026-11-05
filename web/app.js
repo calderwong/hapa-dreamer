@@ -30,6 +30,8 @@ async function recordDetail(item){try{const r=await api('/v1/dreamer/records/det
  nodes.push(el('h3','','E · Parameters'));if(!b.parameters.length)nodes.push(el('p','prose',b.no_parameters_reason));for(const parameter of b.parameters)nodes.push(el('p','prose',parameter.name+' = '+String(parameter.value)+' ('+parameter.type+') · '+parameter.purpose+'\nDomain: '+parameter.domain+' · Constraints: '+parameter.constraints));nodes.push(el('h3','','F · Image prompt'),el('p','prose',b.image_prompt));
  }
  else if(b.text)nodes.push(el('div','prose',b.text));
+ if(b.concept_id)nodes.push(el('p','muted','Concept: '+b.concept_id+' · Author: '+b.actor));
+ if(['hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1'].includes(b.schema)){for(const t of b.targets||[])nodes.push(button('Read originating Lore · edition '+t.revision,()=>recordDetail(t),true));if(b.occurrences)for(const o of b.occurrences)nodes.push(el('p','muted',o.concept_id+' · '+(o.origin==='reused'?'Existing design reused; new occurrence retained.':'New design authored with this Lore.')));}
  if(b.word_count!==undefined)nodes.push(el('p','muted',b.word_count+' / 500 words'));
  if(b.members&&!storyKinds.includes(r.kind)){const list=el('div','tags');for(const m of b.members)list.append(button(m.id+' · edition '+m.revision,()=>recordDetail(m),true));nodes.push(el('h3','','Pinned members'),list);}
  if(r.source_refs.length){const list=el('div','tags');for(const id of r.source_refs)list.append(button('Open supporting evidence',()=>evidenceDetail({id}),true));nodes.push(el('h3','','Evidence'),list);}
