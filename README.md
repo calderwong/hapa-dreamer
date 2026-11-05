@@ -77,7 +77,12 @@ an immutable edition, and continue accepted concepts into Lore, six-field Card
 designs, the queue and context. Existing designs are reused with their new source
 occurrences. This is agent-assisted execution; see [mining](docs/MINING.md).
 
-**Track native media delivery** freezes selected Photos identities, saves dated original/catalog/index readback, opens exact media evidence and connects the result to cycle step 7 and context. Native holds and partial coverage remain visible. Finite new-still and new-video acquisition each have real original-to-search-to-Lore/Card/context acceptance. Selected known-ID revision checks are deployed; a real unchanged-photo check reused verified bytes/analysis and reached saved context. Automatic change discovery, real changed-resource acceptance and broader media qualification remain open. See [media acquisition](docs/MEDIA.md#finite-new-photo-acquisition--november-5).
+**Track native media delivery** freezes selected Photos identities, saves dated original/catalog/index readback, opens exact media evidence and connects the result to cycle step 7 and context. Native holds and partial coverage remain visible. Finite new-still and new-video acquisition each have real original-to-search-to-Lore/Card/context acceptance. Selected known-ID revision checks are deployed; a real unchanged-photo check reused verified bytes/analysis and reached saved context. Incremental metadata discovery is deployed as described below; real changed-resource and broader media qualification remain open. See [media acquisition](docs/MEDIA.md#finite-new-photo-acquisition--november-5).
+
+**Check next Photos changes** now inspects known identities in persistent native
+pages and sends selected changed candidates into revision checks. Two real pages
+continued0→128→256 without repeating the census, finding one metadata change;
+the UI retains exact counts, candidates and cursor. See [incremental changes](docs/MEDIA.md#incremental-known-photos-changes--november-5).
 
 **Saved media reviews** remember unfinished batches and the last fully reviewed
 checkpoint. Select exact citations for the existing mining → Lore/Card → context

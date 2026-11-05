@@ -1,9 +1,57 @@
 # Native media discovery and cultivation
 
-November 5, 2026 · implemented selected-evidence integration. Native backup/index
-execution and automatic recurring media cultivation remain open (DRM-33/34).
+November 5, 2026 · selected evidence and finite native backup/index integration
+are deployed. Full delta/repeated-resume and recurring cultivation acceptance
+remain open (DRM-33/34).
 Raw Library owns originals, catalog, inference, reviews and delivery controls.
 Dreamer reads its registered catalog without importing or initializing Raw Library.
+
+## Incremental known-Photos changes — November 5
+
+Media → **Check next Photos changes** prepares one metadata-only request, with
+1–512 known identities per page. **Start this Photos batch** executes it through
+the registered native owner. Saved results show the frozen round, committed
+cursor, unchanged/changed/unavailable/baseline dispositions and exact metadata.
+Select1–8 changed candidates → **Prepare selected revision checks** to use the
+existing original-verification/index path. The revision manifest pins its exact
+discovery run, native request and page digest. Discovery itself never satisfies
+the cycle's media delivery criterion or starts an original download.
+
+**Prepare next discovery page** continues the same native round, even for
+backdated capture dates. New known identities wait for the next round. Legacy
+records lacking comparable metadata establish an explicitly unverified baseline;
+matching metadata does not establish unchanged original bytes. Missing sources
+remain visible and are not deleted. Pages/candidates/history remain native;
+Dreamer reads exact receipts and preserves earlier observations.
+
+Live acceptance: first128-item request took74.772s, including identity binding;
+the second continued128→256 in4.862s without repeating the census or first page.
+It detected one metadata change in IMG_9301.PNG and127 matches. The round contains
+311,048 known catalog/journal still identities. Its95,608 other visible Photos
+identities are outside that known set, not necessarily new or unbacked-up:
+acquisition separately consults historical backup ledgers. Metadata storage after
+two pages was52,064,256bytes, under the native256MiB database ceiling. Both jobs
+exited/released; historical tables/config/controls were unchanged. Proofs are
+`outputs/hapa-dreamer/delta-live-acceptance.json` and
+`delta-continuation-acceptance.json` in the shared workspace.
+
+387 application checks and48 native checks pass; the real synthetic one-shot
+launch proof returned to its process/temp baseline. The bounded native graph,
+shared reservations and full-round forecast limitations are in Raw Library's
+`dreamer_ingest/DELTAS.md`. Video discovery, complete-round throughput and generic
+coordinator-crash resumption remain unqualified. No recurring schedule was added.
+
+The real candidate then completed selected revision delivery in119.941s:
+3,776,187-byte current original freshly verified externally, newer metadata
+edition retained, exact source revision indexed and available from **Open indexed
+evidence**. **Open the discovery page that found this change** returns to its
+original candidate/cursor. API/CLI/domain results match for all three runs.
+Historical native rows/config/controls remain unchanged; exact children exited
+and the revision launcher was released. The observed difference was modification
+date; the trial does not assert a particular pixel change. Browser selection,
+result/source/backlink navigation,390px layout and keyboard dismissal passed.
+See `delta-revision-acceptance.json`, `delta-surface-acceptance.json` and
+`delta-revision-live.png` beside the other private proof artifacts.
 
 ## Finite new-photo acquisition — November 5
 

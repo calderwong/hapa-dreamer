@@ -46,6 +46,7 @@ function mediaIngestRunNodes(run){
  for(const message of [t.error,t.route_error,r.cycle?.error,r.last_launch_exit?.error,...(r.execution_holds||[])].filter(Boolean))nodes.push(el('p','feedback error',message));
  if(r.video_progress)nodes.push(el('p','prose',(r.video_progress.processed_us/1e6).toFixed(1)+' / '+(r.video_progress.planned_us/1e6).toFixed(1)+' source seconds processed'),el('p','muted',r.coverage),jsonDetails('Frozen discovery and exclusions',r.cycle?.inventory||{}),jsonDetails('Video budget and forecast',r.manifest?.forecast||{}));
  nodes.push(jsonDetails('Native states and counts',r.counts||{}));
+ if(m.discovered_in)nodes.push(button('Open the discovery page that found this change',()=>runDetail(m.discovered_in.run_id),true));
  async function action(name){for(const b of controls.querySelectorAll('button'))b.disabled=true;status.className='loading';status.textContent=name==='dispatch'?'Starting this finite native batch…':name==='stop'?'Persisting the stop and signalling this request…':'Reading and saving the native request outcome…';try{await api('/v1/dreamer/media/ingest/advance',{run_id:run.id,action:name},crypto.randomUUID());await runDetail(run.id);}catch(e){status.className='feedback error';status.textContent=e.message+' Inspect this request before another start.';}finally{for(const b of controls.querySelectorAll('button'))b.disabled=false;}}
  if(!t.receipt)controls.append(button('Prepare native request',()=>action('prepare')),button('Inspect uncertain preparation',()=>action('inspect'),true));
  else{

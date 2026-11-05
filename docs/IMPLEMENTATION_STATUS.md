@@ -4,6 +4,18 @@
 
 ## Current delivery boundary
 
+Incremental known-Photos metadata discovery is deployed. Two real requests
+continued the same frozen311,048-ID round from0→128→256, preserving the first
+page and avoiding a repeated census. First request74.772s; continuation4.862s,
+one metadata change and127 unchanged. Candidate metadata and selected revision
+delivery are connected in the UI: the real changed item reached a verified
+external3,776,187-byte original, preserved metadata edition and searchable
+analysis in119.941s, with a direct backlink to its discovery page. Native history/config/controls remained
+unchanged, both launchers released; discovery is never reported as indexed media.
+387 app checks and48 native checks passed. See MEDIA.md and the current handoff
+for exact evidence and next acceptance; generic interrupted-owner
+resumption, full-round coverage and video discovery remain unqualified.
+
 Real new-photo and new-video acquisition each reached native search, cited Lore,
 six-field Card/prompt, visible prepared queue and context. Known-item revision
 checks are now deployed too: one unchanged photo was freshly verified in22.707s,
@@ -13,7 +25,7 @@ intact; launcher released. See MEDIA.md for scope and proof.382 full app checks
 passed before live acceptance;47 targeted media checks passed after fixing the
 revision cycle's effect on acquisition coverage. Narrow-screen and keyboard checks
 passed after correcting long-ID wrapping. Changed-resource/video revisions remain
-fixture-qualified; automatic change discovery, broader cultivation, artwork/native
+fixture-qualified; broader cultivation, artwork/native
 custody, combined quotas and complete0–11 acceptance remain open. No restoration
 work ran. Continue from the single current handoff, not the older dated entries.
 
