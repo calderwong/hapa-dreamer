@@ -39,7 +39,7 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(r['bulk']['status'],'paused');self.assertEqual(r['bulk']['pause_requested'],1)
         self.assertEqual(r['bulk']['processed_bytes'],140);self.assertEqual(r['bulk']['pending_bytes'],60)
         self.assertEqual(r['bulk']['consumed_file_attempts'],3);self.assertEqual(r['bulk']['last_committed_batch']['seq'],2)
-        self.assertEqual(r['source_instance']['database_path'],str(self.path))
+        self.assertEqual(r['source_instance']['database_path'],str(self.path.resolve()))
         self.assertEqual(r['bulk']['issues_omitted'],0)
         self.assertEqual(r['worker_liveness'],'unprobed');self.assertEqual(r['schedule_state'],'unprobed')
         self.assertEqual(self.path.read_bytes(),before);self.assertNotIn('PRIVATE',json.dumps(r))
