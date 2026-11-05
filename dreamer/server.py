@@ -25,6 +25,7 @@ STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/
 STATIC['/narrative.js']=('narrative.js','text/javascript; charset=utf-8')
 STATIC['/discovery.js']=('discovery.js','text/javascript; charset=utf-8')
 STATIC['/cycles.js']=('cycles.js','text/javascript; charset=utf-8')
+STATIC['/secondbrain.js']=('secondbrain.js','text/javascript; charset=utf-8')
 STATIC['/media.js']=('media.js','text/javascript; charset=utf-8')
 STATIC['/mining.js']=('mining.js','text/javascript; charset=utf-8')
 STATIC['/cultivation.js']=('cultivation.js','text/javascript; charset=utf-8')
@@ -196,6 +197,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/runs/detail':result=app.run(param('id'))
                 elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','24000')),param('selection_id') or None,param('next_action') or None)
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
+                elif path in {'/v1/dreamer/secondbrain/threads','/v1/dreamer/secondbrain/conversation','/v1/dreamer/secondbrain/message'}:
+                    from . import secondbrain_chats as chats
+                    if path.endswith('/threads'):result=chats.threads(app.sources,param('platform','notebooklm'),param('q'),param('after'),int(param('limit','30')))
+                    elif path.endswith('/conversation'):result=chats.conversation(app.sources,param('id'),int(param('after','-1')),int(param('limit','30')))
+                    elif path.endswith('/message'):result=chats.message(app.sources,param('id'),int(param('offset','0')),int(param('limit','10000')))
+                    else:raise Refusal('not_found','Unknown chat reader route.',404)
                 elif path=='/v1/dreamer/media/delivery/items':
                     from .media_delivery import inventory
                     result=inventory(app,param('lane','stills'),param('state'),param('after'),int(param('limit','30')))
@@ -238,6 +245,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path in {'/v1/dreamer/media/delivery/prepare','/v1/dreamer/media/delivery/advance'}:
                     from . import media_delivery
                     result=getattr(media_delivery,path.rsplit('/',1)[1])(app,body,key)
+                elif path=='/v1/dreamer/secondbrain/pin':
+                    from .secondbrain_chats import pin
+                    result=pin(app,body,key)
                 elif path=='/v1/dreamer/media/pin':result=app.pin_media(body,key)
                 elif path=='/v1/dreamer/evidence/pin':result=app.pin_message(body,key)
                 elif path=='/v1/dreamer/library/pin':result=app.pin_volume(body,key)

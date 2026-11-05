@@ -30,12 +30,22 @@ def inventory(app):
                 'dreamer_read_at':snap['observed_at'],'watermark':snap['watermark'],
                 'indexed_messages':row.get('messages'),'unknown_time':row.get('unknown_time'),'unresolved_origin':row.get('unresolved_origin'),
                 'reading_edition':(body.get('edition') or {}).get('edition'),'reading_edition_created_at':(body.get('edition') or {}).get('created_at')})
+    with app.store.connect() as db:
+        native=db.execute("SELECT * FROM sources WHERE id='second-brain-chats'").fetchone()
+    if native:
+        for row in json.loads(native['body']).get('families',[]):
+            name={'notebooklm':'NotebookLM','antigravity':'Antigravity','gemini':'Gemini'}.get(row['platform'])
+            if name and row['declared_messages']:
+                observations.setdefault(name,[]).append({'registered_source':native['id'],'snapshot_status':native['status'],'dreamer_read_at':native['observed_at'],'watermark':native['watermark'],'indexed_messages':row['declared_messages'],'count_basis':'Native thread declarations, not independent message recount','imported_update':row['imported_update'],'reading_edition':None})
     routes=list(ROUTES)
     for source in observations:
         if source not in {r[0] for r in routes}:routes.append((source,source,'native registered Ledger','Existing selected Ledger source','Newly observed source family; route qualification still required.'))
     items=[]
     for source,label,owner,route,limits in routes:
         observed=observations.get(source,[])
+        if source in {'NotebookLM','Antigravity','Gemini'} and observed:
+            route='Discussions → Second Brain captured conversations → native message → exact citation → mining/Lore'
+            limits='Exported messages and task-artifact proxies stay distinct; unknown source times, missing transcripts and remote coverage remain explicit.'
         items.append({'source':source,'label':label,'owner':owner,'adapter_route':route,
             'disposition':'partial' if observed else 'unavailable_in_dreamer',
             'access_class':'saved private owner index, read-only' if observed else 'documented discovery route only; no Dreamer data access',

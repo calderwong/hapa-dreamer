@@ -10,6 +10,72 @@ These readers use the existing private index; opening them does not renew comple
 
 The coverage inventory joins the reviewed known-family route catalog to saved native statistics. It reports capture time/account completeness as unknown when the adapter has no corresponding receipt, preserves stale observations, and makes missing Dreamer readers visible. It never interprets a documented importer as a running or authorized capture process.
 
+## Captured Second Brain conversations
+
+Discussions → **Second Brain captured conversations** reads existing NotebookLM
+exports and Antigravity artifacts from the registered native database. Choose a
+family, optionally search conversation titles, open a thread and read an exact
+message. **Save this source passage** enters the same evidence, mining, Lore/Card
+and context workflow as Ledger and media citations. It does not import new data
+or manufacture a new Turn from adjacent messages.
+
+The qualified owner selection contains 13 NotebookLM threads (2,100 declared
+messages) and 21 Antigravity threads (429 declared messages), including empty
+metadata-only trajectories. These are native thread declarations, not remote
+account totals or independently recounted messages. Gemini has no captured rows
+in this selection; its empty reader is not a new capture adapter. Coverage now
+recognizes nine of the twelve known families across the selected owners.
+
+Keep source meanings intact:
+
+- NotebookLM's importer assigns notebook creation time plus sequence seconds.
+  These are **not observed message timestamps**. The reader shows the warning
+  alongside the native value; citations leave event time unknown and retain the
+  recorded value and its basis in provenance.
+- Antigravity artifacts are conservatively labeled task-artifact proxies. Native
+  role/author fields remain visible, but task text does not establish an absent
+  exact human prompt. No opaque trajectory is decoded into invented text.
+- Native ingestion order, export position, parent identity, author, model,
+  source file/hash and import time remain separate. Thread titles are searchable;
+  this reader does not claim full-content search or reconstruct branch chronology.
+
+One feature spine serves the browser, authenticated API and CLI:
+
+| Operation | API under `/v1/dreamer/secondbrain` | CLI |
+| --- | --- | --- |
+| Title discovery | `GET /threads?platform=notebooklm&q=Hapa&after=…` | `secondbrain-threads --platform notebooklm --query Hapa --after …` |
+| Thread page | `GET /conversation?id=…&after=…` | `secondbrain-conversation ID --after ROW_ID` |
+| Exact message page | `GET /message?id=…&offset=0&limit=10000` | `secondbrain-message ID --offset 0 --limit 10000` |
+| Save inspected passage | `POST /pin` | `secondbrain-pin FILE --request-key KEY [--dry-run]` |
+
+Pin input contains `message_id`, `offset`, `limit` and the exact reader `digest`.
+The shared expansion route rechecks that inspected revision before opening more
+source. Changed text or attribution refuses expansion while preserving the saved
+citation; this is not automatic whole-corpus correction propagation. Accepted
+request replay returns its durable receipt even if the native source is offline.
+Dry-run describes effects; full pin validation occurs on apply.
+
+Registration is the explicit additive `scripts/configure_local.py
+--add-secondbrain-chats` migration, bound to the existing knowledge owner's DB
+device/inode. Native SQL stays query-only with the existing deadline. Pages admit
+at most 50 threads/messages, 10,000 Unicode characters/message and 8,192 metadata
+characters per message/thread; combined message provenance is capped at 96 KiB.
+No process, thread, model, corpus copy or native write is introduced. Compact
+citations use Dreamer's existing 128 MiB aggregate control ceiling and 8 MiB
+reserve. Original evidence stays with Second Brain; no additional media cache.
+
+Qualification: eight focused scenarios cover proxy/empty/unknown-time behavior,
+native IDs and paging, Unicode pins, source immutability, attribution drift,
+two interrupted transactions with replay, binding/size guards, and shared cycle
+continuation. The real Hapa notebook citation completed mining → attributed review
+→ narrative → context in `cycle:66b213fe6f4972b3364f41bf`, recorded in
+`outputs/hapa-dreamer/secondbrain-cultivation-receipt.json`. Its empty Card output
+explicitly avoids manufacturing a duplicate concept. Browser verification covered
+title filtering, empty-filter family switching, exact text, source pinning, seeded
+mining, Antigravity proxy labels and 390px layout; sampled console errors were
+empty. This proves the saved-source journey, not all-source capture or unattended
+mining. Existing capture controls and media holds remain unchanged.
+
 ## Native Volume campaign
 
 The registered `turns-library` adapter reads the existing owner campaign queue and its compact catalog. It reads at most 200 catalog entries/request with a two-second scan allowance, returns at most 20 entries and freezes the catalog watermark for pagination. Exact batch publications are bounded to 128 KiB, their result digests are verified, and frozen input packets are verified by SHA-256 with their native 100,000/120,000-byte ceilings. Only two explicitly registered packet directories are admitted. No copied catalog, raw media, model or native writer is created. Per-request packet reuse is transient; at most 200 bounded packets could be examined (24 MB upper input footprint), within the existing 256 MiB estimated parse envelope. This Volume adapter loads no semantic whole edition. The separate [semantic history reader](SEMANTIC_HISTORY.md) now projects bounded fields inside native SQLite.

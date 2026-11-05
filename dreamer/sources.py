@@ -122,6 +122,9 @@ class Sources:
             sha = hashlib.sha256(raw).hexdigest()
             records.append(evidence(source_id, str(p), cfg.get('title', p.stem), 'document', raw.decode('utf8')[:12000], {'kind': kind, 'path': str(p), 'sha256': sha}, None, 'source_document'))
             summary = {'bytes': len(raw), 'scope': 'document source, not runtime proof', 'excerpt_truncated': len(raw.decode('utf8')) > 12000}
+        elif kind == 'secondbrain_chats':
+            from .secondbrain_chats import summary as chat_summary
+            summary=chat_summary(self);sha=digest(summary)
         elif kind == 'media_delivery':
             summary={'scope':'Registered native media delivery routes; availability is checked when selecting or reading items','lanes':sorted(cfg.get('journals',{})),'activity':'explicit query-only selection; no native dispatch'};sha=digest(cfg)
         elif kind == 'media_catalog':

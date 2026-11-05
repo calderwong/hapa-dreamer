@@ -54,6 +54,12 @@ def expand(sources,ev,offset=0,limit=12000):
     cfg=sources.config.get(ev['source_id'])
     if not cfg:raise Refusal('source_unregistered','This source is no longer registered.',403)
     loc=ev['locator'];kind=cfg['kind']
+    if ev['kind']=='secondbrain_message':
+        from .secondbrain_chats import message as native_message
+        selector=loc['selector'];pinned=native_message(sources,ev['native_id'],selector['start'],selector['limit'])
+        if pinned['path']!=loc['path'] or pinned['digest']!=loc['content_digest']:raise Refusal('source_revision_changed','Native chat text or attribution changed; the original citation is retained.')
+        current=native_message(sources,ev['native_id'],offset,min(limit,10000))
+        return {**page(current['body']['message']['text'],0,min(limit,10000)),'offset':offset,'characters':current['body']['message']['characters'],'next_offset':current['next_offset'],'evidence_id':ev['id'],'verification':current['body']['attribution'],'native':current['body']}
     if ev['kind']=='media_observation':
         from .media import read
         from .store import encoded

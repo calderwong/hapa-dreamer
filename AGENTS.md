@@ -68,6 +68,13 @@ selected native identities, records dated receipt/catalog correspondence and
 opens exact media evidence. Source-built and live-qualified for saved results;
 new backup/index dispatch remains open under current native holds.
 
+Captured NotebookLM/Antigravity reading and cultivation are integrated through
+`secondbrain_chats.py` and the shared evidence/mining/cycle path. Reuse the
+[source-reading contract](docs/SOURCE_READING.md#captured-second-brain-conversations).
+The browser verified exact source → citation → seeded mining; the saved real-data
+cycle completed mining/review/narrative/context. Do not recreate that cycle or
+claim new capture from reading an existing export.
+
 **Next: complete remaining source acquisition and cultivation acceptance.**
 Use current board acceptance to select the next unfinished user journey. Extend
 existing capture/media/mining adapters; preserve paused/expired native workloads.

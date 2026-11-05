@@ -34,7 +34,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['media-delivery-prepare','media-delivery-advance','capture-execute','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
+    for command in ['secondbrain-pin','media-delivery-prepare','media-delivery-advance','capture-execute','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -43,6 +43,9 @@ def main():
     p=sub.add_parser('expand-evidence');p.add_argument('id');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=12000)
     p=sub.add_parser('read-message');p.add_argument('id');p.add_argument('--source',default='turns-ledger');p.add_argument('--offset',type=int,default=0);p.add_argument('--conversation',default='');p.add_argument('--edition',default='')
     p=sub.add_parser('media-delivery-items');p.add_argument('--lane',default='stills');p.add_argument('--state',default='');p.add_argument('--after',default='');p.add_argument('--limit',type=int,default=30)
+    p=sub.add_parser('secondbrain-threads');p.add_argument('--platform',default='notebooklm');p.add_argument('--query',default='');p.add_argument('--after',default='')
+    p=sub.add_parser('secondbrain-conversation');p.add_argument('id');p.add_argument('--after',type=int,default=-1)
+    p=sub.add_parser('secondbrain-message');p.add_argument('id');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=10000)
     p=sub.add_parser('media-search');p.add_argument('--query',default='');p.add_argument('--kind',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--since',type=int,default=0);p.add_argument('--watermark',type=int)
     p=sub.add_parser('media-observation');p.add_argument('id')
     p=sub.add_parser('history-editions');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
@@ -214,6 +217,15 @@ def main():
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             result={'ok':True,'dry_run':True,'validation':'not executed','effects':'Freeze exact native items or save dated readback; no owner dispatch'} if args.dry_run else getattr(media_delivery,cmd.rsplit('-',1)[1])(app,json.loads(p.read_text()),args.request_key)
+        elif cmd.startswith('secondbrain-'):
+            from . import secondbrain_chats as chats
+            if cmd=='secondbrain-threads':result=chats.threads(app.sources,args.platform,args.query,args.after)
+            elif cmd=='secondbrain-conversation':result=chats.conversation(app.sources,args.id,args.after)
+            elif cmd=='secondbrain-message':result=chats.message(app.sources,args.id,args.offset,args.limit)
+            else:
+                p=Path(args.file)
+                if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+                result={'ok':True,'dry_run':True,'validation':'not executed','effects':'Save an exact source citation in Dreamer; no native writes'} if args.dry_run else chats.pin(app,json.loads(p.read_text()),args.request_key)
         elif cmd=='media-search':
             from .media import search
             result=search(app.sources,args.query,args.kind,args.after,args.watermark,args.since)
