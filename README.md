@@ -35,7 +35,7 @@ runs, Cards and native media progress. Full native cycle execution remains in pr
 **Turn Miner capture telemetry** in Dreaming and Discussions exposes native
 controls, dated capture receipts, byte progress, quarantine and paged event
 history. The native importer now honors frozen byte boundaries and keyed,
-pause-preserving preparation. Explicit finite Codex capture is connected through preview → start → native search, with stop/readback/continuation. The live257-file scope added11,340 searchable messages and linked its exact outcome into a saved cycle/context. Other harnesses, Turn derivation and mining remain open. See
+pause-preserving preparation. Explicit finite Codex capture is connected through preview → start → native search, with stop/readback/continuation. The live257-file scope added11,340 searchable messages and linked its exact outcome into a saved cycle/context. The new reading edition is now available; other harnesses and unattended mining remain open. See
 [capture integration and limits](docs/CAPTURE.md).
 
 Canonical source: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`.
@@ -87,7 +87,7 @@ For normal use, run `python3 -B scripts/launch.py`. It reuses an authenticated e
 
 Dreaming → Prepare finite review freezes selected saved source views and a deadline. Advance next source commits one coverage/control review; Pause/Resume/Cancel preserve accepted outputs. See [finite review scope and recovery](docs/FINITE_REVIEW.md). API actions `/v1/dreamer/reviews/prepare`, `/advance`, `/control` correspond to CLI `prepare-review FILE`, `advance-review FILE`, `control-review FILE`, each with `--request-key`. All operate on Dreamer's saved observations; a completed review does not mean the full dreaming cycle is implemented.
 
-Narrative → **Browse native reading history** opens captured Ledger editions with Turn/execution and title/source filters. Select a unit to read its exact messages, branch neighborhood and paged source text. Pin the displayed passage as evidence. Any saved evidence detail offers **Expand exact source**; a changed source refuses expansion and preserves the old observation. Native reading units remain distinct from authored Chapters/Books/Volumes. See [source reading](docs/SOURCE_READING.md).
+Narrative → **Browse native reading history** opens captured Ledger editions with Turn/execution and title/source filters. Select a unit to read its exact messages, branch neighborhood and paged source text. Pin the displayed passage as evidence. Any saved evidence detail offers **Expand exact source**; a changed source refuses expansion and preserves the old observation. Native reading units remain distinct from authored Chapters/Books/Volumes. **Prepare Lore + Cards from this passage** carries the pinned source into the existing cycle editor, with authoring, queue and handoff actions selected. See [source reading](docs/SOURCE_READING.md).
 
 CLI readers: `history-editions`, `history-units --query Hapa`, `history-unit EDITION ORDINAL`, `read-message MESSAGE_ID --offset 12000`, and `expand-evidence EVIDENCE_ID`. `pin-message FILE --request-key KEY` accepts an exact message/source, offset/limit and optional native conversation/edition. The API exposes the same `/history/editions`, `/history/units`, `/history/unit`, `/ledger/reader`, `/evidence/expand` and `/evidence/pin` paths under `/v1/dreamer`.
 

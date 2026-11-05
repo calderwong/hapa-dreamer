@@ -1,13 +1,20 @@
-async function cycleEvidencePicker(){
+async function openEvidenceCycle(id){
+ showDetail('Prepare Lore + Cards',[el('p','loading','Checking the selected evidence…')],'Selected source');
+ try{const ev=await api('/v1/dreamer/evidence/detail?id='+encodeURIComponent(id));await openCycleEditor({purpose:'Cultivate '+ev.title.slice(0,450),sources:[ev.source_id],evidence:[ev],cultivate:true});}
+ catch(e){showDetail('Selected evidence unavailable',[empty('Cycle was not prepared',e.message)],'Selected source');}
+}
+
+async function cycleEvidencePicker(selected=[]){
  const box=el('fieldset'),search=el('input'),choices=el('div','ordered-picker'),status=el('p','muted');
+ for(const ev of selected){const label=el('label','check-row'),input=el('input');input.type='checkbox';input.name='cycle_evidence';input.value=ev.id;input.checked=true;label.append(input,document.createTextNode(ev.title+' · '+ev.source_id));choices.append(label);}
  box.append(el('legend','','Evidence for new Lore and Cards'));search.type='search';search.placeholder='Find saved evidence';search.setAttribute('aria-label','Find cycle evidence');
  async function find(){status.textContent='Reading saved evidence…';try{const kept=new Map([...choices.querySelectorAll('input:checked')].map(i=>[i.value,i.closest('label')])),data=await api('/v1/dreamer/evidence?limit=100&q='+encodeURIComponent(search.value));choices.replaceChildren(...kept.values());for(const ev of data.items){if(kept.has(ev.id))continue;const label=el('label','check-row'),input=el('input');input.type='checkbox';input.name='cycle_evidence';input.value=ev.id;label.append(input,document.createTextNode(ev.title+' · '+ev.source_id));choices.append(label);}status.textContent='Choose evidence from the saved sources selected above. Up to 100 matches are shown; refine the search to find others.';}catch(e){status.textContent=e.message;}}
  search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find();}});box.append(search,button('Find cycle evidence',find,true),status,choices);await find();return box;
 }
 
-function cultivationRows(title,fields){
+function cultivationRows(title,fields,onChange=()=>{}){
  const box=panel(title),rows=el('div'),items=[];
- function add(values={}){if(values instanceof Event)values={};const row=el('fieldset'),entry={row};row.append(el('legend','',title+' item'));for(const [key,label,type] of fields){const f=type==='choice'?choiceField(key,label,[['string','Text'],['boolean','Boolean'],['integer','Integer'],['number','Number']]):field(key,label,type||'text');entry[key]=f.querySelector('input,textarea,select');if(values[key]!==undefined)entry[key].value=String(values[key]);row.append(f);}row.append(button('Remove '+title.toLowerCase()+' item',()=>{row.remove();items.splice(items.indexOf(entry),1);},true));items.push(entry);rows.append(row);}
+ function add(values={}){if(values instanceof Event)values={};const row=el('fieldset'),entry={row};row.append(el('legend','',title+' item'));for(const [key,label,type] of fields){const f=type==='choice'?choiceField(key,label,[['string','Text'],['boolean','Boolean'],['integer','Integer'],['number','Number']]):field(key,label,type||'text');entry[key]=f.querySelector('input,textarea,select');if(values[key]!==undefined)entry[key].value=String(values[key]);row.append(f);}row.append(button('Remove '+title.toLowerCase()+' item',()=>{row.remove();items.splice(items.indexOf(entry),1);onChange();},true));items.push(entry);rows.append(row);onChange();}
  box.append(rows,button('Add '+title.toLowerCase()+' item',add,true));
  return {box,add,read:()=>items.map(item=>Object.fromEntries(fields.map(([key])=>[key,item[key].value])))};
 }
@@ -27,7 +34,7 @@ async function openLoreCardsEditor(run,plan){
    const mode=choiceField('mode','Use a new or existing concept',[['new','New six-field design'],['reuse','Reuse an exact saved design']]),reuse=choiceField('reuse','Existing design',designs.map(r=>[r.id,r.title+' · '+(r.body.concept_id||r.id)+' · edition '+r.revision])),fresh=el('div');
    const inputs={};for(const [key,label,type] of [['concept_id','Stable concept key · e.g. memory.source-lantern'],['name','A · Card name'],['description','B · Description','textarea'],['flavor_text','C · Flavor text · authored lore','textarea'],['image_prompt','F · Image prompt · subject, composition, symbolism, palette, style, orientation and exclusions','textarea']]){const f=field(key,label,type);inputs[key]=f.querySelector('input,textarea');fresh.append(f);}
    const abilities=cultivationRows('Abilities',[['name','Name'],['purpose','Purpose'],['trigger','Trigger / preconditions'],['effect','Effect'],['limits','Limits'],['implementation_status','Implementation status · distinguish lore and executable work']]);
-   const parameters=cultivationRows('Parameters',[['name','Name'],['type','Type','choice'],['value','Value'],['domain','Unit or domain'],['constraints','Constraints'],['purpose','Purpose']]);
+   const parameters=cultivationRows('Parameters',[['name','Name'],['type','Type','choice'],['value','Value'],['domain','Unit or domain'],['constraints','Constraints'],['purpose','Purpose']],()=>{reason.querySelector('input').required=parameters.read().length===0;});
    const reason=field('no_parameters_reason','E · Reason if no parameters apply','text','Narrative concept; no operational or game parameters.');fresh.append(abilities.box,parameters.box,reason);box.append(mode,reuse,fresh);
    function display(){const isNew=mode.querySelector('select').value==='new';fresh.hidden=!isNew;reuse.hidden=isNew;for(const i of fresh.querySelectorAll('input,textarea,select'))i.disabled=!isNew;}
    mode.addEventListener('change',display);display();entry.read=()=>{if(mode.querySelector('select').value==='reuse'){const r=designs.find(r=>r.id===reuse.querySelector('select').value);if(!r)throw new Error('Choose an existing design.');return {record:{id:r.id,revision:r.revision,digest:r.digest}};}

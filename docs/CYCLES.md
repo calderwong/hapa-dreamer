@@ -18,6 +18,13 @@ actions and labels its own stage `being_compiled`; the readable view identifies
 that as this saved handoff. The originating cycle records the accepted save and
 current count. The shared run history and overview expose the cycle between actions.
 
+A pinned source passage or saved evidence detail also offers **Prepare Lore +
+Cards**. It carries the exact evidence and source into this editor and selects
+co-production, queue preparation, dashboard and handoff. Review/adjust that scope
+before saving. Selected evidence survives searches; no native job or model is
+started. The parameter editor requires a no-parameter explanation only while no
+parameters are present. This entry reuses the API/CLI contract below.
+
 Actions:
 
 - `reuse`: attach 1–8 exact existing output editions. Their earlier authorship

@@ -2,38 +2,48 @@
 
 Read shared grounding and Agent Start at `/Users/calderwong/Desktop/hapa/docs/`, then this README, `docs/BUILD_SCOPE.md`, requirements and relevant native owner contracts. Re-read HAPA_PROTOCOL_STANDARDS at each application pickup. Do not adopt another identity.
 
-## Current execution order — November 4 correction
+## Delivery-focused pickup — November 5
 
-Delivered in `9dd2efa`: complete architecture design (DRM-02) and integrated
-overview (DRM-42). Reuse `docs/ARCHITECTURE.md` and `docs/OVERVIEW.md`; do not redo
-them. The first selected review/handoff (DRM-28) is delivered in `d4b7bdd`;
-`docs/READ_ONLY_REVIEW.md` records its exact scope. Finite local cycle composition is delivered in `a240051`: exact output links,
-atomic authoring/Card queue preparation and context, plus controls and UI. Reuse
-`docs/CYCLES.md`; this is not native/model execution. Lore/Card co-production now connects newly authored Lore and complete designs to
-exact sets, concept reuse and queue preparation through the same cycle. The Builder exact-design handoff and receipt reader are implemented; reuse
-`docs/CARD_OWNER.md` and the existing native artwork engine. Native Thor output → reviewed six-field design → set/queue is delivered; reuse
-`docs/NATIVE_CARDS.md`, preserving the original output and review decisions.
-Saved native artwork gallery and source/custody drill-down are delivered; reuse
-`docs/ARTWORK.md`. Frozen model/settings/subset comparison and attributed receipt reviews are delivered;
-reuse `docs/CARD_COMPARISON.md`. Selected-batch handoff and native pause/check
-are delivered in `docs/CARD_CONTROLS.md`; reuse these controls. Bounded nonblocking owner artwork execution is now implemented and fixture-qualified
-in `docs/CARD_EXECUTION.md`; reuse its allocation, permit journal and process
-owner. Live paid qualification remains unperformed. Owner-outcome integration is now connected in `docs/CYCLES.md`: reuse typed
-owner links, completion criteria, passive projections and dated observations.
-Codex capture is now connected and live-verified in `docs/CAPTURE.md`:257 files,
-11,340 new searchable messages, exact cycle/context outcome. Reuse the importer,
-finite process owner and receipts. Next finish remaining harness/Turn-mining and
-media gaps, then full application qualification. Do not
-repeat the cycle control-store or owner outcome integration build.
-The full application remains incomplete. Restoration is not the next work item.
+The goal is a working application covering requirements 0–11 and the dashboard,
+with board tasks closed only against their actual acceptance. Recover the latest
+user correction, inspect current implementation, then finish one connected user
+journey. Read [current status](docs/IMPLEMENTATION_STATUS.md) and the concise
+[current handoff](../outputs/hapa-dreamer/HANDOFF.md); source and native owner
+readback take precedence over stale handoffs. Historical notes are evidence,
+not a queue of instructions to repeat.
+
+Already delivered: the architecture and integrated overview (`9dd2efa`), selected
+review/handoff (`d4b7bdd`), finite cycle composition, Lore/Card authoring and queue,
+exact Builder handoff and receipt integration, native Card review, saved artwork
+and comparison controls, and bounded native Codex capture (`da69aac`). The new
+native reading edition and passage → Lore/Card queue → context journey are also
+verified. Reuse their existing modules and [reference routes](README.md).
+Do not rebuild the visibility feature, cycle store or owner outcome integration.
+
+**Next deliverable: mined candidates from a selected captured delta (DRM-07).**
+Extend the existing reading/cultivation path so the user can review useful Card,
+skill, decision and lesson candidates with exact source evidence and the producing
+run. Reuse existing concepts and retain an explicit zero-candidate outcome.
+Finish when a real selected delta reaches a visible review result, accepted Cards
+reach the existing queue with all six fields, and the same cycle/context records
+what was produced and what remains. The one manually authored Tide Gardener
+example proves the connected authoring path; it does not complete mining.
+Then finish incremental Photos integration and remaining source acquisition,
+followed by whole-application acceptance. Keep all requirements on the board.
+
+Before adding a prerequisite, identify the requested operation it enables and
+its observed blocker. Verification should establish the changed user behavior;
+reuse still-valid evidence. Report each outcome once as new functionality,
+integration, repair or documentation. If a checkpoint changed no usable behavior
+and removed no concrete blocker, say so and simplify the approach. Do not count
+comments, test totals or repeated telemetry descriptions as separate deliveries.
 
 Calder explicitly said: “Don't work on restoration things until you have a
-completed application architecture to actually restore.” Defer restoration
-implementation, tests and runs. Preserve existing work. Complete the application
-architecture first, then the integrated bird's-eye dashboard and cycle/output/
-queue workflow. See `docs/DELIVERY_REVIEW.md` for the evidence-based review and
-completion test. Do not resume the previous restore-first handoff. Report actual
-new user behavior once; existing visibility integration is not a new feature.
+completed application architecture to actually restore.” The architecture design
+is delivered; restoration remains deferred in this delivery sequence. Do not
+resume restoration implementation, tests or runs from an old handoff. Preserve
+existing work and finish the application. [Delivery review](docs/DELIVERY_REVIEW.md)
+records the reason for this correction, not a new audit assignment.
 
 ## Ownership and scope
 

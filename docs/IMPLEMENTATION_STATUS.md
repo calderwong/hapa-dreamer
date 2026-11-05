@@ -4,15 +4,21 @@
 
 ## Current delivery boundary
 
-Explicit native Codex capture is delivered through UI/API/CLI, using the existing
-Ledger importer and Dreamer process lifecycle. Live scope:257 files,
-2,318,936,888 bytes,11,340 newly searchable messages, no source retries or gaps.
-The exact receipt was accepted by a dreaming cycle and saved in its context
-handoff.223 application tests pass. See [capture](CAPTURE.md) and [cycles](CYCLES.md).
+Native Codex capture is delivered through UI/API/CLI:257 files,11,340 new
+searchable messages. The new owner reading edition is now published and visible:
+16,252 provisional Turns,19,186 execution segments,264,077 placements at
+watermark209482. Old editions remain available. Native current-head selection
+avoids expanding discarded historical editions; publication took48.716s.
 
-Cycles also retain their existing research, knowledge/board and artwork/custody
-criteria. Reading publication, Turn derivation/mining, remaining harness capture,
-Photos integration and complete application acceptance remain open. Restoration
+A source passage now opens the existing Lore/Card cycle with its exact evidence
+preselected. The live browser journey saved the Tide Gardener’s Lore, complete
+six-field design, frozen illustration queue and context.223 application tests
+passed;18 native navigation/selection/crosswalk tests passed. See
+[source reading](SOURCE_READING.md) and [cycles](CYCLES.md).
+
+This is explicit selected-source authoring. Autonomous mining and complete
+candidate-category coverage, other harness acquisition, Photos integration, live
+paid artwork qualification and whole-app acceptance remain open. Restoration
 remains deferred. Historical sections below are prior checkpoints, not current
 remaining-work lists or new acceptance claims.
 

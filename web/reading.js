@@ -97,7 +97,7 @@ async function readNativeMessage(id,offset=0,placement=null,back=null){
   const feedback=el('p','muted',r.text?'Pin this displayed page as evidence. The exact character range and native placement will be saved.':'This empty message has no text passage to pin.');feedback.setAttribute('role','status');
   const pin=button('Pin this passage as evidence',async()=>{pin.disabled=true;feedback.textContent='Saving this exact passage and source selector…';try{
    const payload={source_id:'turns-ledger',native_id:id,offset:r.offset,limit:r.limit};if(r.selected_placement){payload.conversation=r.selected_placement.conversation_key;payload.edition=r.selected_placement.edition;}
-   const saved=await api('/v1/dreamer/evidence/pin',payload,crypto.randomUUID());feedback.textContent='Passage saved. It is available in the authoring evidence picker.';feedback.append(button('Inspect saved evidence',()=>evidenceDetail({id:saved.id,title:r.title}),true));
+   const saved=await api('/v1/dreamer/evidence/pin',payload,crypto.randomUUID());feedback.textContent='Passage saved. It is available in the authoring evidence picker.';feedback.append(button('Inspect saved evidence',()=>evidenceDetail({id:saved.id,title:r.title}),true));feedback.append(button('Prepare Lore + Cards from this passage',()=>openEvidenceCycle(saved.id),true));
   }catch(e){feedback.textContent=e.message+' Inspect saved state before retrying an uncertain write.';}finally{pin.disabled=false;}},true);if(!r.text)pin.disabled=true;nodes.push(pin,feedback);
   if(r.placements.length){
    const group=el('div','source-row');group.append(el('h3','','Native placements'),el('p','muted','The same message can appear in more than one captured conversation or edition. Branch membership is preserved.'));

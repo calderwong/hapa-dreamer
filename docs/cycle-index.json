@@ -11,6 +11,11 @@
       "slug": "hapa-dreamer-architecture-v1",
       "title": "Hapa Dreamer complete application architecture",
       "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "slug": "hapa-dreamer-source-reading-v1",
+      "title": "Hapa Dreamer source reading and passage to Lore and Card workflow",
+      "path": "docs/SOURCE_READING.md"
     }
   ]
 }

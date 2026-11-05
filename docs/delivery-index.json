@@ -6,6 +6,11 @@
       "slug": "hapa-dreamer-delivery-focus-v1",
       "title": "Hapa Dreamer delivery review and architecture-first execution",
       "path": "docs/DELIVERY_REVIEW.md"
+    },
+    {
+      "slug": "hapa-dreamer-agent-entry-v1",
+      "title": "Hapa Dreamer delivery-focused agent entry and next acceptance",
+      "path": "AGENTS.md"
     }
   ]
 }

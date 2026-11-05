@@ -2,15 +2,15 @@ const cycleStageNames=['Turns & mining','History & intentions','Repositories','S
 const cycleKinds={0:['narrative_entry','card_design','finding'],1:['history_review'],2:['finding','truth_review'],3:['story_frame','gap','watch'],4:['research'],5:['board_proposal'],7:['finding','narrative_entry','card_design'],8:['truth_review','finding'],9:['narrative_entry','chapter','book','volume','synopsis'],10:['card_design','card_set']};
 const cycleActionLabels={owner_run:'Follow an existing owner outcome',lore_cards:'Author Lore and consider Cards together',not_requested:'Outside this cycle',author:'Add outputs during this cycle',reuse:'Reuse selected editions',native:'Native execution requested · held',card_queue:'Prepare saved Card set for illustration',context:'Compile cycle handoff',dashboard:'Link cycle dashboard'};
 const cycleOwnerKinds={0:['capture_execution'],4:['research','knowledge_delivery'],5:['board_delivery'],10:['card_owner_delivery']};
-async function openCycleEditor(){
+async function openCycleEditor(seed={}){
  const form=el('form'),state=el('p','muted','Loading saved sources and editions…');state.setAttribute('role','status');
- form.append(field('purpose','What should this cycle accomplish?','text','Cultivate selected Hapa work'),field('minutes','Deadline in minutes','number','60'),el('p','muted','Preparation freezes this scope. It starts no worker, capture, media processing or model spending. Each advance commits one local action. Native execution requests remain held.'),state);
+ form.append(field('purpose','What should this cycle accomplish?','text',seed.purpose||'Cultivate selected Hapa work'),field('minutes','Deadline in minutes','number','60'),el('p','muted','Preparation freezes this scope. It starts no worker, capture, media processing or model spending. Each advance commits one local action. Native execution requests remain held.'),state);
  showDetail('Prepare a dreaming cycle',[form],'Finite work · exact outputs');
  try{
   const [overview,records,runs]=await Promise.all([api('/v1/dreamer/overview'),api('/v1/dreamer/records?limit=100'),api('/v1/dreamer/runs?limit=100')]);
   const sourcePick=el('fieldset'),legend=el('legend','','Saved source observations');sourcePick.append(legend);
-  for(const s of overview.sources){const label=el('label','check-row'),input=el('input');input.type='checkbox';input.name='source';input.value=s.id;label.append(input,document.createTextNode(s.id+' · '+s.status+' · '+date(s.observed_at)));sourcePick.append(label);}form.append(sourcePick);
-  const evidencePicker=await cycleEvidencePicker();form.append(evidencePicker);
+  for(const s of overview.sources){const label=el('label','check-row'),input=el('input');input.type='checkbox';input.name='source';input.value=s.id;input.checked=(seed.sources||[]).includes(s.id);label.append(input,document.createTextNode(s.id+' · '+s.status+' · '+date(s.observed_at)));sourcePick.append(label);}form.append(sourcePick);
+  const evidencePicker=await cycleEvidencePicker(seed.evidence||[]);form.append(evidencePicker);
   const goals=records.items.filter(r=>r.kind==='goal'&&!r.restricted_sources?.length),goalPick=el('fieldset');goalPick.append(el('legend','','Intentions (optional)'));
   for(const g of goals){const label=el('label','check-row'),input=el('input');input.type='checkbox';input.name='goal';input.value=g.id;label.append(input,document.createTextNode(g.title+' · edition '+g.revision));goalPick.append(label);}form.append(goalPick);
   const plans=[];
@@ -22,7 +22,7 @@ async function openCycleEditor(){
    if(step===10)options.push(['card_queue',cycleActionLabels.card_queue]);
    if(cycleOwnerKinds[step])options.push(['owner_run',cycleActionLabels.owner_run]);
    if(step===6)options.push(['context',cycleActionLabels.context]);if(step===11)options.push(['dashboard',cycleActionLabels.dashboard]);
-   const action=choiceField('action_'+step,'Action',options,step===6?'context':step===11?'dashboard':'not_requested');box.append(action);
+   const action=choiceField('action_'+step,'Action',options,step===6?'context':step===11?'dashboard':seed.cultivate&&step===9?'lore_cards':seed.cultivate&&step===10?'card_queue':'not_requested');box.append(action);
    const picker=el('div','ordered-picker'),items=records.items.filter(r=>(cycleKinds[step]||[]).includes(r.kind)&&!r.restricted_sources?.length);
    for(const r of items){const label=el('label','check-row'),input=el('input');input.type='checkbox';input.value=r.id;label.append(input,document.createTextNode(r.title+' · '+r.kind+' · edition '+r.revision));picker.append(label);}box.append(picker);
    const cardOptions=el('div');if(step===10){const sets=records.items.filter(r=>r.kind==='card_set'&&!r.restricted_sources?.length);cardOptions.append(choiceField('card_set','Saved Card set',[['from_narrative','New set from this cycle’s Lore'],...sets.map(r=>[r.id,r.title+' · edition '+r.revision])]),field('model','Planned image model','text','Not yet selected'),choiceField('card_completion','Stage completes when',[['prepared','The queue is prepared'],['owner_registered','Artwork and custody receipts are recorded']]),el('p','muted','Artwork execution remains an explicit action in the linked Builder run. Waiting for receipts does not authorize spending or resume a paused run.'));box.append(cardOptions);}
