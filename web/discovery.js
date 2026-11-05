@@ -10,6 +10,7 @@ function discoveryCard(item){
  row.append(badge(item.type+' · '+(item.kind||'saved reference')));
  if(item.visibility){row.append(el('h3','','Selected item unavailable or changed'),el('p','muted',item.id),el('p','',item.visibility.reason),jsonDetails('Visibility and frozen identity',item));}
  else row.append(el('h3','',item.title),badge(item.state),el('p','prose',item.excerpt),el('p','muted',item.source+' · Saved: '+date(item.saved_time)+' · Source: '+date(item.source_time)),button('Open exact result',()=>discoveryOpen(item),true));
+ if(item.facets)row.append(jsonDetails('Declared filter values',item.facets));
  return row;
 }
 async function loadDiscovery(container,initial={}){
@@ -17,9 +18,11 @@ async function loadDiscovery(container,initial={}){
  for(const [key,label,type] of [['q','Literal phrase','search'],['kind','Record / evidence kind','text'],['source','Source owner','text'],['state','Recorded state','text'],['from','From UTC day','date'],['to','Through UTC day','date']]){
   const l=el('label','',label),input=el('input');input.type=type;input.value=initial[key]||'';input.name=key;l.append(input);controls[key]=input;form.append(l);
  }
- for(const [key,label,options] of [['type','Result type',[['','All saved types'],['evidence','Evidence'],['record','Authored records'],['run','Runs'],['queue','Card queue']]],['date_kind','Date meaning',[['saved_time','Saved / updated time'],['source_time','Original source time']]],['sort','Order',[['newest','Newest known date'],['oldest','Oldest known date'],['title','Title']]]]){
+ for(const [key,label,options] of [['type','Result type',[['','All saved types'],['evidence','Evidence'],['record','Authored records'],['run','Runs'],['queue','Card queue']]],['date_kind','Date meaning',[['saved_time','Saved / updated time'],['source_time','Original source time'],['discovery_time','Evidence discovery time'],['capture_time','Declared capture time'],['update_time','Record / run / queue update']]],['sort','Order',[['newest','Newest known date'],['oldest','Oldest known date'],['title','Title'],['priority','Priority P0–P3, then unknown'],['relevance','Literal relevance']]]]){
   const l=el('label','',label),select=el('select');select.name=key;for(const [value,text] of options){const o=el('option','',text);o.value=value;select.append(o);}if(initial[key])select.value=initial[key];l.append(select);controls[key]=select;form.append(l);
  }
+ const extra=el('details'),extraFields=el('div','toolbar');extra.append(el('summary','','More saved-result filters'),el('p','muted','Exact declared values only. Choose __unknown__ for missing metadata; a missing association is not inferred from prose.'),extraFields);
+ for(const [key,label] of [['family','Source family'],['project','Project ID'],['goal','Goal ID'],['actor','Declared actor'],['model','Declared model'],['run','Run ID'],['media_type','Media type'],['queue_state','Queue state'],['tag','Tag'],['priority','Declared priority']]){const l=el('label','',label),input=el('input');input.name=key;input.value=initial[key]||'';l.append(input);controls[key]=input;extraFields.append(l);}form.append(extra);
  const submit=el('button','hapa-btn','Search ecosystem');submit.type='submit';form.append(submit);
  const links=el('div','tags');links.append(button('Search full native discussions',()=>render('discussions'),true),button('Browse native Library',()=>render('library'),true));
  const nativeResults=el('section'),status=el('p','muted'),results=el('div','collection'),savedList=panel('Saved queries & frozen selections');status.setAttribute('role','status');
@@ -41,8 +44,8 @@ async function loadDiscovery(container,initial={}){
    for(const item of next.items){const row=discoveryCard(item),label=el('label','','Include in frozen selection'),check=el('input');check.type='checkbox';check.setAttribute('aria-label','Select '+item.title);const key=JSON.stringify(discoveryRef(item));check.checked=selected.has(key);check.addEventListener('change',()=>{if(check.checked&&selected.size>=100){check.checked=false;note('A frozen selection holds at most 100 identities.',true);return;}if(check.checked)selected.set(key,discoveryRef(item));else selected.delete(key);count();});label.prepend(check);row.prepend(label);results.append(row);}
    if(!append){
     if(!next.items.length)results.append(empty('No matching accessible saved results','Change the criteria or use a native reader. An empty match does not mean the ecosystem has no source material.'));
-    results.append(jsonDetails('Coverage, hidden-result reasons, facets and exact watermarks',{coverage:next.coverage,facets:next.facets,ranking:next.ranking,date_meaning:next.date_meaning,watermark:next.watermark}));
-    for(const key of ['kind','source','state']){const id='discovery-'+key;let list=document.getElementById(id);if(list)list.remove();list=el('datalist');list.id=id;for(const value of next.facets[key]){const o=el('option');o.value=value;list.append(o);}controls[key].setAttribute('list',id);form.append(list);}
+    results.append(jsonDetails('Coverage, hidden-result reasons, facets and exact watermarks',{coverage:next.coverage,facets:next.facets,ranking:next.ranking,date_meaning:next.date_meaning,facet_meaning:next.facet_meaning,watermark:next.watermark}));
+    for(const key of ['kind','source','state','family','project','goal','actor','model','run','media_type','queue_state','tag','priority']){const id='discovery-'+key;let list=document.getElementById(id);if(list)list.remove();list=el('datalist');list.id=id;for(const value of next.facets[key]){const o=el('option');o.value=value;if(value==='__unknown__')o.label='Unknown (not recorded)';list.append(o);}controls[key].setAttribute('list',id);form.append(list);}
    }
   }catch(e){status.textContent=e.message;more.hidden=true;if(!append)results.replaceChildren(empty('Search unavailable',e.message));}
   finally{setBusy(false);}
@@ -86,16 +89,19 @@ async function loadNativeDiscovery(container,query){
  const token=activeRequest,epoch=Symbol();container.discoveryEpoch=epoch;
  container.replaceChildren(el('h2','','Native source indexes'),el('p','muted','Open a source result, save an exact passage, then find that evidence in saved results to include it in a frozen selection. No native capture or generation is started.'));
  const current=()=>token===activeRequest&&container.discoveryEpoch===epoch;
- const groups=[['turns-ledger','Captured discussion messages'],['photos-catalog','Photo & video analysis'],['turns-library','Native Library Volumes'],['second-brain-chats','Captured conversation titles']];
- await Promise.all(groups.map(async([source,title])=>{
+ const groups=[['turns-ledger','Captured discussion messages'],['photos-catalog','Photo & video analysis'],['turns-library','Native Library Volumes'],['second-brain-chats','Captured conversation titles'],['turns-ledger','Concepts & related sources','concepts']];
+ await Promise.all(groups.map(async([source,title,mode='exact'])=>{
   const p=el('details','hapa-panel'),heading=el('summary','',title+' · Searching…'),status=el('p','loading','Searching the native owner…'),rows=el('div','collection'),meta=el('div');p.append(heading);status.setAttribute('role','status');
-  let cursor=null,watermark=null,busy=false,kind='';
+  let cursor=null,watermark=null,busy=false,kind='',level='topics';
   const more=button('More '+title.toLowerCase(),()=>load(true),true);more.hidden=true;
   const restart=button('Search this source again',()=>load(false),true);restart.hidden=true;
   p.append(status);container.append(p);
   if(source==='photos-catalog'){
    const filter=choiceField('native_media_kind','Media type',[['','Photos & videos'],['image','Photos'],['video','Videos']]);
    filter.querySelector('select').addEventListener('change',e=>{kind=e.target.value;load(false);});p.append(filter);
+  }
+  if(mode==='concepts'){
+   const filter=choiceField('native_concept_level','Concept level',[['topics','Topics'],['chapters','Chapters'],['bodies','Bodies'],['libraries','Libraries']]);filter.querySelector('select').addEventListener('change',e=>{level=e.target.value;load(false);});p.append(filter);
   }
   p.append(rows,meta,more,restart);
   async function load(append=false){
@@ -104,14 +110,14 @@ async function loadNativeDiscovery(container,query){
    status.className='loading';status.textContent='Searching '+title.toLowerCase()+'…';heading.textContent=title+' · Searching…';
    if(!append){rows.replaceChildren();meta.replaceChildren();cursor=null;watermark=null;more.hidden=true;}
    try{
-    const params=new URLSearchParams({source,q:query,limit:'12',media_kind:kind});
+    const params=new URLSearchParams({source,q:query,limit:'12',media_kind:kind,mode,level});
     if(append){params.set('after',cursor);params.set('watermark',watermark);}
     const r=await api('/v1/dreamer/discovery/native?'+params);if(!current())return;
-    cursor=r.next_cursor;watermark=r.watermark;status.className='muted';heading.textContent=title+' · '+r.items.length+' matches on latest page'+(cursor!==null?' · More available':'')+(r.visibility.excluded.length?' · '+r.visibility.excluded.length+' restricted':'');
-    status.textContent=r.mode+' · '+r.sort+'. '+r.items.length+' results on this page; '+r.visibility.excluded.length+' restricted catalog entries encountered. '+r.scope;
+    cursor=r.next_cursor;watermark=r.watermark;status.className='muted';heading.textContent=title+' · '+r.items.length+' matches on latest page'+(cursor!==null?' · More available':'')+(r.visibility.excluded.length?' · '+r.visibility.excluded.length+' source notices':'');
+    status.textContent=r.mode+' · '+r.sort+'. '+r.items.length+' results on this page; '+r.visibility.excluded.length+' source notices on this page. '+r.scope;
     for(const item of r.items){
      const row=el('div','hapa-card');row.append(badge(item.family),el('h3','',item.title),el('p','prose',item.excerpt),el('p','muted',item.time_basis),el('p','muted','Source time: '+date(item.source_time)+(item.recorded_time?' · Recorded: '+date(item.recorded_time):'')));
-     row.append(button('Open source result',()=>{if(item.type==='native_message')return readNativeMessage(item.id);if(item.type==='native_media')return openMediaObservation(item.id);if(item.type==='native_volume')return nativeVolume(item.id);return openSecondBrainConversation(item.id);},true),jsonDetails('Exact identity and native attribution',item));rows.append(row);
+     row.append(button('Open source result',()=>{if(item.type==='native_concept')return semanticDetail(item.id);if(item.type==='native_message')return readNativeMessage(item.id);if(item.type==='native_media')return openMediaObservation(item.id);if(item.type==='native_volume')return nativeVolume(item.id);return openSecondBrainConversation(item.id);},true),jsonDetails('Exact identity and native attribution',item));rows.append(row);
     }
     if(!r.items.length)rows.append(el('p','muted',cursor!==null?'No accessible matches on this bounded page. Continue to inspect remaining candidates.':'No accessible matches on this page. This does not establish complete account or Photos coverage.'));
     meta.replaceChildren(jsonDetails('Source scope, watermarks and exclusions',{source:r.source,owner:r.owner,mode:r.mode,scope:r.scope,sort:r.sort,watermark:r.watermark,native_watermark:r.native_watermark,pagination:r.pagination,selection:r.selection,visibility:r.visibility}));

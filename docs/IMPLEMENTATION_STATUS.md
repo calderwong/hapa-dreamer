@@ -9,7 +9,9 @@ Library Volumes and captured conversation titles alongside saved work, Lore and
 Cards. Each owner group opens its existing exact source reader and preserves
 scope, attribution and guarded pagination. Saved Search also now excludes obsolete
 revisions before charging its existing read limits, fixing a real-data failure.
-Broader facets, semantic mode and full DRM-43 acceptance remain open; see
+Saved metadata facets, concept membership → exact source → frozen selection/context
+are also qualified. Native facet/date-order parity, saved native criteria and
+related-discussion review remain open under DRM-43; see
 [native discovery](DISCOVERY.md#native-indexes-in-the-same-search--november-5).
 
 Truth now compares historical and latest published observations with exact

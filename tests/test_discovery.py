@@ -39,7 +39,7 @@ class DiscoveryTests(unittest.TestCase):
         # Document filesystem time is not silently substituted for source time.
         r=self.query(type='record',date_kind='source_time',**{'from':'2026-01-01'})
         self.assertEqual(r['items'],[]);self.assertEqual(r['unknown_dates_before_date_filter'],1)
-        for bad in [{'sort':'relevance'},{'from':'2026-2-1'},{'from':'2026-03-01','to':'2026-02-01'},{'arbitrary':'x'}]:
+        for bad in [{'sort':'random'},{'from':'2026-2-1'},{'from':'2026-03-01','to':'2026-02-01'},{'arbitrary':'x'}]:
             with self.assertRaises(Refusal):d.search(self.app,bad)
         self.assertEqual(old,self.app.store.verify_history())
 

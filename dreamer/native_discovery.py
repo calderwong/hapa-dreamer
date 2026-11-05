@@ -1,6 +1,6 @@
 """Federated, query-only pages over existing native readers; no search mirror."""
 from pathlib import Path
-from . import library, media, secondbrain_chats
+from . import library, media, secondbrain_chats, semantic
 from .store import Refusal, digest, encoded
 
 SOURCES = {
@@ -11,7 +11,7 @@ SOURCES = {
 }
 
 
-def generation(sources, source):
+def generation(sources, source, mode='exact'):
     """Conservative change detector, not a content digest or immutable snapshot.
 
     DB/WAL identity, size and nanosecond times detect ordinary native writes and
@@ -30,11 +30,11 @@ def generation(sources, source):
         except FileNotFoundError:
             if p == path:raise
             files.append(None)
-    policy = library.policy(cfg)[1] if source == 'turns-library' else None
+    policy = semantic.config(sources,source)[2] if mode=='concepts' else library.policy(cfg)[1] if source == 'turns-library' else None
     return digest({'config': cfg, 'files': files, 'policy': policy})
 
 
-def search(app, source, query='', after='', watermark=None, limit=12, media_kind=''):
+def search(app, source, query='', after='', watermark=None, limit=12, media_kind='', mode='exact', level='topics'):
     if source not in SOURCES:
         raise Refusal('invalid_source', 'Choose a registered discovery source family.', 400)
     if (not isinstance(query, str) or len(query)>200 or type(limit) is not int or
@@ -47,21 +47,35 @@ def search(app, source, query='', after='', watermark=None, limit=12, media_kind
         raise Refusal('invalid_watermark', 'Use the source page watermark.', 400)
     if after and not watermark:
         raise Refusal('watermark_required', 'Continue with the original source watermark, or search again.', 400)
-    criteria={'source':source,'q':query,'media_kind':media_kind,'limit':limit}
-    before=generation(app.sources,source)
+    if mode not in {'exact','concepts'} or level not in semantic.LEVELS or (mode=='concepts' and source!='turns-ledger'):
+        raise Refusal('invalid_mode','Concept membership uses the native Ledger hierarchy.',400)
+    criteria={'source':source,'q':query,'media_kind':media_kind,'limit':limit,'mode':mode,'level':level}
+    before=generation(app.sources,source,mode)
     mark=digest({'criteria':criteria,'generation':before})
     if watermark and watermark!=mark:
         raise Refusal('source_changed', 'This source, policy or query changed. Search again to start a consistent page sequence.')
     cursor=int(after or 0) if source!='second-brain-chats' else after
     items=[];excluded=[]
-    if source=='turns-ledger':
+    if mode=='concepts':
+        result=semantic.nodes(app.sources,source,'latest',level,query,cursor,limit)
+        for r in result['items']:
+            items.append({'id':r['pointer'],'type':'native_concept','title':r['name'],'excerpt':r['summary'],
+                'family':level,'actor':result['edition'].get('actor_ref'),'model':result['edition'].get('model_ref'),
+                'source_time':None,'recorded_time':result['edition'].get('recorded_at'),
+                'time_basis':'Native semantic edition time, not the time of underlying events.',
+                'visibility':r['visibility']})
+        excluded=[{**notice,'rule_owner':'Dreamer semantic reader','source_owner':'Hapa Turns Ledger',
+                   'actor':None,'decision_time':None,'inspected_scope':'selected semantic candidate page'} for notice in result['visibility']['masked_fragments']]
+        result.update(next_cursor=result['next_after'],watermark=result['edition']['edition'],sort='native concept ordinal; expand saved semantic memberships, not embedding similarity')
+        scope=result['scope'];display_mode='semantic concept membership: literal concept-label/summary lookup, then related-source expansion'
+    elif source=='turns-ledger':
         result=app.sources.ledger_search(source,query,cursor,limit)
         for r in result['items']:
             items.append({'id':r['message_id'],'type':'native_message','title':r['title'] or 'Untitled discussion',
                 'excerpt':r['excerpt'],'family':r['source'],'actor':r['actor'],'model':r['model'],
                 'source_time':r['source_time'],'time_basis':'Native source declaration; missing time remains unknown.',
                 'role':r['role'],'attribution':r['attribution']})
-        scope=result['scope'];mode=result['mode']
+        scope=result['scope'];display_mode=result['mode']
     elif source=='photos-catalog':
         result=media.search(app.sources,query,media_kind,cursor,limit=limit)
         for r in result['items']:
@@ -70,7 +84,7 @@ def search(app, source, query='', after='', watermark=None, limit=12, media_kind
                 'source_time':None,'recorded_time':r['created'],'time_basis':'Analysis recorded time; original capture time is available only in source detail.',
                 'asset':r['asset'],'revision':r['revision'],'current_revision':r['current_revision'],
                 'start_us':r['start_us'],'end_us':r['end_us']})
-        scope=result['scope'];mode=result['query_basis']
+        scope=result['scope'];display_mode=result['query_basis']
     elif source=='turns-library':
         result=library.catalog(app.sources,source,query,cursor,limit=limit)
         for r in result['items']:
@@ -81,7 +95,7 @@ def search(app, source, query='', after='', watermark=None, limit=12, media_kind
                 'tags':r['tags'],'categories':r['categories']})
         excluded=[{**e,'rule_owner':'Dreamer reader policy','source_owner':SOURCES[source][2],
                    'actor':None,'decision_time':None,'inspected_scope':'this native catalog page'} for e in result['visibility']['excluded']]
-        scope=result['search_scope']+' '+result['trust'];mode='literal title, scope, summary, tags and categories'
+        scope=result['search_scope']+' '+result['trust'];display_mode='literal title, scope, summary, tags and categories'
     else:
         result=secondbrain_chats.threads(app.sources,'',query,cursor,limit)
         for r in result['items']:
@@ -89,13 +103,13 @@ def search(app, source, query='', after='', watermark=None, limit=12, media_kind
                 'excerpt':str(r['message_count'])+' declared captured messages; open the conversation to inspect exact source text.',
                 'family':r['platform'],'actor':None,'model':None,'source_time':None,'recorded_time':r['updated_at'],
                 'time_basis':'Import update time; source timestamps may be synthetic. Inspect conversation attribution.'})
-        scope=result['scope'];mode='literal native title only; not message content search'
-    if generation(app.sources,source)!=before:
+        scope=result['scope'];display_mode='literal native title only; not message content search'
+    if generation(app.sources,source,mode)!=before:
         raise Refusal('source_changed', 'The native index or access policy changed during this read. Search again; this page was discarded.')
-    report={'source':source,'title':SOURCES[source][1],'owner':SOURCES[source][2],'criteria':criteria,
+    report={'source':source,'title':'Concepts & related sources' if mode=='concepts' else SOURCES[source][1],'owner':SOURCES[source][2],'criteria':criteria,
         'items':items,'next_cursor':str(result['next_cursor']) if result['next_cursor'] is not None else None,
-        'watermark':mark,'native_watermark':result.get('watermark'),'scope':scope,'mode':mode,'sort':result['sort'],
-        'visibility':{'excluded':excluded,'inspected_scope':result.get('scanned_entries','native indexed query page'),
+        'watermark':mark,'native_watermark':result.get('watermark'),'scope':scope,'mode':display_mode,'sort':result['sort'],
+        'visibility':{'excluded':excluded,'inspected_scope':result.get('scanned_entries',result.get('scanned','native indexed query page')),
             'rule_owner':'Dreamer discovery reader','source_owner':SOURCES[source][2]},
         'pagination':'Conservative DB/WAL generation and policy guard; no persistent native snapshot or global cross-owner ranking.',
         'selection':'Open exact source and pin a passage into saved evidence before freezing a cross-source cohort.'}

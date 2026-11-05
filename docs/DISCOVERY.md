@@ -6,8 +6,10 @@ items. The same phrase now also searches four native owner indexes in separately
 scoped result groups (November 5 integration below). This does not imply complete
 account or Photos acquisition.
 
-Queries use literal, Unicode-casefolded title and saved-text matching, explicit
-type/kind/source/state filters, and title or date ordering. Source time and saved
+Saved queries use literal, Unicode-casefolded title and saved-text matching,
+explicit type/kind/source/state and declared-metadata filters, and title/date/
+priority/literal-relevance ordering. Native concept membership is separately
+labeled and described below. Source time and saved
 time have separate meanings; unknown dates stay unknown and sort last. Date
 filters use inclusive UTC calendar days and exclude unknown times. No semantic
 ranking or independent-evidence count is implied. Exact identities break ties.
@@ -90,8 +92,10 @@ restored, sampled browser warnings/errors empty. Saved query and cohort are
 append-only private events with attributed author, current access and no provider
 or pipeline side effects. No blanket dashboard or full-cycle acceptance is claimed.
 
-Remaining DRM-43 scope includes broader cross-source facets and date ordering,
-semantic concept search and integrated graph/discussion discovery acceptance.
+Remaining DRM-43 scope includes native facet/date-order parity, saved native
+query settings/coverage and related-discussion suggestion/review integration.
+Saved-result facets and the concept → exact source → cohort/context journey are
+now qualified below.
 Native message, media-analysis, Library and captured-title search are now
 integrated below. Filtered omissions and source restrictions remain distinct.
 ## Selected-context continuation
@@ -178,3 +182,59 @@ Browser keyboard expansion and390px layout passed (body390, content379px;
 no horizontal overflow); sampled console warnings/errors were empty. Proof:
 `outputs/hapa-dreamer/native-discovery-acceptance.json` and the paired desktop/
 narrow screenshots in the task workspace. No broader DRM-43 closure is claimed.
+
+
+## Declared facets and concept membership — November 5
+
+Search's **More saved-result filters** now supports source family, project ID,
+goal ID, declared actor/model, run ID, media type, queue state, tag and declared
+priority. These use explicit metadata from admitted records/evidence. Source
+family includes an existing attribution profile's declared harness; actor labels
+do not prove human identity. Goals use exact objective IDs; no association is
+inferred from similar prose. Queue model facets come only from a run admitted by
+the same source-access pass. Restricted records never contribute facet values.
+`__unknown__` selects absent metadata. Older records without these fields remain
+unknown; no corpus backfill or silent heuristic enrichment occurs.
+
+Additional date meanings: evidence discovery means observation time; capture uses
+only an explicit `captured_at`; update means a saved record edition or run/queue
+update. Source and existing mixed saved-time meanings remain available. Missing
+fields sort last and are excluded by nonempty date ranges. Filters use inclusive
+UTC days. Priority ordering recognizes P0–P3 case-insensitively, then unknown.
+Literal relevance gives100 for exact title or50 for contained title, plus at
+most20 body occurrences; this is a transparent text heuristic, not semantic
+similarity. Every order covers the entire admitted current saved scope and uses
+exact identity tie-breaks. Query/watermark and frozen-cohort behavior are reused.
+
+**Concepts & related sources** is a fifth expandable group in the same phrase
+search. Choose Topics, Chapters, Bodies or Libraries; find a saved model-proposed
+concept and traverse its native memberships to Chapters, reading units and exact
+messages. Results need not repeat the concept label. This is semantic membership
+exploration seeded by literal concept-label/summary search. It does not pretend
+to perform query embeddings, synonym expansion or global semantic ranking.
+Proposed groupings, overlaps, unknown times and original role attribution remain
+visible. The existing semantic reader retains exact source controls and optional
+unique-source coverage. Pin a summary or source passage, then freeze saved
+identities and prepare context through the existing routes.
+
+API `/discovery/native?source=turns-ledger&mode=concepts&level=topics&q=Avatar`
+and CLI `discover-native --source turns-ledger --mode concepts --level topics
+--query Avatar` share the domain. Pagination also binds mode, hierarchy level and
+current semantic policy; actual edition and native cursor are returned. A policy,
+query/level or native generation change refuses continuation. Existing semantic
+bounds apply (at most200 candidates/page,20 returned, controls from the registered
+owner). No new process, model, index, database schema or storage class is added;
+source baselinee1ad9ee and the existing128MiB control allocation remain.
+
+Qualification:317 full tests passed13.896s; final23 discovery cases passed after
+attributed-family and concept-scope refinements. API/CLI/domain concept pages and
+API/domain saved filters agree; second native pages retain distinct IDs and the
+same watermark. Browser followed Avatar concept → Chapter → Bionic reading Turn
+→ exact user message with unknown actor/time, pinned that page once, filtered it
+by kind/unknown actor/relevance, froze one exact identity and prepared context.
+The saved criteria and null source time survive the packet. Screenshot and
+readback: `concept-facets-acceptance.json`, `concept-selection-context.json`,
+`concept-selection-context.png`, `concept-filters-narrow.png` in the task outputs.
+At390px, body390/content379/dialog343 had no horizontal overflow; sampled console
+warnings/errors were empty. These are scoped product proofs, not full DRM-43 or
+application acceptance. Do not recreate the saved selection on context pickup.

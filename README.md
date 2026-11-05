@@ -204,6 +204,9 @@ and stable pagination. Save reusable criteria or freeze exact selected identitie
 reopen each with current access checks. The same phrase also searches native discussion content, media analysis, Library
 Volumes and captured conversation titles in expandable source groups, opening
 the existing exact evidence readers. Each group declares its scope and order.
+Search also exposes saved concept membership through exact Chapters/Turns,
+and additional declared-metadata filters with priority/literal-relevance ordering.
+A discovered source can be pinned, frozen and carried into context.
 See [discovery contracts](docs/DISCOVERY.md).
 
 **Narrative** now supports attributed entries, ordered and sealable Chapter →

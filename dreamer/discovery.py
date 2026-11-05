@@ -7,7 +7,9 @@ from .service import unpack, required_text
 from .visibility import reason
 
 MAX_BYTES = 8 * 1024 * 1024
-FIELDS = {'q', 'type', 'kind', 'source', 'state', 'date_kind', 'from', 'to', 'sort'}
+FACETS = ('family','project','goal','actor','model','run','media_type','queue_state','tag','priority')
+FIELDS = {'q', 'type', 'kind', 'source', 'state', 'date_kind', 'from', 'to', 'sort', *FACETS}
+UNKNOWN = '__unknown__'
 
 
 class Access:
@@ -40,12 +42,12 @@ def criteria(value):
     if not isinstance(value, dict) or set(value) - FIELDS:
         raise Refusal('invalid_search', 'Use the declared discovery filters.', 400)
     defaults = dict(q='', type='', kind='', source='', state='', date_kind='saved_time',
-                    sort='newest', **{'from': '', 'to': ''})
+                    sort='newest', **{'from': '', 'to': ''}, **{k:'' for k in FACETS})
     out = {**defaults, **value}
     for key, val in out.items():
-        if not isinstance(val, str) or len(val) > (300 if key == 'q' else 160):
+        if not isinstance(val, str) or len(val) > (1024 if key in FACETS else 300 if key == 'q' else 160):
             raise Refusal('invalid_search', 'Search fields must be bounded text.', 400)
-    if out['type'] not in {'', 'evidence', 'record', 'run', 'queue'} or out['sort'] not in {'title', 'newest', 'oldest'} or out['date_kind'] not in {'saved_time', 'source_time'}:
+    if out['type'] not in {'', 'evidence', 'record', 'run', 'queue'} or out['sort'] not in {'title', 'newest', 'oldest', 'priority', 'relevance'} or out['date_kind'] not in {'saved_time', 'source_time', 'capture_time', 'discovery_time', 'update_time'}:
         raise Refusal('invalid_search', 'Choose a supported type, ordering and date meaning.', 400)
     for key in ['from', 'to']:
         if out[key]:
@@ -110,6 +112,37 @@ def _permit(app, db, typ, row):
         else:raise Refusal('unknown_run_policy', 'This run has no registered discovery access policy.')
 
 
+def declared_facets(typ, row):
+    """Exact declared fields only; no actor/goal inference from prose or links."""
+    body=row.get('body') or row.get('manifest') or {}
+    loc=row.get('locator') or {}
+    attribution=loc.get('attribution_profile') if isinstance(loc.get('attribution_profile'),dict) else {}
+    if typ=='evidence':
+        try:body=json.loads(row['excerpt'])
+        except (ValueError,TypeError):body={}
+        if not isinstance(body,dict):body={}
+    def values(*entries):
+        out=[]
+        for entry in entries:
+            for value in entry if isinstance(entry,list) else [entry]:
+                if isinstance(value,str) and value and value not in out:out.append(value)
+        return out
+    goals=[r.get('id') for r in body.get('objectives',[]) if isinstance(r,dict)] if isinstance(body.get('objectives'),list) else []
+    if row.get('kind')=='goal':goals.append(row['id'])
+    event=body.get('latest_event') if isinstance(body.get('latest_event'),dict) else {}
+    return {
+        'family':values(loc.get('platform'),loc.get('source'),attribution.get('harness')),
+        'project':values(body.get('project_id'),(body.get('baseline') or {}).get('project_id') if isinstance(body.get('baseline'),dict) else None),
+        'goal':values(goals),'actor':values(loc.get('actor'),loc.get('author'),body.get('author'),body.get('actor'),event.get('actor')),
+        'model':values(loc.get('model'),body.get('model')),
+        'run':values(row.get('run_id'),row['id'] if typ=='run' else None,body.get('run_id')),
+        'media_type':values(loc.get('media_kind'),body.get('media_kind')),
+        'queue_state':values(row.get('state') if typ=='queue' else None),
+        'tag':values(body.get('tags'),loc.get('tags')),
+        'priority':values(body.get('priority')),
+    }
+
+
 def _item(typ, row):
     if typ == 'evidence':
         title, text, kind, source, state = row['title'], row['excerpt'], row['kind'], row['source_id'], row['truth']
@@ -126,7 +159,10 @@ def _item(typ, row):
         revision, commitment = row['version'], digest(row);saved, original = row['updated_at'], None
     return dict(type=typ, id=row['id'], revision=revision, digest=commitment, title=title,
                 text=text, kind=kind, source=source, state=state, saved_time=timestamp(saved),
-                source_time=timestamp(original), run_id=row.get('run_id'))
+                source_time=timestamp(original), run_id=row.get('run_id'), facets=declared_facets(typ,row),
+                discovery_time=timestamp(saved) if typ=='evidence' else None,
+                update_time=timestamp(saved) if typ in {'run','queue','record'} else None,
+                capture_time=timestamp((row.get('locator') or {}).get('captured_at')))
 
 
 def _catalog(app, db):
@@ -160,7 +196,15 @@ def _catalog(app, db):
         except (Refusal, OSError, ValueError, KeyError, TypeError) as exc:
             excluded.append({'type': typ, 'id': row['id'], 'rule': 'current_source_access', **reason(exc)})
             continue
-        items.append(_item(typ, row))
+        item=_item(typ, row)
+        if typ=='evidence':
+            cfg=app.sources.config.get(row['source_id'],{})
+            if isinstance(cfg.get('project_id'),str):item['facets']['project']=[cfg['project_id']]
+        items.append(item)
+    # Queue model facets come only from a run admitted by the same access pass.
+    run_facets={r['id']:r['facets'] for r in items if r['type']=='run'}
+    for r in items:
+        if r['type']=='queue' and r['run_id'] in run_facets:r['facets']['model']=run_facets[r['run_id']]['model']
     # Native access can change visible membership without a local event.
     stamp = digest([stamp, excluded])
     return items, dict(content_watermark=stamp, source_watermarks=versions,
@@ -178,10 +222,14 @@ def _search(app, db, query, after=0, limit=30, watermark=None, collect=False):
     stamp = digest([coverage['content_watermark'], query])
     if watermark and stamp != watermark:raise Refusal('search_changed', 'Saved observations or filters changed. Start a new search; existing selections remain saved.')
     facets = {k: sorted({str(r[k]) for r in rows}) for k in ['type', 'kind', 'source', 'state']}
+    facets.update({k:sorted({v for r in rows for v in (r['facets'][k] or [UNKNOWN])}) for k in FACETS})
     matches = [];unknown = 0
     for r in rows:
         if any(query[k] and query[k] != r[k] for k in ['type', 'kind', 'source', 'state']):continue
-        if query['q'].casefold() not in (r['title']+'\n'+r['text']).casefold():continue
+        if any(query[k] and query[k] not in (r['facets'][k] or [UNKNOWN]) for k in FACETS):continue
+        phrase=query['q'].casefold();title=r['title'].casefold();text=r['text'].casefold()
+        if phrase not in title+'\n'+text:continue
+        r['relevance']=0 if not phrase else (100 if phrase==title else 50 if phrase in title else 0)+min(text.count(phrase),20)
         stamp_time = r[query['date_kind']]
         if stamp_time is None:unknown += 1
         if query['from'] or query['to']:
@@ -190,7 +238,9 @@ def _search(app, db, query, after=0, limit=30, watermark=None, collect=False):
             if (query['from'] and day < query['from']) or (query['to'] and day > query['to']):continue
         matches.append(r)
     matches.sort(key=lambda r: (r['type'], r['id'], str(r['revision'])))
-    if query['sort'] == 'title':matches.sort(key=lambda r: r['title'].casefold())
+    if query['sort']=='priority':matches.sort(key=lambda r:min([int(v[1]) for v in r['facets']['priority'] if v.upper() in {'P0','P1','P2','P3'}] or [99]))
+    elif query['sort']=='relevance':matches.sort(key=lambda r:r['relevance'],reverse=True)
+    elif query['sort'] == 'title':matches.sort(key=lambda r: r['title'].casefold())
     else:
         known = [r for r in matches if r[query['date_kind']] is not None]
         missing = [r for r in matches if r[query['date_kind']] is None]
@@ -202,8 +252,8 @@ def _search(app, db, query, after=0, limit=30, watermark=None, collect=False):
                   items=page, total=len(matches), next_cursor=after+limit if after+limit < len(matches) else None,
                   facets=facets, unknown_dates_before_date_filter=unknown, coverage=coverage,
                   scope='Current saved projections and pinned evidence, latest authored editions, run and queue metadata. Native indexes are searched in separately scoped groups on this screen.',
-                  ranking='Literal Unicode-casefolded title/saved-text match; explicit sort, identity tie-break, unknown dates last. Record/queue text includes serialized field names.',
-                  date_meaning='Source time is only native evidence time. Saved time is evidence inspection, record creation, or latest run/queue update; all date filters use UTC days.')
+                  ranking='Entire admitted current saved scope. Literal relevance: exact title100/contained title50 plus at most20 text occurrences; no semantic similarity. Priority P0–P3 then unknown. Exact identity tie-break; unknown dates last. Record/queue text includes field names.',
+                  date_meaning='Source time: native evidence declaration. Discovery: evidence inspection. Capture: explicitly recorded captured_at only. Update: saved record edition or run/queue update. Saved: existing mixed inspection/creation/update field. UTC days; missing fields remain unknown.', facet_meaning='Declared metadata only; actor is a declaration, not proven human authorship. Goal uses exact declared objective IDs, not inferred relevance. __unknown__ selects absent metadata. Filters do not infer missing associations.')
     if len(encoded(result).encode()) > 240*1024:raise Refusal('discovery_response_limit', 'Visibility metadata exceeds the response budget; inspect the visibility audit.', 413)
     return (result, [target(r) for r in matches]) if collect else result
 
