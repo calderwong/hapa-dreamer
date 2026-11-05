@@ -23,13 +23,15 @@ async function loadMediaIngest(container){
 }
 
 function prepareMediaIngest(){
- const form=el('form','editor'),purpose=field('purpose','Purpose','text','Bring new Photos into Dreamer'),count=field('max_items','Maximum new still images','number','1'),status=el('p','muted'),save=button('Prepare Photos request',()=>form.requestSubmit());
+ const form=el('form','editor'),purpose=field('purpose','Purpose','text','Bring new Photos into Dreamer'),count=field('max_items','Maximum new items','number','1'),duration=field('max_video_seconds','Maximum video length (seconds)','number','600'),status=el('p','muted'),save=button('Prepare Photos request',()=>form.requestSubmit());
+ const laneLabel=el('label','','Media type'),lane=el('select');lane.name='lane';for(const [value,title] of [['stills','Still images'],['video','Videos']]){const option=el('option','',title);option.value=value;lane.append(option);}laneLabel.append(lane);
+ const durationInput=duration.querySelector('input');durationInput.min='1';durationInput.max='3600';durationInput.step='1';duration.hidden=true;lane.addEventListener('change',()=>{duration.hidden=lane.value!=='video';});
  purpose.querySelector('input').maxLength=500;
  const input=count.querySelector('input');input.min='1';input.max='8';input.step='1';
- form.append(el('p','prose','Find 1–8 previously unjournaled still images, back up their original resources to the registered external store, then index them with the existing pipeline. Preparation saves a four-hour request; starting it is a separate action.'),purpose,count,el('p','muted','Existing held jobs, videos, Live Photo motion and edits to known Photos IDs are outside this batch.'),save,status);
+ form.append(el('p','prose','Find 1–8 previously unjournaled items, back up their originals to the registered external store, then index them with the existing pipeline. Videos include speech/audio analysis, six-second visual samples and summaries. Preparation saves a four-hour request; starting it is a separate action.'),purpose,laneLabel,count,duration,el('p','muted','Existing held jobs, Live Photo motion and edits to known Photos IDs are outside this batch. Videos beyond the chosen length remain outside this request; discovery reports exclusions.'),save,status);
  let key=crypto.randomUUID(),saved=null,packet=null;
  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;status.className='loading';status.textContent='Saving the finite request and checking the native owner…';try{
-  packet=packet||{purpose:new FormData(form).get('purpose'),max_items:Number(new FormData(form).get('max_items'))};
+  packet=packet||{purpose:new FormData(form).get('purpose'),max_items:Number(new FormData(form).get('max_items')),lane:lane.value,...(lane.value==='video'?{max_video_seconds:Number(durationInput.value)}:{})};
   saved=saved||await api('/v1/dreamer/media/ingest/prepare',packet,key);
   await api('/v1/dreamer/media/ingest/advance',{run_id:saved.run_id,action:'prepare'},key+'-native');await runDetail(saved.run_id);
  }catch(err){status.className='feedback error';status.textContent=err.message+' Reuse this saved request after an uncertain response.';}finally{save.disabled=false;}});
@@ -38,10 +40,11 @@ function prepareMediaIngest(){
 
 function mediaIngestRunNodes(run){
  const t=run.media_ingest,m=run.manifest,r=t.receipt||{},job=r.launch||{},controls=el('div','actions'),status=el('p','muted');status.setAttribute('role','status');
- const nodes=[el('p','prose',t.scope),el('p','muted','Maximum '+m.max_items+' new still-image identities · last checked '+date(t.checked_at)),el('p','prose',t.verified_indexed_items+' items have exact original/catalog/search correspondence.'),controls,status];
+ const nodes=[el('p','prose',t.scope),el('p','muted','Maximum '+m.max_items+' new '+(m.lane==='video'?'videos · at most '+m.max_video_seconds+' seconds each':'still-image identities')+' · last checked '+date(t.checked_at)),el('p','prose',t.verified_indexed_items+' items have exact original/catalog/search correspondence.'),controls,status];
  if(r.manifest)nodes.push(el('p','muted','Request deadline '+date(new Date(r.manifest.deadline*1000).toISOString())+' · '+r.execution.attempts.length+' / 3 execution leases consumed.'));
  if(job.registered)nodes.push(el('p','prose','Native launcher: '+job.state+' · '+(job.runs==null?'start count not yet reported':job.runs+' starts')+'. Closing this page does not stop an active finite batch.'));
- for(const message of [t.error,t.route_error,r.last_launch_exit?.error,...(r.execution_holds||[])].filter(Boolean))nodes.push(el('p','feedback error',message));
+ for(const message of [t.error,t.route_error,r.cycle?.error,r.last_launch_exit?.error,...(r.execution_holds||[])].filter(Boolean))nodes.push(el('p','feedback error',message));
+ if(r.video_progress)nodes.push(el('p','prose',(r.video_progress.processed_us/1e6).toFixed(1)+' / '+(r.video_progress.planned_us/1e6).toFixed(1)+' source seconds processed'),el('p','muted',r.coverage),jsonDetails('Frozen discovery and exclusions',r.cycle?.inventory||{}),jsonDetails('Video budget and forecast',r.manifest?.forecast||{}));
  nodes.push(jsonDetails('Native states and counts',r.counts||{}));
  async function action(name){for(const b of controls.querySelectorAll('button'))b.disabled=true;status.className='loading';status.textContent=name==='dispatch'?'Starting this finite native batch…':name==='stop'?'Persisting the stop and signalling this request…':'Reading and saving the native request outcome…';try{await api('/v1/dreamer/media/ingest/advance',{run_id:run.id,action:name},crypto.randomUUID());await runDetail(run.id);}catch(e){status.className='feedback error';status.textContent=e.message+' Inspect this request before another start.';}finally{for(const b of controls.querySelectorAll('button'))b.disabled=false;}}
  if(!t.receipt)controls.append(button('Prepare native request',()=>action('prepare')),button('Inspect uncertain preparation',()=>action('inspect'),true));

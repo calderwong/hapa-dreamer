@@ -76,9 +76,11 @@ def outcome(app, db, ref):
         receipt=unit.get('receipt') or {};counts=receipt.get('counts') or {};total=sum(counts.values())
         accepted=sum(x.get('satisfied') is True for x in unit.get('resources',[]))
         finished=(receipt.get('cycle') or {}).get('state') in {'complete','complete_with_exceptions'}
-        return {**base,'selected':total,'accepted':accepted,'native_request':m['native_request'],
+        video=m.get('lane')=='video'
+        return {**base,'criterion':'new_videos_indexed_with_catalog_evidence' if video else base['criterion'],
+                'lane':m.get('lane','stills'),'selected':total,'accepted':accepted,'native_request':m['native_request'],
                 'receipt_digest':digest(receipt),'satisfied':finished and accepted==total and not unit.get('error'),
-                'reason':'Finite new still-image scope only; videos, known-ID edits and independent recovery remain separate. No-new-additions cycles may finish without outputs.'}
+                'reason':('Finite new video scope with sampled semantic coverage; known-ID edits, Live Photo motion and independent recovery remain separate. ' if video else 'Finite new still-image scope only; videos, known-ID edits and independent recovery remain separate. ')+'No-new-additions cycles may finish without outputs.'}
     if kind == 'media_delivery':
         units=[unpack(u) for u in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(r['id'],))]
         accepted=sum(u['status']=='accepted' and u['result'].get('satisfied') is True for u in units)

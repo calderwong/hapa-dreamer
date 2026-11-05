@@ -394,3 +394,33 @@ Browser verified search, exact observation, pinning, Card source expansion, the
 six-field Frame Witness and queue/cycle results. At 390px the Media page measured
 390px scroll width; sampled console warnings/errors were empty. Screenshots are
 `media-frame-witness.png` and `media-discovery-narrow.png` in delivery outputs.
+# Finite new-video acquisition — November 5
+
+The existing **Prepare new Photos batch** action now offers **Still images** or
+**Videos**. Video requests freeze1–8 new identities and a maximum source length
+of1–3600seconds (default600), then use the same separate prepare/start/readback/
+stop/release controls. API `/v1/dreamer/media/ingest/prepare` and CLI
+`media-ingest-prepare FILE` accept `lane: "video"` and `max_video_seconds`.
+Omitting lane retains the existing still-image behavior and saved still runs.
+
+`scripts/configure_media_ingest.py --lane video --apply` registers the exact
+native video entrypoint and four source hashes separately. It does not replace
+the still route. Both routes feed the same run/receipt and evidence/cultivation
+spine. Video completion has its own cycle criterion; source-duration progress,
+discovery exclusions and native errors are visible in the request detail.
+
+Native ownership, process graph, resource bounds and forecast are in
+[the native video contract](../../hapa-raw-library-intelligence/dreamer_ingest/VIDEO.md).
+The original expired video cycle is preserved; no queue resume, schedule, source
+pin replacement, quota reset or model installation is part of this action.
+Six-second frame samples, speech/audio and summaries reuse the existing model
+recipe and retain compact analysis without sampled-media copies. Processed time
+does not imply every frame was understood. Known-ID edits and Live Photo motion
+remain open.
+
+Source qualification:377 distinct app tests passed across the complete run and
+the24 loopback checks rerun with required local-network access; the initial
+restricted run denied two HTTP checks. The rerun returned to its process baseline.
+Six targeted native tests and the real synthetic launch proof passed. This is
+implementation/fixture qualification; actual new-video delivery and browser
+acceptance still need their separate result.

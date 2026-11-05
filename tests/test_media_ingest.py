@@ -105,5 +105,24 @@ class IngestTests(unittest.TestCase):
             with self.assertRaises(Refusal):self.advance(rid,'dispatch')
         self.assertEqual(self.app.run(rid)['manifest']['native_request'],self.current['request_id'])
 
+    def test_video_selection_uses_video_route_packet_and_cycle_criterion(self):
+        rid=ingest.prepare(self.app,{'purpose':'New video journey','max_items':4,'lane':'video','max_video_seconds':120},'video-ingest-prepare')['run_id']
+        self.patch_config.target.configuration.assert_called_with(self.app,'video')
+        self.advance(rid,'prepare')
+        from pathlib import Path
+        packet=json.loads(Path(self.app.run(rid)['manifest']['packet']).read_text())
+        self.assertEqual(packet['max_video_seconds'],120)
+        with sqlite3.connect(self.journal) as db:db.execute("UPDATE items SET state='indexed_partial'")
+        with patch.object(ingest.media_delivery,'configuration',wraps=ingest.media_delivery.configuration) as route:
+            self.advance(rid,'inspect');route.assert_called_with(self.app,'video')
+        run=self.app.run(rid);self.assertIn('speech/audio',run['media_ingest']['scope'])
+        with self.app.store.connect() as db:outcome=cycle_owners.outcome(self.app,db,{'id':rid})
+        self.assertTrue(outcome['satisfied']);self.assertEqual(outcome['criterion'],'new_videos_indexed_with_catalog_evidence')
+
+    def test_video_length_and_lane_validation(self):
+        for value in [0,3601,True,'600']:
+            with self.assertRaises(Refusal):ingest.prepare(self.app,{'purpose':'Invalid','max_items':1,'lane':'video','max_video_seconds':value},'invalid-video')
+        with self.assertRaises(Refusal):ingest.prepare(self.app,{'purpose':'Invalid','max_items':1,'lane':'unknown'},'invalid-lane')
+
 
 if __name__=='__main__':unittest.main()
