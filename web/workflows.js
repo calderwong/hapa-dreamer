@@ -36,6 +36,7 @@ async function runDetail(id,{returnTo=null,returnLabel='Back to comparison'}={})
  const run=await api('/v1/dreamer/runs/detail?id='+encodeURIComponent(id));const m=run.manifest;const nodes=[...(returnTo?[button(returnLabel,returnTo,true)]:[]),badge(run.effective_state||run.status),el('p','muted','Created '+date(run.created_at)+' · Last change '+date(run.updated_at)),el('p','prose',run.stop_reason||'')];
  nodes.push(...lineageNotice(run.lineage));
  if(m.kind==='media_review')nodes.push(...mediaReviewRunNodes(run));
+ if(m.kind==='media_ingest')nodes.push(...mediaIngestRunNodes(run));
  if(m.kind==='media_delivery')nodes.push(...mediaDeliveryRunNodes(run));
  if(m.kind==='board_delivery')nodes.push(...boardDeliveryRunNodes(run));
  if(m.kind==='card_owner_delivery')nodes.push(...cardOwnerRunNodes(run));

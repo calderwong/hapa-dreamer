@@ -49,6 +49,9 @@ def main():
     p=sub.add_parser('message-structure');p.add_argument('id');p.add_argument('--source',default='turns-ledger');p.add_argument('--conversation',default='');p.add_argument('--edition',default='');p.add_argument('--after',default='');p.add_argument('--watermark',type=int);p.add_argument('--limit',type=int,default=20)
     p=sub.add_parser('execution-event');p.add_argument('id');p.add_argument('occurrence');p.add_argument('--source',default='turns-ledger');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=12000)
     sub.add_parser('media-review-latest')
+    sub.add_parser('media-ingest-latest')
+    for command in ['media-ingest-prepare','media-ingest-advance']:
+        p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('media-review-inspect');p.add_argument('run_id');p.add_argument('id')
     sub.add_parser('media-coverage')
     p=sub.add_parser('media-delivery-items');p.add_argument('--lane',default='stills');p.add_argument('--state',default='');p.add_argument('--after',default='');p.add_argument('--limit',type=int,default=30)
@@ -227,6 +230,13 @@ def main():
         elif cmd in {'message-structure','execution-event'}:
             from . import source_structure
             result=source_structure.structure(app.sources,args.source,args.id,args.conversation,args.edition,args.after,args.watermark,args.limit) if cmd=='message-structure' else source_structure.execution_event(app.sources,args.source,args.id,args.occurrence,args.offset,args.limit)
+        elif cmd.startswith('media-ingest-'):
+            from . import media_ingest
+            if cmd=='media-ingest-latest':result=media_ingest.latest(app)
+            else:
+                p=Path(args.file)
+                if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+                result={'ok':True,'dry_run':True,'validation':'not executed','effects':'Prepare or explicitly control one finite native media request'} if args.dry_run else getattr(media_ingest,cmd.rsplit('-',1)[1])(app,json.loads(p.read_text()),args.request_key)
         elif cmd.startswith('media-review-'):
             from . import media_review
             if cmd=='media-review-latest':result=media_review.latest(app)

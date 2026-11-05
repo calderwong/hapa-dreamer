@@ -5,6 +5,47 @@ execution and automatic recurring media cultivation remain open (DRM-33/34).
 Raw Library owns originals, catalog, inference, reviews and delivery controls.
 Dreamer reads its registered catalog without importing or initializing Raw Library.
 
+## Finite new-photo acquisition — November 5
+
+Media → **Prepare new Photos batch** saves 1–8 new still-image identities and
+checks the existing Raw Library owner. **Start this Photos batch** separately
+launches its existing coordinator under the qualified interpreter and launchd
+context. Preparation performs no Photos download. Requests have a four-hour
+absolute deadline and at most three explicit starts; old jobs, controls, counters
+and deadlines remain unchanged. No recurring schedule is installed.
+
+The saved request exposes current native job state, consumed starts/leases,
+counts, errors and exact indexed evidence. Refresh saves a dated owner readback;
+reconcile resolves an ambiguous launch; stop affects only this request; release
+unloads an exited launcher while retaining history. An uncertain preparation can
+be inspected using its same saved identity. Closing the app does not stop the
+independently owned finite native job. Use its explicit Stop control.
+
+Originals remain on the registered external store; existing native reservations,
+PNG evidence resolver/cache and journal limits apply. Dreamer saves compact
+receipts under its shared 128 MiB envelope and reserves 2 MiB for this request.
+The control transport owns one CLI child and at most one launchctl grandchild,
+25-second response limit, 512 KiB output bound, TERM/wait then process-group
+KILL/wait cleanup. Native launchd owns the separately bounded media worker tree.
+See `../hapa-raw-library-intelligence/dreamer_ingest/README.md` from the workspace
+for native allocation, timing assumptions and remaining combined-quota limits.
+
+GET `/v1/dreamer/media/ingest/latest` and POST `/prepare`, `/advance` under that
+prefix share `media-ingest-latest`, `media-ingest-prepare FILE`, and
+`media-ingest-advance FILE` CLI commands. Writes require a stable request key.
+Run details link exact catalog/search correspondence into cycle stage 7, media
+citations and the existing mining/Lore/Card/context workflow. Successful native
+scope does not imply videos, known-UUID revisions, whole-library coverage or
+independent recovery. Those remain open requirements.
+
+Source qualification: 372 full application tests passed before two additional
+acknowledgement/state regressions; all seven affected acquisition tests now pass.
+The synthetic browser journey reached exact evidence, saved citation and a
+linked cycle/context. Narrow layout and keyboard checks passed. The fixture's
+post-readback verifier expected context to include its own final stage commit;
+that assertion was incorrect and corrected after fixture cleanup, so this proof
+does not claim exact context-content parity. Real new-photo acceptance is pending.
+
 ## Saved incremental review — November 5
 
 Media → **Review new media analysis** now remembers unfinished review batches and

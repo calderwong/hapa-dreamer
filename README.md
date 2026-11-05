@@ -77,7 +77,7 @@ an immutable edition, and continue accepted concepts into Lore, six-field Card
 designs, the queue and context. Existing designs are reused with their new source
 occurrences. This is agent-assisted execution; see [mining](docs/MINING.md).
 
-**Track native media delivery** freezes selected Photos identities, saves dated original/catalog/index readback, opens exact media evidence and connects the result to cycle step 7 and context. Native holds and partial coverage remain visible. New backup/index dispatch remains open.
+**Track native media delivery** freezes selected Photos identities, saves dated original/catalog/index readback, opens exact media evidence and connects the result to cycle step 7 and context. Native holds and partial coverage remain visible. Finite new-still acquisition controls are implemented; live backup/index acceptance remains open. See [media acquisition](docs/MEDIA.md#finite-new-photo-acquisition--november-5).
 
 **Saved media reviews** remember unfinished batches and the last fully reviewed
 checkpoint. Select exact citations for the existing mining → Lore/Card → context

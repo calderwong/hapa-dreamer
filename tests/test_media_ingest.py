@@ -1,0 +1,101 @@
+"""Dreamer request lifecycle over synthetic native receipts and real catalog checks."""
+import copy
+import json
+import sqlite3
+import unittest
+from unittest.mock import patch
+import test_media_delivery as fixtures
+from dreamer import media_ingest as ingest,cycle_owners,discovery
+from dreamer.service import Dreamer
+from dreamer.store import Refusal
+
+
+class IngestTests(unittest.TestCase):
+    def setUp(self):
+        fixtures.DeliveryTests.setUp(self)
+        self.owner={'root':str(self.root),'python':'fixture-python','files':{}}
+        self.calls=[];self.dispatched=set();self.current=None
+        self.patch_config=patch.object(ingest,'configuration',return_value=self.owner);self.patch_config.start();self.addCleanup(self.patch_config.stop)
+        self.patch_invoke=patch.object(ingest,'invoke',side_effect=self.native);self.patch_invoke.start();self.addCleanup(self.patch_invoke.stop)
+
+    def native(self,c,args):
+        self.calls.append(args)
+        if args[0]=='prepare':
+            from pathlib import Path
+            p=json.loads(Path(args[1]).read_text())
+            if self.current is None:self.current={'ok':True,'request_id':p['request_id'],'manifest':{'deadline':9999999999,'max_items':p['max_items']},'execution':{'state':'prepared','attempts':[]},'cycle':None,'counts':{},'execution_holds':[]}
+        elif args[0]=='dispatch':
+            self.dispatched.add(args[-1]);self.current.update(launch={'running':True,'registered':True,'state':'running','runs':1},execution={'state':'executing','attempts':[{}]})
+        elif args[0]=='inspect':
+            self.current.update(launch={'running':False,'registered':True,'state':'not running','runs':1},execution={'state':'complete_with_exceptions','attempts':[{}]},cycle={'id':'c1','state':'complete_with_exceptions'},counts={'indexed':4})
+        elif args[0]=='stop':self.current.update(stop_requested=True,launch={'running':False,'registered':True,'state':'not running'})
+        return copy.deepcopy(self.current)
+
+    def prepare(self):return ingest.prepare(self.app,{'purpose':'Synthetic acquisition journey','max_items':4},'ingest-prepare-0001')['run_id']
+    def advance(self,rid,action,key=None):return ingest.advance(self.app,{'run_id':rid,'action':action},key or 'ingest-action-'+action)
+
+    def test_prepare_dispatch_readback_exact_evidence_and_cycle_outcome(self):
+        rid=self.prepare();self.assertEqual(self.calls,[])
+        self.advance(rid,'prepare');self.assertEqual(self.app.run(rid)['status'],'prepared')
+        self.advance(rid,'dispatch');self.assertEqual(self.app.run(rid)['status'],'running')
+        with self.app.store.connect() as db:self.assertFalse(cycle_owners.outcome(self.app,db,{'id':rid})['satisfied'])
+        with sqlite3.connect(self.journal) as db:db.execute("UPDATE items SET state='indexed'")
+        self.advance(rid,'inspect');result=self.app.run(rid)
+        self.assertEqual(result['media_ingest']['verified_indexed_items'],4)
+        ids=[r['observation']['id'] for item in result['media_ingest']['resources'] for r in item['resources']]
+        self.assertEqual(ids,['o1','o2','o3','o3'])
+        with self.app.store.connect() as db:self.assertTrue(cycle_owners.outcome(self.app,db,{'id':rid})['satisfied'])
+        self.assertEqual(ingest.latest(self.app)['run']['id'],rid)
+        with self.app.store.connect() as db:discovery._permit(self.app,db,'run',result)
+
+    def test_dispatch_ack_loss_reuses_native_request_key(self):
+        rid=self.prepare();self.advance(rid,'prepare');original=self.app.store.event
+        def fail(db,typ,payload,key):
+            if typ=='media_ingest.action_result':raise RuntimeError('lost commit')
+            return original(db,typ,payload,key)
+        with patch.object(self.app.store,'event',side_effect=fail):
+            with self.assertRaises(RuntimeError):self.advance(rid,'dispatch')
+        self.app=Dreamer(self.data);self.advance(rid,'dispatch')
+        self.assertEqual(len(self.dispatched),1)
+        count=len(self.calls);self.advance(rid,'dispatch');self.assertEqual(len(self.calls),count)
+        with self.assertRaises(Refusal):self.advance(rid,'stop','ingest-action-dispatch')
+
+    def test_transport_failure_preserves_request_for_inspection(self):
+        rid=self.prepare();self.advance(rid,'prepare')
+        with patch.object(ingest,'invoke',side_effect=Refusal('timeout','Inspect the same request.')):
+            result=self.advance(rid,'dispatch')
+        self.assertEqual(result['state'],'needs_attention');saved=self.app.run(rid)
+        self.assertIsNotNone(saved['media_ingest']['receipt']);self.assertIn('Inspect',saved['media_ingest']['error'])
+        self.advance(rid,'stop');self.assertEqual(self.app.run(rid)['status'],'stopped')
+
+    def test_preparation_ack_loss_can_inspect_same_native_request(self):
+        rid=self.prepare()
+        def lost(c,args):
+            self.native(c,args)
+            raise Refusal('timeout','Preparation acknowledgement lost.')
+        with patch.object(ingest,'invoke',side_effect=lost):self.advance(rid,'prepare')
+        self.assertIsNone(self.app.run(rid)['media_ingest']['receipt'])
+        self.advance(rid,'inspect')
+        self.assertEqual(self.app.run(rid)['media_ingest']['receipt']['request_id'],self.current['request_id'])
+        self.assertEqual(sum(a[0]=='prepare' for a in self.calls),1)
+
+    def test_previous_exit_does_not_mask_running_job(self):
+        rid=self.prepare();self.advance(rid,'prepare')
+        self.current['last_launch_exit']={'state':'held','error':'Earlier launch'}
+        self.advance(rid,'dispatch')
+        self.assertEqual(self.app.run(rid)['status'],'running')
+
+    def test_partial_native_result_cannot_satisfy_cycle(self):
+        rid=self.prepare();self.advance(rid,'prepare');self.advance(rid,'inspect')
+        self.assertEqual(self.app.run(rid)['media_ingest']['verified_indexed_items'],3)
+        with self.app.store.connect() as db:self.assertFalse(cycle_owners.outcome(self.app,db,{'id':rid})['satisfied'])
+
+    def test_changed_owner_prevents_dispatch_but_saved_run_remains(self):
+        rid=self.prepare();self.advance(rid,'prepare')
+        self.patch_config.stop()
+        with patch.object(ingest,'configuration',return_value={**self.owner,'changed':True}):
+            with self.assertRaises(Refusal):self.advance(rid,'dispatch')
+        self.assertEqual(self.app.run(rid)['manifest']['native_request'],self.current['request_id'])
+
+
+if __name__=='__main__':unittest.main()

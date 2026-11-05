@@ -1,5 +1,6 @@
 'use strict';
 async function loadMediaReview(container){
+ await loadMediaIngest(container);
  const p=panel('Review new media analysis'),state=el('p','loading','Reading your saved review checkpoint…');state.setAttribute('role','status');p.append(state);container.append(p);
  try{const r=await api('/v1/dreamer/media/review/latest');state.className='muted';state.textContent=r.scope;
   if(r.route_error)p.append(el('p','feedback error',r.route_error));
@@ -11,6 +12,49 @@ async function loadMediaReview(container){
    if(run.baseline_excluded)p.append(el('p','attention',run.baseline_excluded.meaning+' Baseline boundary '+run.baseline_excluded.through_cursor+'.'));
    controls.append(button(run.pending?'Continue unfinished review':'Review next analysis batch',()=>run.pending?runDetail(run.id):prepare()),button('Open latest saved review',()=>runDetail(run.id),true));}
  }catch(e){state.className='feedback error';state.textContent=e.message;}
+}
+
+async function loadMediaIngest(container){
+ const p=panel('Bring new Photos into Dreamer'),status=el('p','loading','Reading saved acquisition requests…');p.append(status);container.append(p);
+ try{const r=await api('/v1/dreamer/media/ingest/latest');status.className='muted';status.textContent=r.scope;
+  p.append(button('Prepare new Photos batch',()=>prepareMediaIngest()));
+  if(r.run){const t=r.run.media_ingest;p.append(el('p','prose',r.run.purpose+' · '+r.run.status.replaceAll('_',' ')),el('p','muted',t.verified_indexed_items+' items with verified catalog/search correspondence · checked '+date(t.checked_at)),button('Open latest acquisition request',()=>runDetail(r.run.id),true));}
+ }catch(e){status.className='feedback error';status.textContent=e.message;}
+}
+
+function prepareMediaIngest(){
+ const form=el('form','editor'),purpose=field('purpose','Purpose','text','Bring new Photos into Dreamer'),count=field('max_items','Maximum new still images','number','1'),status=el('p','muted'),save=button('Prepare Photos request',()=>form.requestSubmit());
+ purpose.querySelector('input').maxLength=500;
+ const input=count.querySelector('input');input.min='1';input.max='8';input.step='1';
+ form.append(el('p','prose','Find 1–8 previously unjournaled still images, back up their original resources to the registered external store, then index them with the existing pipeline. Preparation saves a four-hour request; starting it is a separate action.'),purpose,count,el('p','muted','Existing held jobs, videos, Live Photo motion and edits to known Photos IDs are outside this batch.'),save,status);
+ let key=crypto.randomUUID(),saved=null,packet=null;
+ form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;status.className='loading';status.textContent='Saving the finite request and checking the native owner…';try{
+  packet=packet||{purpose:new FormData(form).get('purpose'),max_items:Number(new FormData(form).get('max_items'))};
+  saved=saved||await api('/v1/dreamer/media/ingest/prepare',packet,key);
+  await api('/v1/dreamer/media/ingest/advance',{run_id:saved.run_id,action:'prepare'},key+'-native');await runDetail(saved.run_id);
+ }catch(err){status.className='feedback error';status.textContent=err.message+' Reuse this saved request after an uncertain response.';}finally{save.disabled=false;}});
+ showDetail('Prepare a new Photos batch',[form],'Native media acquisition');
+}
+
+function mediaIngestRunNodes(run){
+ const t=run.media_ingest,m=run.manifest,r=t.receipt||{},job=r.launch||{},controls=el('div','actions'),status=el('p','muted');status.setAttribute('role','status');
+ const nodes=[el('p','prose',t.scope),el('p','muted','Maximum '+m.max_items+' new still-image identities · last checked '+date(t.checked_at)),el('p','prose',t.verified_indexed_items+' items have exact original/catalog/search correspondence.'),controls,status];
+ if(r.manifest)nodes.push(el('p','muted','Request deadline '+date(new Date(r.manifest.deadline*1000).toISOString())+' · '+r.execution.attempts.length+' / 3 execution leases consumed.'));
+ if(job.registered)nodes.push(el('p','prose','Native launcher: '+job.state+' · '+(job.runs==null?'start count not yet reported':job.runs+' starts')+'. Closing this page does not stop an active finite batch.'));
+ for(const message of [t.error,t.route_error,r.last_launch_exit?.error,...(r.execution_holds||[])].filter(Boolean))nodes.push(el('p','feedback error',message));
+ nodes.push(jsonDetails('Native states and counts',r.counts||{}));
+ async function action(name){for(const b of controls.querySelectorAll('button'))b.disabled=true;status.className='loading';status.textContent=name==='dispatch'?'Starting this finite native batch…':name==='stop'?'Persisting the stop and signalling this request…':'Reading and saving the native request outcome…';try{await api('/v1/dreamer/media/ingest/advance',{run_id:run.id,action:name},crypto.randomUUID());await runDetail(run.id);}catch(e){status.className='feedback error';status.textContent=e.message+' Inspect this request before another start.';}finally{for(const b of controls.querySelectorAll('button'))b.disabled=false;}}
+ if(!t.receipt)controls.append(button('Prepare native request',()=>action('prepare')),button('Inspect uncertain preparation',()=>action('inspect'),true));
+ else{
+  const finished=['complete','complete_with_exceptions','needs_review'].includes(r.cycle?.state);
+  if(!job.running&&!finished&&!r.stop_requested&&!r.deadline_expired&&!(r.execution_holds||[]).length)controls.append(button('Start this Photos batch',()=>action('dispatch')));
+  controls.append(button('Refresh native outcome',()=>action('inspect'),true),button('Reconcile uncertain launch',()=>action('reconcile'),true));
+  if(!finished&&!r.stop_requested)controls.append(button('Stop this request',()=>action('stop'),true));
+  if(job.registered&&!job.running)controls.append(button('Release finished launcher',()=>action('release'),true));
+ }
+ for(const item of t.resources||[]){const p=panel(item.uuid);p.append(el('p','prose',item.reason));for(const resource of item.resources||[])p.append(button('Open indexed evidence · '+resource.observation.id,()=>openMediaObservation(resource.observation.id,0,null,()=>runDetail(run.id)),true));nodes.push(p);}
+ if(r.cycle)nodes.push(button('Use this outcome in a dreaming cycle',()=>openCycleEditor({sources:['photos-catalog'],ownerRun:run.id,purpose:'Cultivate newly indexed Photos and preserve the acquisition outcome'}),true));
+ nodes.push(button('Open media review and cultivation',()=>{$('#detail').close();render('media');},true));return nodes;
 }
 
 function mediaReviewDecisionNodes(r,id,offset,limit){
@@ -72,21 +116,21 @@ async function loadMedia(container){
   }catch(e){state.className='feedback error';state.textContent=e.message;more.hidden=true;}finally{busy=false;submit.disabled=false;more.disabled=false;}}
  form.addEventListener('submit',e=>{e.preventDefault();load();});p.append(form,state,list,more);container.append(p);await load();
 }
-async function openMediaObservation(id,offset=0,reviewRun=null){
+async function openMediaObservation(id,offset=0,reviewRun=null,returnTo=null){
  showDetail('Media evidence',[el('p','loading','Reading the exact analysis and its native provenance…')],'Native media · analysis is not scene truth');
  try{const r=await api((reviewRun?'/v1/dreamer/media/review/inspect?':'/v1/dreamer/media/observation?')+new URLSearchParams({id,...(reviewRun?{run_id:reviewRun}:{})})),b=r.body,o=b.observation;
   // The server supplies its exact canonical text; selectors never depend on JS object key ordering.
   const text=r.text,limit=10000,passage=Array.from(text).slice(offset,offset+limit).join('');
   const state=el('p','muted');
-  const pin=button('Save this evidence page',async()=>{pin.disabled=true;state.className='loading';state.textContent='Saving the selected source reference…';try{const saved=await api('/v1/dreamer/media/pin',{observation_id:id,digest:r.digest,offset,limit});await evidenceDetail(saved);}catch(e){state.className='feedback error';state.textContent=e.message;}finally{pin.disabled=false;}});
-  const nodes=[badge(b.revision_state),el('p','muted',b.asset.kind+' · '+o.kind+' · '+date(o.created)),el('p','prose',b.scope),el('p','muted',b.protection),
+  const pin=button('Save this evidence page',async()=>{pin.disabled=true;state.className='loading';state.textContent='Saving the selected source reference…';try{const saved=await api('/v1/dreamer/media/pin',{observation_id:id,digest:r.digest,offset,limit});await evidenceDetail(saved,returnTo?{returnTo,returnLabel:'Back to acquisition request'}:{});}catch(e){state.className='feedback error';state.textContent=e.message;}finally{pin.disabled=false;}});
+  const nodes=[...(returnTo?[button('Back to acquisition request',returnTo,true)]:[]),badge(b.revision_state),el('p','muted',b.asset.kind+' · '+o.kind+' · '+date(o.created)),el('p','prose',b.scope),el('p','muted',b.protection),
    el('h3','','Recorded analysis'),el('div','prose',o.payload.text||o.payload.summary?.text||o.payload.analysis?.text||'Structured analysis; expand the original output below.'),jsonDetails('Original analysis output',o.payload),el('p','muted','Source interval: '+(o.start_us/1000000).toFixed(3)+'–'+(o.end_us/1000000).toFixed(3)+' seconds · '+o.stream),
    jsonDetails('Source identities, recipe, Photos occurrences & review history',b),el('h3','','Exact citation page'),el('p','muted','Unicode characters '+(offset+1)+'–'+Math.min(offset+limit,r.characters)+' of '+r.characters),jsonDetails('Exact selected citation text',passage),pin,state];
-  if(offset>0)nodes.push(button('Previous evidence page',()=>openMediaObservation(id,Math.max(0,offset-limit),reviewRun),true));
-  if(offset+limit<r.characters)nodes.push(button('Next evidence page',()=>openMediaObservation(id,offset+limit,reviewRun),true));
+  if(offset>0)nodes.push(button('Previous evidence page',()=>openMediaObservation(id,Math.max(0,offset-limit),reviewRun,returnTo),true));
+  if(offset+limit<r.characters)nodes.push(button('Next evidence page',()=>openMediaObservation(id,offset+limit,reviewRun,returnTo),true));
   if(reviewRun){nodes.unshift(button('Back to saved review',()=>runDetail(reviewRun),true));nodes.push(...mediaReviewDecisionNodes(r,id,offset,limit));}
   showDetail(b.asset.rel.split('/').pop(),nodes,'Native media · exact observation');
- }catch(e){showDetail('Media evidence unavailable',[el('p','feedback error',e.message),...(reviewRun?[button('Back to saved review',()=>runDetail(reviewRun),true)]:[])]);}
+ }catch(e){showDetail('Media evidence unavailable',[el('p','feedback error',e.message),...(returnTo?[button('Back to acquisition request',returnTo,true)]:[]),...(reviewRun?[button('Back to saved review',()=>runDetail(reviewRun),true)]:[])]);}
 }
 
 async function openMediaDelivery(){
@@ -117,7 +161,7 @@ function mediaDeliveryRunNodes(run){
  if(!t.route_error)nodes.push(button('Read next native outcome',()=>check()),button('Use selection in a dreaming cycle',()=>openCycleEditor({ownerRun:run.id,sources:['photos-delivery'],purpose:'Cultivate and review selected native media outcomes'}),true));
  for(const u of run.units){const spec=m.items.find(x=>x.uuid===u.id),r=u.result,p=panel(spec.title);p.classList.add('media-delivery-result');p.append(badge(u.status==='accepted'?'Saved native outcome':u.status),el('p','muted',u.id+' · '+r.checks+' saved checks'),el('p','prose',r.reason||'No owner outcome readback saved yet.'));
   if(r.checked_at)p.append(el('p','muted','Checked '+date(r.checked_at)+' · Native item '+r.item_state+' · Cycle '+r.native_cycle.state+(r.native_cycle.deadline_expired?' · native deadline expired':'')),el('p','attention',r.native_error||r.native_cycle.error||''));
-  for(const resource of r.resources||[])p.append(el('p','muted',resource.asset+' · '+resource.bytes+' bytes · '+resource.analysis.recipe),...mediaCoverageNodes(resource.analysis.coverage),button('Open exact media evidence',()=>openMediaObservation(resource.observation.id),true));
+  for(const resource of r.resources||[])p.append(el('p','muted',resource.asset+' · '+resource.bytes+' bytes · '+resource.analysis.recipe),...mediaCoverageNodes(resource.analysis.coverage),button('Open exact media evidence',()=>openMediaObservation(resource.observation.id,0,null,()=>runDetail(run.id)),true));
   if(!t.route_error)p.append(button('Read this item again',()=>check(u.id),true));nodes.push(p);
  }
  return nodes;

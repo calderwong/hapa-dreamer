@@ -133,7 +133,7 @@ def _permit(app, db, typ, row):
         elif kind in {'capture_preview','capture_execution'}:
             from .capture import read_permission
             read_permission(app.sources,m)
-        elif kind == 'media_delivery':
+        elif kind in {'media_delivery','media_ingest'}:
             from .media_delivery import permission
             permission(app,m)
         elif kind == 'media_review':

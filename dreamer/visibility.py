@@ -118,6 +118,10 @@ def snapshot(app):
                 from .media_review import permission
                 try:permission(app,m,db,r['id'])
                 except Refusal as exc:causes.append({'id':r['id'],**reason(exc)})
+            elif m.get('kind')=='media_ingest':
+                from .media_ingest import permission
+                try:permission(app,m)
+                except Refusal as exc:causes.append({'id':r['id'],**reason(exc)})
             elif m.get('kind')=='dream_cycle':
                 from .cycle import permission,units
                 try:permission(app,db,m,units(db,r['id']))

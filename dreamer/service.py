@@ -526,6 +526,9 @@ class Dreamer:
 
     def run_summary(self,db,item):
         item['kind']=item['manifest'].get('kind')
+        if item['kind']=='media_ingest':
+            from .media_ingest import describe
+            item['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=?',(item['id'],))];describe(item);item.pop('units')
         if item['kind']=='media_review':
             from .media_review import describe,units,permission
             item['units']=units(db,item['id']);describe(item);item.pop('units')
@@ -596,6 +599,11 @@ class Dreamer:
                 handoff=db.execute("SELECT id,status FROM runs WHERE json_extract(manifest,'$.kind')='card_owner_delivery' AND json_extract(manifest,'$.illustration_run')=?",(run_id,)).fetchone()
                 run['card_owner_delivery']=dict(handoff) if handoff else None
             run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
+            if m.get('kind')=='media_ingest':
+                from .media_ingest import describe,permission
+                describe(run)
+                try:permission(self,m)
+                except Refusal as exc:run['media_ingest']['route_error']=str(exc)
             if m.get('kind')=='media_review':
                 from .media_review import describe,units,permission
                 permission(self,m,db,run_id);run['units']=units(db,run_id);describe(run)

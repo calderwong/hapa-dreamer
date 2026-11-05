@@ -221,6 +221,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/media/review/latest':
                     from .media_review import latest
                     result=latest(app)
+                elif path=='/v1/dreamer/media/ingest/latest':
+                    from .media_ingest import latest
+                    result=latest(app)
                 elif path=='/v1/dreamer/media/review/inspect':
                     from .media_review import inspect
                     result=inspect(app,param('run_id'),param('id'))
@@ -272,6 +275,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path in {'/v1/dreamer/media/review/prepare','/v1/dreamer/media/review/decide'}:
                     from . import media_review
                     result=getattr(media_review,path.rsplit('/',1)[1])(app,body,key)
+                elif path in {'/v1/dreamer/media/ingest/prepare','/v1/dreamer/media/ingest/advance'}:
+                    from . import media_ingest
+                    result=getattr(media_ingest,path.rsplit('/',1)[1])(app,body,key)
                 elif path=='/v1/dreamer/evidence/pin':result=app.pin_message(body,key)
                 elif path=='/v1/dreamer/library/pin':result=app.pin_volume(body,key)
                 elif path=='/v1/dreamer/semantic/pin':result=app.pin_semantic(body,key)

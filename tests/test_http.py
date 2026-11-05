@@ -61,6 +61,12 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status,404,body)
         self.assertIn('source_unavailable',body.decode() if isinstance(body,bytes) else body)
 
+    def test_media_ingest_requires_auth_and_keeps_missing_owner_visible(self):
+        path='/v1/dreamer/media/ingest/latest'
+        self.assertEqual(self.request('GET',path)[0],401)
+        status,_,body=self.request('GET',path,{'Authorization':'Bearer '+self.token})
+        self.assertEqual(status,200);self.assertIsNone(json.loads(body)['run'])
+
     def test_media_review_requires_auth_and_uses_shared_reader(self):
         route='/v1/dreamer/media/review/latest'
         self.assertEqual(self.request('GET',route)[0],401)

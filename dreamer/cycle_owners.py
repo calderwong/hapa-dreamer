@@ -2,8 +2,8 @@
 import re
 from .store import Refusal, digest, now
 
-KINDS = {0: {'capture_execution'}, 4: {'research', 'knowledge_delivery'}, 5: {'board_delivery'}, 7: {'media_delivery'}, 10: {'card_owner_delivery'}}
-CRITERIA = {'media_delivery':'native_indexed_with_catalog_evidence', 'capture_execution':'frozen_capture_indexed', 'research': 'cited_dossier_saved', 'knowledge_delivery': 'knowledge_readback_acknowledged',
+KINDS = {0: {'capture_execution'}, 4: {'research', 'knowledge_delivery'}, 5: {'board_delivery'}, 7: {'media_delivery','media_ingest'}, 10: {'card_owner_delivery'}}
+CRITERIA = {'media_ingest':'new_stills_indexed_with_catalog_evidence','media_delivery':'native_indexed_with_catalog_evidence', 'capture_execution':'frozen_capture_indexed', 'research': 'cited_dossier_saved', 'knowledge_delivery': 'knowledge_readback_acknowledged',
             'board_delivery': 'board_event_acknowledged', 'card_owner_delivery': 'artwork_and_custody_recorded'}
 
 
@@ -28,7 +28,7 @@ def linked_run(app, db, ref, allowed=None):
     elif kind == 'capture_execution':
         from .capture_execution import native_read
         native_read(m,app)
-    elif kind == 'media_delivery':
+    elif kind in {'media_delivery','media_ingest'}:
         from .media_delivery import permission
         permission(app,m)
     elif kind == 'research':
@@ -71,6 +71,14 @@ def outcome(app, db, ref):
             and type(total) is int and type(count) is int and count==total and receipt.get('captured_bytes')==total)
         if base['satisfied']:base['reason']='Frozen Codex scope indexed. Reading publication, Turn derivation, mining and other harnesses remain separate.'
         return base
+    if kind == 'media_ingest':
+        unit=unpack(db.execute('SELECT * FROM units WHERE run_id=?',(r['id'],)).fetchone())['result']
+        receipt=unit.get('receipt') or {};counts=receipt.get('counts') or {};total=sum(counts.values())
+        accepted=sum(x.get('satisfied') is True for x in unit.get('resources',[]))
+        finished=(receipt.get('cycle') or {}).get('state') in {'complete','complete_with_exceptions'}
+        return {**base,'selected':total,'accepted':accepted,'native_request':m['native_request'],
+                'receipt_digest':digest(receipt),'satisfied':finished and accepted==total and not unit.get('error'),
+                'reason':'Finite new still-image scope only; videos, known-ID edits and independent recovery remain separate. No-new-additions cycles may finish without outputs.'}
     if kind == 'media_delivery':
         units=[unpack(u) for u in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(r['id'],))]
         accepted=sum(u['status']=='accepted' and u['result'].get('satisfied') is True for u in units)
