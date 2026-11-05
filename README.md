@@ -2,6 +2,12 @@
 
 Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: implementation in progress; no general completion claim.**
 
+**Turn Miner capture telemetry** in Dreaming and Discussions exposes native
+controls, dated capture receipts, byte progress, quarantine and paged event
+history. The native importer now honors frozen byte boundaries and keyed,
+pause-preserving preparation. Dreamer dispatch remains in progress. See
+[capture integration and limits](docs/CAPTURE.md).
+
 Canonical source: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`.
 Board: [Hapa Dreamer](http://127.0.0.1:5181/?project=hapa-app-hapa-dreamer).
 Requirements: [version 0.2](docs/REQUIREMENTS.md). Dashboard: [design](docs/DASHBOARD_DESIGN.md).

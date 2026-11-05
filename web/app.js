@@ -73,7 +73,7 @@ async function render(next=page){page=next;const token=++activeRequest;$('#page-
  else if(page==='work')await loadWork(fragment);
  else if(page==='discussions')await loadDiscussion(fragment);
  else if(page==='search')await loadDiscovery(fragment);
- else if(page==='dreaming'){const p=panel('Finite reviews, with durable progress');p.append(el('p','','Review a frozen selection of saved source views. Each explicit advance commits one coverage/control assessment. Native capture, research, generation and media execution are separate capabilities.'),button('Prepare finite review',openReviewEditor),el('p','muted','Pause, cancel and absolute deadlines remain visible. Completed reviews retain outputs across restarts.'));fragment.append(p);await loadRunHistory(fragment);}
+ else if(page==='dreaming'){await loadCaptureStatus(fragment);const p=panel('Finite reviews, with durable progress');p.append(el('p','','Review a frozen selection of saved source views. Each explicit advance commits one coverage/control assessment. Native capture, research, generation and media execution are separate capabilities.'),button('Prepare finite review',openReviewEditor),el('p','muted','Pause, cancel and absolute deadlines remain visible. Completed reviews retain outputs across restarts.'));fragment.append(p);await loadRunHistory(fragment);}
 
  if(token===activeRequest){target.replaceChildren(fragment);target.scrollTop=0;}
  }catch(e){if(token===activeRequest)target.replaceChildren(empty('This view is unavailable',e.message),button('Try again',()=>render()));}}

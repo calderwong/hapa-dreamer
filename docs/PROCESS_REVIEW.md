@@ -1,5 +1,9 @@
 # Process boundary and durability review
 
+November 4 native capture update: [CAPTURE.md](CAPTURE.md) records the repaired
+owner boundary, read-only UI/API/CLI, bounded queries, source rollback points and
+128-case cleanup evidence. No new dispatch/process path or private native write.
+
 Source scope: `dreamer/server.py`, CLI entry and `tests/test_http.py`. App: one Python process, one request at a time, no spawned process, thread, timer, model load or worker. HTTP accepted sockets time out after five seconds; SQLite native readers have two-second SQL/one-second lock bounds and Dreamer operations a five-second SQL/two-second lock bound. Input/control record ceiling 256 KiB. Explicit refresh admits at most 16 sources and chunks evidence into 12-record transactions, preserving accepted batches before publishing a source watermark. JSON adapter ceiling 16 MiB/source; Markdown 1 MiB; no media or full native DB copy.
 
 Test harness: one parent unittest process → at most one exact Python server child, depth one, no shell. Explicit executable and argument list, environment limited to PATH, bytecode disable and `HAPA_DREAMER_ROLE=test-server`. Server role cannot orchestrate tests. Parent owns Popen in try/cleanup; readiness five seconds, request three seconds, terminate/wait three seconds then kill/wait two. No automatic launch retry. Temporary scope is one `hapa-dreamer-http-*` directory; cleanup confirms child exit and closed port, then removes only that fixture scope.

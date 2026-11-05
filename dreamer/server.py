@@ -17,7 +17,7 @@ from . import truth
 from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
-from . import research, knowledge, discovery, narrative
+from . import research, knowledge, discovery, narrative, capture
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
@@ -136,6 +136,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/discovery/saved':result=discovery.saved(app,int(param('before')) if param('before') else None)
                 elif path=='/v1/dreamer/discovery/detail':result=discovery.detail(app,param('id'))
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
+                elif path=='/v1/dreamer/capture':result=capture.status(app.sources,param('source','turns-ledger'))
+                elif path=='/v1/dreamer/capture/events':result=capture.events(app.sources,param('source','turns-ledger'),param('run'),int(param('after','0')),int(param('watermark')) if param('watermark') else None)
                 elif path=='/v1/dreamer/lineage':result=lineage.audit(app,int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('affected','true')!='false')
                 elif path=='/v1/dreamer/lineage/detail':result=lineage.detail(app,{'kind':param('kind'),'id':param('id'),'revision':int(param('revision')) if param('revision') else None})
                 elif path=='/v1/dreamer/lineage/history':result=lineage.history(app,int(param('before')) if param('before') else None)

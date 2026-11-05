@@ -2,6 +2,7 @@
 // Exact owner readers. Source text is rendered through textContent only.
 let readerRequest=0;
 async function loadSourceCoverage(container){
+ await loadCaptureStatus(container);
  const p=panel('What conversation history is covered?');p.append(el('p','loading','Reading saved source coverage…'));container.append(p);
  try{const data=await api('/v1/dreamer/coverage');p.replaceChildren(el('h2','','What conversation history is covered?'),el('p','muted',`${data.denominators.families_with_saved_index} of ${data.denominators.known_families} known families have saved index observations. Remote and live-window totals remain unknown.`));
   const details=el('details');details.append(el('summary','','Source coverage and acquisition gaps'));
@@ -10,6 +11,27 @@ async function loadSourceCoverage(container){
    item.append(el('p','',row.limitations),el('p','muted','Next: '+row.next_action),jsonDetails('Scope, capture uncertainty and observation watermarks',row));details.append(item);}
   p.append(details,el('p','muted',data.count_rule+' Last capture is unknown unless its native receipt supplies it. Opening this inventory starts no acquisition.'));
  }catch(e){p.replaceChildren(empty('Coverage inventory unavailable',e.message));}
+}
+async function loadCaptureStatus(container){
+ const p=panel('Turn Miner · native capture');container.append(p);p.append(el('p','loading','Reading native capture receipts and controls…'));
+ try{const r=await api('/v1/dreamer/capture');p.replaceChildren(el('h2','','Turn Miner · native capture'));
+  const refresh=r.refresh,bulk=r.bulk,grid=el('div','grid');
+  grid.append(readout('Capture control',refresh.control,'Separate from worker and schedule activity'),readout('Latest capture',refresh.status||'No receipt',date(refresh.terminal_at||refresh.started_at)),readout('Bulk file gaps',bulk?bulk.files-(bulk.file_states.complete||0):'Unknown','Within the latest frozen native run'));
+  p.append(grid,el('p','muted',r.scope),el('p','muted','Checked '+date(r.observed_at)+' · Worker and schedule activity: unprobed.'));
+  if(bulk){p.append(badge(bulk.status),el('p','',`${bulk.processed_bytes.toLocaleString()} / ${bulk.captured_bytes.toLocaleString()} captured bytes committed · ${bulk.consumed_file_attempts} consumed file attempts.`),el('p','muted','Last committed batch: '+date(bulk.last_committed_batch?.recorded_at)),el('p','muted',bulk.rate_basis),button('Inspect native capture history',()=>openCaptureEvents(r.source_id,bulk.run_id),true),jsonDetails('Frozen scope, gaps and pause state',bulk));}
+  for(const source of refresh.sources||[])p.append(el('p','',source.source_id+' · '+source.status+(source.error_code?' · '+source.error_code:'')));
+  if(r.unavailable_tables.length)p.append(el('p','', 'Unavailable telemetry: '+r.unavailable_tables.join(', ')));
+  p.append(el('p','muted','This reader performs no capture. Native execution integration and recovery admission remain in progress.'),jsonDetails('Exact capture receipts and coverage',r));
+ }catch(e){p.replaceChildren(el('h2','','Native capture telemetry unavailable'),el('p','',e.message));}
+}
+async function openCaptureEvents(source,run){
+ const list=el('div'),state=el('p','loading','Reading native event history…');let after=0,watermark=null;
+ const more=button('Load next capture events',load,true);showDetail('Native capture history',[el('p','muted',run),state,list,more],'Recorded operations · no dispatch');
+ async function load(){more.disabled=true;state.textContent='Reading the frozen event page…';try{const q={source,run,after:String(after)};if(watermark!==null)q.watermark=String(watermark);const r=await api('/v1/dreamer/capture/events?'+new URLSearchParams(q));watermark=r.watermark;
+  for(const event of r.items){const row=el('div','source-row');row.append(el('h3','',event.kind+' · event '+event.seq),el('p','muted',date(event.recorded_at)),jsonDetails('Progress, error and omission metadata',event));list.append(row);}
+  state.textContent=r.scope;after=r.next_cursor;more.hidden=after===null;
+ }catch(e){state.textContent=e.message;}finally{more.disabled=false;}}
+ await load();
 }
 function pageControls(result,go){
  const row=el('div','tags');

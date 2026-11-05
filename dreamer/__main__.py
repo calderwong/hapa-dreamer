@@ -55,6 +55,8 @@ def main():
     p=sub.add_parser('lineage-event');p.add_argument('seq',type=int)
     p=sub.add_parser('observe-lineage');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     sub.add_parser('visibility')
+    p=sub.add_parser('capture-status');p.add_argument('--source',default='turns-ledger')
+    p=sub.add_parser('capture-events');p.add_argument('run');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark',type=int)
     p=sub.add_parser('visibility-history');p.add_argument('--before',type=int)
     p=sub.add_parser('visibility-observation');p.add_argument('seq',type=int)
     p=sub.add_parser('observe-visibility');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
@@ -98,6 +100,9 @@ def main():
         elif cmd=='status':result=app.overview()
         elif cmd=='capabilities':result=app.capabilities()
         elif cmd=='coverage':result=app.source_coverage()
+        elif cmd in {'capture-status','capture-events'}:
+            from . import capture
+            result=capture.status(app.sources,args.source) if cmd=='capture-status' else capture.events(app.sources,args.source,args.run,args.after,args.watermark)
         elif cmd=='work-boards':
             from .work import boards
             result=boards(app)
