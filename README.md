@@ -2,8 +2,9 @@
 
 Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: implementation in progress; no general completion claim.**
 
-Architecture design and the integrated overview are delivered (`9dd2efa`). Next:
-finish the integrated review handoff, then the cycle/output/Card queue workflow.
+Architecture design and the integrated overview are delivered (`9dd2efa`), as is
+the first selected review/handoff (`d4b7bdd`). Next: the composed finite cycle,
+output/Card queue workflow and remaining shared dashboard scope.
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.

@@ -6,7 +6,9 @@ Read shared grounding and Agent Start at `/Users/calderwong/Desktop/hapa/docs/`,
 
 Delivered in `9dd2efa`: complete architecture design (DRM-02) and integrated
 overview (DRM-42). Reuse `docs/ARCHITECTURE.md` and `docs/OVERVIEW.md`; do not redo
-them. Next: finish integrated review/handoff, then cycle/outputs/Card execution.
+them. The first selected review/handoff (DRM-28) is delivered in `d4b7bdd`;
+`docs/READ_ONLY_REVIEW.md` records its exact scope. Next: compose the finite cycle,
+outputs and Card execution while completing remaining shared dashboard scope.
 The full application remains incomplete. Restoration is not the next work item.
 
 Calder explicitly said: “Don't work on restoration things until you have a
