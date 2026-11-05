@@ -30,12 +30,19 @@ def bounded_rows(db,sql,limit):
 
 def graph(app,db):
     """Project dependency metadata only. Native evidence bodies stay owner-held."""
-    evs,ev_more=bounded_rows(db,"SELECT id,source_id,native_id,revision,kind,title,restricted,observed_at,source_time,CASE WHEN kind='task' AND length(excerpt)<12000 THEN excerpt END AS task_body FROM evidence ORDER BY rowid",4000)
+    # Board receipt changes need exact text equality, not the text itself in
+    # every graph node. Hash each bounded excerpt inside SQLite's row projection
+    # instead of retaining thousands of task bodies in the metadata inventory.
+    # Keep the original <12,000-character eligibility rule: truncated task
+    # excerpts still cannot establish unchanged whole-task meaning.
+    db.create_function('dreamer_lineage_digest',1,digest,deterministic=True)
+    evs,ev_more=bounded_rows(db,"SELECT id,source_id,native_id,revision,kind,title,restricted,observed_at,source_time,CASE WHEN kind='task' AND length(excerpt)<12000 THEN dreamer_lineage_digest(excerpt) END AS task_digest FROM evidence ORDER BY rowid",4000)
     records,record_more=bounded_rows(db,"SELECT r.id,r.revision,r.kind,r.title,r.source_refs,r.digest,r.at,h.revision AS head,json_extract(r.body,'$.members') AS members,json_extract(r.body,'$.objectives') AS objectives,json_extract(r.body,'$.targets') AS targets FROM records r JOIN heads h ON h.id=r.id ORDER BY r.rowid",1000)
     runs,run_more=bounded_rows(db,"SELECT id,status,updated_at,json_extract(manifest,'$.kind') AS kind,json_extract(manifest,'$.brief') AS brief,json_extract(manifest,'$.record') AS record,json_extract(manifest,'$.set_id') AS set_id,json_extract(manifest,'$.set_revision') AS set_revision,json_extract(manifest,'$.research_run') AS research_run,json_extract(manifest,'$.source_refs') AS source_refs,json_extract(manifest,'$.sources') AS sources FROM runs ORDER BY rowid",1000)
     queues,queue_more=bounded_rows(db,"SELECT id,run_id,version,state,json_extract(body,'$.id') AS record_id,json_extract(body,'$.revision') AS revision FROM queue ORDER BY rowid",1000)
     sources,source_more=bounded_rows(db,"SELECT id,status,watermark,observed_at,json_extract(body,'$.record_ids') AS record_ids,json_extract(body,'$.last_error') AS error FROM sources ORDER BY id",128)
-    if len(encoded([evs,records,runs,queues,sources]).encode())>MAX_GRAPH_BYTES:
+    metadata_bytes=len(encoded([evs,records,runs,queues,sources]).encode())
+    if metadata_bytes>MAX_GRAPH_BYTES:
         raise Refusal('lineage_scope_limit','Dependency metadata exceeds the 4 MiB audit scope; narrow the owner selection before claiming coverage.',413)
     nodes={};byev={r['id']:r for r in evs};current={};source_map={s['id']:s for s in sources}
     omissions=[]
@@ -64,7 +71,7 @@ def graph(app,db):
             cause(node,'source_observation_stale','Latest refresh failed; the last good source observation remains.','unavailable')
         replacements=current.get((e['source_id'],e['native_id']),[])
         if replacements and all(r['id']!=e['id'] for r in replacements):
-            equivalent=e['kind']=='task' and e['task_body'] is not None and all(r['task_body']==e['task_body'] for r in replacements)
+            equivalent=e['kind']=='task' and e['task_digest'] is not None and all(r['task_digest']==e['task_digest'] for r in replacements)
             if not equivalent:
                 cause(node,'newer_source_observation','The same native identity has a different current saved observation. Historical content is retained; review applicability, not assumed factual error.',replacement=[target('evidence',r['id']) for r in replacements])
             else:node['equivalent_current_refs']=[r['id'] for r in replacements]
@@ -97,9 +104,11 @@ def graph(app,db):
         add('run',r['id'],None,r['id'],list(dict.fromkeys(refs)),{'run_kind':r['kind'],'execution_state':r['status'],'observed_at':r['updated_at'],'external_retraction':'not implemented' if r['kind']=='knowledge_delivery' else 'not applicable'})
     for q in queues:
         add('queue',q['id'],None,q['id'],[identity('run',q['run_id']),identity('record',q['record_id'],q['revision'])],{'queue_state':q['state'],'version':q['version']})
-    if sum(len(n['dependencies']) for n in nodes.values())>100000 or len(encoded(nodes).encode())>MAX_GRAPH_BYTES:
+    graph_bytes=len(encoded(nodes).encode())
+    if sum(len(n['dependencies']) for n in nodes.values())>100000 or graph_bytes>MAX_GRAPH_BYTES:
         raise Refusal('lineage_scope_limit','Expanded dependency graph exceeds its declared audit allowance.',413)
-    return nodes,{'complete':not omissions,'omissions':omissions,'inspected':{'evidence':len(evs),'record_editions':len(records),'runs':len(runs),'queue_items':len(queues),'sources':len(sources)},'basis':'Saved observations and exact authored membership; no live corpus scan. Native permissions remain separately checked.'}
+    return nodes,{'complete':not omissions,'omissions':omissions,'metadata_bytes':metadata_bytes,'expanded_graph_bytes':graph_bytes,
+        'serialized_stage_ceiling_bytes':MAX_GRAPH_BYTES,'inspected':{'evidence':len(evs),'record_editions':len(records),'runs':len(runs),'queue_items':len(queues),'sources':len(sources)},'basis':'Saved observations and exact authored membership; no live corpus scan. Native permissions remain separately checked.'}
 
 
 def analyze(app,db):

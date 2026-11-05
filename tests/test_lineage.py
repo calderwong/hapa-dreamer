@@ -5,7 +5,7 @@ import test_domain as fixtures
 import test_research as research_fixtures
 from dreamer import lineage,research,knowledge
 from dreamer.service import Dreamer
-from dreamer.store import Refusal
+from dreamer.store import Refusal,encoded
 
 
 class LineageTests(unittest.TestCase):
@@ -103,6 +103,43 @@ class LineageTests(unittest.TestCase):
         self.app.store.mutation('lineage-board-receipts',{},seed)
         n=lineage.detail(self.app,{'kind':'evidence','id':first['id']})
         self.assertEqual(n['state'],'no_observed_change');self.assertEqual(n['equivalent_current_refs'],[second['id']])
+
+    def test_task_text_does_not_exhaust_metadata_allowance_or_change_history(self):
+        from dreamer.sources import evidence
+        rows=[evidence('source','task-'+str(i),'Task '+str(i),'task',
+                       {'description':'private-fixture-body '+'x'*9000,'column':'backlog'},
+                       {'kind':'board','sha256':'a'}) for i in range(600)]
+        self.assertGreater(sum(len(r['excerpt'].encode()) for r in rows),lineage.MAX_GRAPH_BYTES)
+        def seed(db):
+            db.executemany('INSERT INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                [tuple(encoded(r[k]) if k=='locator' else r[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']) for r in rows])
+            db.execute('UPDATE sources SET body=? WHERE id=?',(encoded({'record_ids':[r['id'] for r in rows]}),'source'))
+            return {'ok':True}
+        self.app.store.mutation('lineage-large-board',{},seed)
+        before=self.app.store.path.read_bytes()
+        with self.app.store.connect() as db:nodes,coverage=lineage.graph(self.app,db)
+        self.assertTrue(coverage['complete']);self.assertEqual(coverage['inspected']['evidence'],601)
+        self.assertLess(len(encoded(nodes).encode()),lineage.MAX_GRAPH_BYTES)
+        self.assertLess(coverage['metadata_bytes'],coverage['serialized_stage_ceiling_bytes'])
+        self.assertEqual(coverage['expanded_graph_bytes'],len(encoded(nodes).encode()))
+        self.assertNotIn('private-fixture-body',encoded(nodes))
+        self.assertEqual(self.app.store.path.read_bytes(),before)
+
+    def test_changed_and_truncated_task_excerpts_never_become_equivalent(self):
+        from dreamer.sources import evidence
+        rows=[]
+        for native,body1,body2 in [('changed','Café','Cafe\u0301'),('truncated','x'*12000,'x'*12000)]:
+            for stamp,text in [('a',body1),('b',body2)]:
+                rows.append(evidence('source',native,native,'task',text,{'kind':'board','sha256':stamp}))
+        def seed(db):
+            for r in rows:
+                db.execute('INSERT INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(r[k]) if k=='locator' else r[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
+            db.execute('UPDATE sources SET body=? WHERE id=?',(encoded({'record_ids':[rows[1]['id'],rows[3]['id']]}),'source'))
+            return {'ok':True}
+        self.app.store.mutation('lineage-exact-task-comparison',{},seed)
+        for r in (rows[0],rows[2]):
+            n=lineage.detail(self.app,{'kind':'evidence','id':r['id']})
+            self.assertEqual(n['state'],'needs_review');self.assertNotIn('equivalent_current_refs',n)
 
 
 class ResearchLineageTests(unittest.TestCase):

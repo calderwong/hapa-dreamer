@@ -92,3 +92,34 @@ owner readback. The 99-case source suite had one new HTTP assertion fail solely
 on JSON key order; after correcting it, all nine HTTP cases passed. The other 98
 cases and six transport cases passed. This is scoped evidence, not full-board
 completion or a claim of ecosystem-wide monitoring.
+
+## Populated board growth repair — November 4
+
+The saved store grew to 2,422 evidence observations, including 1,841 task
+observations with 3,019,807 bytes of excerpts. The old metadata projection kept
+those task bodies merely to compare equality; combined selected metadata then
+exceeded 4 MiB and made the audit unavailable. This was an implementation limit,
+not missing source evidence or permission to discard history.
+
+The projection now computes a SHA-256 digest of each eligible task excerpt in
+SQLite and carries only that digest through the comparison. Eligibility remains
+strictly fewer than 12,000 Unicode characters; a possibly truncated excerpt
+cannot establish unchanged whole-task meaning. Exact text differences, including
+different Unicode encodings, still trigger review. No source text, record,
+review or existing impact-digest contract is rewritten. This is a query-local
+function, not a new stored index or migration.
+
+The current 2,470-node graph occupies 1,760,366 serialized bytes. The original
+4 MiB stage caps, row/edge limits and visibility checks remain enforced. Coverage
+now reports selected metadata bytes, expanded graph bytes and the stage ceiling;
+these remain serialized-size measurements rather than process RSS guarantees.
+The live audit inspects all saved selections and exposes 10 current outputs
+needing review, 28 without observed changes, and one genuinely unknown broad
+review. Repairing the reader does not clear that unresolved cause limit.
+
+Regression coverage includes more than 5 MiB of task text within the existing
+metadata allowance, read-only native/store preservation, exact unchanged-task
+comparison, changed Unicode text, truncated excerpts and unchanged downstream
+review semantics. The synthetic fixture is under 12 MiB, temporary and removed
+after testing; no native corpus or media copy. Source rollback is `4a85044` plus
+the retained immutable event/record prefix. No new process or storage class.
