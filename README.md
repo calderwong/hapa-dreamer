@@ -110,3 +110,9 @@ observations and earlier assessments. See [lineage scope and limits](docs/LINEAG
 version, applies one atomic owner event, then reconciles the exact receipt. The
 current configured write scope is Dreamer’s own board. Other boards remain
 proposal-only. See [delivery contract](docs/BOARD_DELIVERY.md).
+
+**Search** now discovers saved evidence, authored records, runs and Card queue
+items together, with type/kind/source/state filters, explicit UTC date meanings
+and stable pagination. Save reusable criteria or freeze exact selected identities;
+reopen each with current access checks. Native full discussions and Library retain
+their dedicated readers. See [discovery contracts](docs/DISCOVERY.md).

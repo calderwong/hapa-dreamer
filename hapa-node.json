@@ -17,7 +17,8 @@
     "Track finite agent-assisted research, checkpoints, cited dossiers and hidden or unavailable run details",
     "Inspect exact private knowledge deliveries, unresolved attempts and verified Second Brain receipts",
     "Trace observed changes through frozen outputs and inspect attributed review history",
-    "Apply exact authorized board proposals with atomic conflict checks and visible native receipts"
+    "Apply exact authorized board proposals with atomic conflict checks and visible native receipts",
+    "Search across saved ecosystem outputs, retain reusable criteria and reopen exact frozen selections"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -41,7 +42,8 @@
     "docs/RESEARCH_EXECUTION.md",
     "docs/KNOWLEDGE_DELIVERY.md",
     "docs/LINEAGE.md",
-    "docs/BOARD_DELIVERY.md"
+    "docs/BOARD_DELIVERY.md",
+    "docs/DISCOVERY.md"
   ],
   "interfaces": {
     "ui": {

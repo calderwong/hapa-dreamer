@@ -72,7 +72,7 @@ async function render(next=page){page=next;const token=++activeRequest;$('#page-
  else if(page==='cards')await loadCards(fragment);
  else if(page==='work')await loadWork(fragment);
  else if(page==='discussions')await loadDiscussion(fragment);
- else if(page==='search')await loadCollection(fragment);
+ else if(page==='search')await loadDiscovery(fragment);
  else if(page==='dreaming'){const p=panel('Finite reviews, with durable progress');p.append(el('p','','Review a frozen selection of saved source views. Each explicit advance commits one coverage/control assessment. Native capture, research, generation and media execution are separate capabilities.'),button('Prepare finite review',openReviewEditor),el('p','muted','Pause, cancel and absolute deadlines remain visible. Completed reviews retain outputs across restarts.'));fragment.append(p);await loadRunHistory(fragment);}
 
  if(token===activeRequest){target.replaceChildren(fragment);target.scrollTop=0;}
@@ -96,7 +96,7 @@ $('#context-button').addEventListener('click',async()=>{
  const omissions=el('ul');for(const text of p.omissions)omissions.append(el('li','',text));nodes.push(el('h3','','What this packet leaves out'),omissions,jsonDetails('Exact source versions, output editions and expansion routes',p));showDetail('Context for the next reader',nodes,'All twelve requirements · saved evidence');note('Context prepared; native owners and permissions remain unchanged.');
  }catch(e){note(e.message,true);}
 });
-async function openGuide(){try{const docs=await api('/v1/dreamer/docs?name=README.md');const links=el('div','tags');for(const name of ['docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/BUILD_SCOPE.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/VISIBILITY.md','docs/LINEAGE.md','docs/KNOWLEDGE_DELIVERY.md','docs/BOARD_DELIVERY.md'])links.append(button(name.split('/').pop().replace('.md',''),async()=>{try{const d=await api('/v1/dreamer/docs?name='+encodeURIComponent(name));showDetail(d.name,[el('div','prose',d.text)],'Source documentation');}catch(e){note(e.message,true);}},true));showDetail('Using Hapa Dreamer',[links,el('div','prose',docs.text)],'Guide & requirements');}catch(e){note(e.message,true);}}
+async function openGuide(){try{const docs=await api('/v1/dreamer/docs?name=README.md');const links=el('div','tags');for(const name of ['docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/BUILD_SCOPE.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/VISIBILITY.md','docs/LINEAGE.md','docs/KNOWLEDGE_DELIVERY.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md'])links.append(button(name.split('/').pop().replace('.md',''),async()=>{try{const d=await api('/v1/dreamer/docs?name='+encodeURIComponent(name));showDetail(d.name,[el('div','prose',d.text)],'Source documentation');}catch(e){note(e.message,true);}},true));showDetail('Using Hapa Dreamer',[links,el('div','prose',docs.text)],'Guide & requirements');}catch(e){note(e.message,true);}}
 $('#visibility-button').addEventListener('click',openVisibility);
 $('#docs-button').addEventListener('click',openGuide);$('#mobile-docs-button').addEventListener('click',openGuide);
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){const search=$('#content input[type="search"]');if(search){e.preventDefault();search.focus();}}});

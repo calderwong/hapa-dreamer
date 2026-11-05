@@ -13,6 +13,10 @@ def main():
     parser.add_argument('--data',default=str(Path(__file__).resolve().parents[1]/'data'))
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('queue');sub.add_parser('coverage')
+    p=sub.add_parser('discover');p.add_argument('file');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=30);p.add_argument('--watermark')
+    p=sub.add_parser('save-discovery');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
+    p=sub.add_parser('saved-discovery');p.add_argument('--before',type=int)
+    p=sub.add_parser('discovery-detail');p.add_argument('id')
     p=sub.add_parser('serve');p.add_argument('--port',type=int,default=8824)
     p=sub.add_parser('refresh');p.add_argument('--sources',required=True);p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('evidence');p.add_argument('--query',default='');p.add_argument('--kind',default='');p.add_argument('--source',default='')
@@ -65,6 +69,15 @@ def main():
         elif cmd=='serve':
             from .server import serve
             serve(args.data,args.port);return 0
+        elif cmd in {'discover','save-discovery','saved-discovery','discovery-detail'}:
+            from . import discovery
+            if cmd in {'discover','save-discovery'}:
+                p=Path(args.file)
+                if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+                payload=json.loads(p.read_text())
+                result=discovery.search(app,payload,args.after,args.limit,args.watermark) if cmd=='discover' else ({'ok':True,'dry_run':True,'effects':'Save criteria or frozen exact identities only; no dispatch'} if args.dry_run else discovery.save(app,payload,args.request_key))
+            elif cmd=='saved-discovery':result=discovery.saved(app,args.before)
+            else:result=discovery.detail(app,args.id)
         elif cmd=='status':result=app.overview()
         elif cmd=='capabilities':result=app.capabilities()
         elif cmd=='coverage':result=app.source_coverage()

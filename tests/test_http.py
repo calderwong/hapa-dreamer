@@ -78,6 +78,21 @@ class HttpTests(unittest.TestCase):
         h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'unknown-call-001'}
         status,_,_=self.request('POST','/v1/dreamer/generate',h,'{}');self.assertEqual(status,404)
 
+    def test_discovery_shared_read_save_and_reopen_routes(self):
+        h={'Authorization':'Bearer '+self.token}
+        self.assertEqual(self.request('GET','/v1/dreamer/discovery')[0],401)
+        status,_,body=self.request('GET','/v1/dreamer/discovery?type=record&sort=title',h)
+        self.assertEqual(status,200);self.assertEqual(json.loads(body)['items'],[])
+        h.update({'Content-Type':'application/json','Idempotency-Key':'http-discovery-save'})
+        payload=json.dumps({'mode':'query','title':'Records','author':'Fixture reader','criteria':{'type':'record'}})
+        status,_,body=self.request('POST','/v1/dreamer/discovery/save',h,payload)
+        self.assertEqual(status,200);saved=json.loads(body)
+        self.assertEqual(saved,json.loads(self.request('POST','/v1/dreamer/discovery/save',h,payload)[2]))
+        status,_,body=self.request('GET','/v1/dreamer/discovery/detail?id='+saved['id'],h)
+        self.assertEqual(status,200);self.assertEqual(json.loads(body)['mode'],'query')
+        self.assertEqual(self.request('GET','/discovery.js')[0],200)
+        self.assertEqual(self.request('GET','/v1/dreamer/discovery?sort=unsupported',h)[0],400)
+
     def test_research_routes_require_authority_and_valid_frozen_inputs(self):
         h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-research-prepare'}
         self.assertEqual(self.request('POST','/v1/dreamer/research/prepare',{'Content-Length':'2'},'{}')[0],401)
