@@ -219,7 +219,7 @@ def advance(app,p,key):
         r=row(db,rid);u=unpack(db.execute('SELECT * FROM units WHERE run_id=?',(rid,)).fetchone())['result']
         state='needs_attention' if failure else 'running' if receipt.get('launch',{}).get('running') else receipt.get('execution',{}).get('state','prepared')
         if receipt and not receipt.get('launch',{}).get('running') and receipt.get('last_launch_exit',{}):
-            if receipt['last_launch_exit'].get('state')=='held':state='held'
+            if receipt['last_launch_exit'].get('state')=='held' and receipt['last_launch_exit'].get('at',0)>=receipt.get('execution',{}).get('reconciled_at',0):state='held'
         if receipt and receipt.get('stop_requested'):state='stop_requested' if receipt.get('launch',{}).get('running') else 'stopped'
         if (u.get('pending') or {}).get('key')==action_key:
             u.update(pending=None,error=failure,checked_at=now())

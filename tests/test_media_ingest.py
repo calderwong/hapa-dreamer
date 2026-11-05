@@ -85,6 +85,14 @@ class IngestTests(unittest.TestCase):
         self.advance(rid,'dispatch')
         self.assertEqual(self.app.run(rid)['status'],'running')
 
+    def test_reconciled_interruption_keeps_old_hold_visible_without_masking_continuation(self):
+        rid=self.prepare();self.advance(rid,'prepare')
+        self.current.update(last_launch_exit={'state':'held','at':10,'error':'Earlier interrupted coordinator'},execution={'state':'yielded','attempts':[{'state':'interrupted'}],'reconciled_at':20})
+        self.advance(rid,'reconcile');saved=self.app.run(rid)
+        self.assertEqual(saved['status'],'yielded');self.assertEqual(saved['media_ingest']['receipt']['last_launch_exit']['error'],'Earlier interrupted coordinator')
+        self.current['last_launch_exit']['at']=30
+        self.advance(rid,'reconcile','newer-native-hold');self.assertEqual(self.app.run(rid)['status'],'held')
+
     def test_partial_native_result_cannot_satisfy_cycle(self):
         rid=self.prepare();self.advance(rid,'prepare');self.advance(rid,'inspect')
         self.assertEqual(self.app.run(rid)['media_ingest']['verified_indexed_items'],3)
