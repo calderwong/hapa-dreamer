@@ -150,6 +150,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/v1/dreamer/native-cards/artwork':return self.respond(200,artwork.read(app,param('run_id'),int(param('ordinal','0')),param('revision')),'image/png')
                 elif path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/card-runs/compare':result=comparison.compare(app,param('left'),param('right'),int(param('after','0')))
+                elif path=='/v1/dreamer/native-cards/gallery':
+                    from . import gallery
+                    result=gallery.search(app.sources,param('run_id'),query=param('q'),artwork=param('artwork'),custody=param('custody'),state=param('state'),order=param('order','forward'),after=int(param('after','0')),limit=int(param('limit','6')),watermark=param('watermark') or None)
                 elif path=='/v1/dreamer/native-cards/runs':result=native_cards.catalog(app.sources,param('after',''))
                 elif path=='/v1/dreamer/native-cards/designs':result=native_cards.designs(app.sources,param('run_id'),int(param('after','0')),int(param('limit','12')))
                 elif path=='/v1/dreamer/native-cards/design':result=native_cards.inspect(app,param('run_id'),int(param('ordinal','0')))

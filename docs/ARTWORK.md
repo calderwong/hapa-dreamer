@@ -72,8 +72,56 @@ page width390, dialog356 and image295: no horizontal overflow. Process inspectio
 found no remaining artwork-reader/diskutil/test children. Screenshots and a
 scoped delivery receipt live in sibling outputs/hapa-dreamer.
 
-This delivers saved artwork discovery and source drill-down. It does not complete
-variant comparison, full gallery filters, batch execution controls, paid generation,
-independent custody verification or all DRM-44 acceptance. Native receipt claims
-remain owner-reported. Continue by connecting frozen model-run comparison to
-these existing artifact views; do not rebuild the reader or queue.
+This original checkpoint delivered artwork discovery and source drill-down.
+Subsequent comparison and batch controls are in CARD_COMPARISON.md and
+CARD_CONTROLS.md; the searchable gallery extension is below. Paid generation,
+independent custody verification and complete DRM-44 acceptance remain separate.
+Native receipt claims stay owner-reported; reuse these delivered components.
+
+
+## Searchable gallery and exact design return — November 5
+
+The artwork run picker now pages through every admitted native run instead of
+stopping at its first25. In a run, search all six design fields; filter saved versus
+missing artwork receipts, recorded versus unrecorded custody and exact native
+state. Traverse native design order forwards or backwards. Native position is
+not a date or relevance score. Receipt presence does not prove a file is currently
+available, independent custody verification, publication or human acceptance.
+
+Each response inspects up to64 positions until6 results match. The UI shows the
+inspected range and remaining positions, including empty intermediate ranges;
+Continue gallery search reaches the rest. Unreadable designs remain separately
+visible rather than disappearing under a filter. Previous results retains the
+same criteria/direction. Open a design to read A–F directly, then Back to gallery
+results returns to the same selection. Native missing fields are explicit;
+reading does not create a candidate or perform another design review.
+
+Shared reader: `dreamer/gallery.py`. GET `/v1/dreamer/native-cards/gallery` accepts
+`run_id`, `q`, `artwork` (empty/saved/pending), `custody` (empty/recorded/not_recorded),
+`state`, `order` (forward/reverse), `after`, `limit` (1–6), `watermark`.
+CLI `native-card-gallery RUN --query TEXT --artwork saved --order reverse`
+uses equivalent arguments (`--query` corresponds to `q`). No action writes.
+The continuation binds criteria, direction, page size, native control revision,
+source plan/config and registered route. Changed commitments require starting
+again. V2 per-Card files are separately observed; this is not a frozen corpus
+or model comparison. Use the existing frozen comparison for exact run history.
+
+Limits and amplification are recorded in PROCESS_REVIEW.md. Existing metadata
+bounds and external image resolver are reused; no new persistent index, media
+cache, generator or native worker is introduced. Five focused gallery cases
+cover sparse continuation, reverse ordering, exact receipts, changed selections,
+unavailable metadata, response limits, empty runs, no-write history and CLI
+parity. Authentication includes the new route. Full application357tests passed
+in14.925seconds before live browser qualification.
+
+Live qualification used the existing85-Card Italian run. A reverse search for
+Whispers of the Heart crossed an empty64-position range and found the exact
+result in the remaining21. The browser opened all six fields, identified the
+native missing fields, displayed saved artwork and returned with criteria and
+page intact. Width/scroll390px and dialog343px; sampled console empty. API/CLI/
+domain results matched and neither native control digest nor Dreamer event head
+changed. Twenty warm selected metadata requests measured p95 0.0117s and maximum
+0.0127s; images and whole-corpus search are outside that measurement. Proof:
+`../outputs/hapa-dreamer/gallery-search-acceptance.json` relative to app root.
+Run-picker pagination beyond25 is source-wired; this real owner currently has
+six runs, so the live browser does not establish a >25-run catalog qualification.

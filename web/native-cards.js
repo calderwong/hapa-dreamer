@@ -21,13 +21,22 @@ function nativeOutputNodes(raw){
   if(d[key]!==undefined){const p=panel(label);p.append(typeof d[key]==='string'?el('p','prose',d[key]):jsonDetails('Read '+label.toLowerCase(),d[key]));nodes.push(p);}}
  nodes.push(jsonDetails('Original structured output · all native fields',raw),jsonDetails('Source spans and native commitments',raw.source));return nodes;
 }
-async function nativeCardDetail(run_id,ordinal){
+function nativeDesignNodes(d){
+ const nodes=[];
+ for(const [key,label] of [['name','A · Card name'],['description','B · Description'],['flavor_text','C · Flavor text']]){const p=panel(label);p.append(el('p','prose',d[key]||'Not recorded in this native design.'));nodes.push(p);}
+ const skills=panel('D · Skills and abilities');
+ for(const a of d.abilities||[]){skills.append(el('h3','',a.name||'Unnamed ability'));for(const [key,label] of [['purpose','Purpose'],['trigger','Trigger'],['effect','Effect'],['limits','Limits'],['implementation_status','Implementation status']])skills.append(el('p','prose',label+': '+(a[key]||'Not recorded.')));}
+ if(!d.abilities?.length)skills.append(el('p','muted','No abilities recorded.'));nodes.push(skills);
+ const parameters=panel('E · Parameters');for(const p of d.parameters||[])parameters.append(el('p','prose',typeof p==='object'&&p!==null?JSON.stringify(p):String(p)));if(!d.parameters?.length)parameters.append(el('p','prose',d.no_parameters_reason||'No parameters or explanation recorded.'));nodes.push(parameters);
+ const prompt=panel('F · Image prompt');prompt.append(el('p','prose',d.image_prompt||'Not recorded.'));nodes.push(prompt);return nodes;
+}
+async function nativeCardDetail(run_id,ordinal,returnTo=null){
  showDetail('Native Card',[el('p','loading','Reading exact native output…')]);
  try{const d=await api('/v1/dreamer/native-cards/design?'+new URLSearchParams({run_id,ordinal})),form=el('form'),status=el('p','muted',d.missing_fields.length?'Needs completion: '+d.missing_fields.join('; '):'All fields still require explicit review.');status.setAttribute('role','status');
  const save=el('button','hapa-btn','Pin for six-field review');save.type='submit';form.append(field('author','Review attribution','text','Codex /root'),status,save);
- showDetail(d.draft.name,[el('p','prose',d.draft.description),...artworkNodes(d),...nativeOutputNodes(d.raw),d.existing_design?button('Open existing reviewed Dreamer design',()=>recordDetail(d.existing_design)):form],'Saved native output · '+d.native_state);
+ showDetail(d.draft.name,[...(returnTo?[button('Back to gallery results',returnTo,true)]:[]),...nativeDesignNodes(d.draft),...artworkNodes(d),...nativeOutputNodes(d.raw),d.existing_design?button('Open existing reviewed Dreamer design',()=>recordDetail(d.existing_design)):form],'Saved native output · '+d.native_state);
  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;status.textContent='Pinning this exact native edition…';try{const r=await api('/v1/dreamer/native-cards/pin',{run_id,ordinal,revision:d.revision,author:new FormData(form).get('author')},crypto.randomUUID());await recordDetail(r);}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
- }catch(e){showDetail('Native Card unavailable',[el('p','attention',e.message)]);}
+ }catch(e){showDetail('Native Card unavailable',[el('p','attention',e.message),...(returnTo?[button('Back to gallery results',returnTo,true)]:[])]);}
 }
 function nativeCandidateDetail(r){
  const nodes=[button('Inspect native artwork and receipt',()=>nativeCardDetail(r.body.run_id,r.body.ordinal),true),el('p','prose',r.body.draft.description),...nativeOutputNodes(r.native_output),button('Complete six-field review',()=>nativeReviewEditor(r))];

@@ -27,6 +27,7 @@ def main():
     p=sub.add_parser('discovery-detail');p.add_argument('id')
     p=sub.add_parser('related-discussions');p.add_argument('--anchor',required=True);p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=20);p.add_argument('--watermark')
     p=sub.add_parser('compare-card-runs');p.add_argument('left');p.add_argument('right');p.add_argument('--after',type=int,default=0)
+    p=sub.add_parser('native-card-gallery');p.add_argument('run_id');p.add_argument('--query',default='');p.add_argument('--artwork',default='');p.add_argument('--custody',default='');p.add_argument('--state',default='');p.add_argument('--order',default='forward');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=6);p.add_argument('--watermark')
     p=sub.add_parser('native-card-artwork');p.add_argument('run_id');p.add_argument('ordinal',type=int);p.add_argument('--revision',required=True)
     p=sub.add_parser('native-card-runs');p.add_argument('--after',default='')
     p=sub.add_parser('native-card-designs');p.add_argument('run_id');p.add_argument('--after',type=int,default=0)
@@ -296,6 +297,9 @@ def main():
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             result={'ok':True,'dry_run':True,'effects':'Save attributed comparison review only'} if args.dry_run else comparison.review(app,json.loads(p.read_text()),args.request_key)
+        elif cmd=='native-card-gallery':
+            from . import gallery
+            result=gallery.search(app.sources,args.run_id,query=args.query,artwork=args.artwork,custody=args.custody,state=args.state,order=args.order,after=args.after,limit=args.limit,watermark=args.watermark)
         elif cmd=='native-card-artwork':
             from . import artwork
             raw=artwork.read(app,args.run_id,args.ordinal,args.revision)

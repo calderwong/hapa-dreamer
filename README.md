@@ -13,7 +13,9 @@ Native Hell Week output now connects through explicit six-field review to the
 same design/set/queue workflow; original evidence and warnings stay attached.
 See [native Card review](docs/NATIVE_CARDS.md). Overview and Cards now open
 a [saved artwork gallery](docs/ARTWORK.md), with original prompts, model settings
-and native custody receipts. Images are read from the existing external store.
+and native custody receipts. Search within a saved run, filter artwork/custody
+receipts and native state, reverse native order, and return from six-field detail
+to the same results. Images are read from the existing external store.
 Saved runs now support [frozen Card comparison](docs/CARD_COMPARISON.md):
 model/settings/subset differences, explicit design branches, independent output
 receipts and attributed reviews. Open a run → Prepare another model comparison.

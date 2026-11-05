@@ -319,3 +319,22 @@ media access. Full native DB quota enforcement remains a separate open gap.
 Synthetic fixtures use the existing one-child test route and retain cleanup;
 owner code rollback is Git, prior article is already native immutable history.
 No live withdrawal, restoration, worker resumption or deletion is qualification.
+
+
+## Gallery discovery — native metadata only
+
+The gallery search starts no process and writes no store. One request reads one
+native control file (<=16 MiB), one v1 source plan (<=16 MiB) or v2 storage config
+(<=16 KiB), and inspects at most64 designs until at most6 match. V2 per-Card JSON
+is <=256 KiB and processed sequentially, at most16 MiB encoded per request.
+Selected design/provenance remains <=128 KiB; response <=240 KiB. No persistent
+index, image copy, cache or corpus scan is added. JSON object expansion is runtime
+memory, not an RSS guarantee; existing file-read limits apply. Gallery images
+reuse the existing six-lazy-image external resolver and its owned-child bounds.
+
+Continuation advances by inspected native ordinal, including unavailable cards,
+without replaying the prior range. Query, filters, direction, page size, source
+route, control and plan/config revision bind the watermark; a change refuses.
+V2 Card files are independently read observations, not an immutable corpus
+snapshot. The frozen model comparison remains the exact historical mechanism.
+Repeated metadata reads are passive and consume no model/native allocation.

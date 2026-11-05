@@ -4,6 +4,13 @@
 
 ## Current delivery boundary
 
+The saved Card gallery now searches six-field text, filters artwork/custody/native
+state, traverses native order both ways and continues through sparse results.
+Run choices are paginated. Native detail exposes A–F and returns to the same
+filtered page. Real85-Card navigation, source/read-only parity, narrow layout and
+357 full tests passed. Twenty selected metadata reads measured p95~12ms; this
+is not corpus-wide or image performance. See [artwork discovery](ARTWORK.md).
+
 Explicit knowledge withdrawal now has source and synthetic browser qualification:
 prepare → check → apply → independent readback replaces a current research/search
 projection with an attributed notice while retaining original history. One write,
