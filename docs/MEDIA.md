@@ -8,6 +8,19 @@ Dreamer reads its registered catalog without importing or initializing Raw Libra
 
 ## Incremental known-Photos changes — November 5
 
+**Interrupted requests:** for new revision/discovery requests, an idle launcher
+with an unfinished execution must use **Reconcile interrupted request** before
+another start. The owner checks exact job/locks, current controls, clean child
+receipts and preserved results. **Continue this Photos request** then uses the
+same request and remaining allowance. Interrupted attempts and earlier reasons
+stay visible, with retained-call counts/digests and native history references.
+Missing/failed leaf receipts remain held; stops and expiry never reset. Real
+launchd qualification survived two coordinator exits with synthetic media, three
+starts and exactly one observe/backup/index operation each.388 application tests
+passed; synthetic browser reconcile→continue→complete→release, keyboard/narrow
+layout and fixture cleanup passed. See native `dreamer_ingest/CONTINUATION.md`
+and `outputs/hapa-dreamer/request-continuation-*.json` for the qualified boundaries.
+
 Media → **Check next Photos changes** prepares one metadata-only request, with
 1–512 known identities per page. **Start this Photos batch** executes it through
 the registered native owner. Saved results show the frozen round, committed
@@ -39,7 +52,8 @@ exited/released; historical tables/config/controls were unchanged. Proofs are
 launch proof returned to its process/temp baseline. The bounded native graph,
 shared reservations and full-round forecast limitations are in Raw Library's
 `dreamer_ingest/DELTAS.md`. Video discovery, complete-round throughput and generic
-coordinator-crash resumption remain unqualified. No recurring schedule was added.
+mid-leaf crash resumption remain unqualified. Clean checkpoint continuation is
+qualified as described above. No recurring schedule was added.
 
 The real candidate then completed selected revision delivery in119.941s:
 3,776,187-byte current original freshly verified externally, newer metadata

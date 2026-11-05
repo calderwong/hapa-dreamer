@@ -4,6 +4,15 @@
 
 ## Current delivery boundary
 
+Interrupted revision/discovery requests now expose reconciliation and continuation
+from verified native checkpoints. A real launchd proof survived two coordinator
+exits with synthetic media; each media operation ran once, three attempts remained
+consumed, original limits/history unchanged and exact cleanup passed.388 full app
+tests and56 distinct native checks passed; browser continuation controls qualified
+with explicit synthetic receipts. Four exact owner registrations are deployed.
+Mid-leaf ambiguity and failed-call retry retain owner review; this is not universal
+crash recovery. No production Photos job was interrupted or restarted for proof.
+
 Incremental known-Photos metadata discovery is deployed. Two real requests
 continued the same frozen311,048-ID round from0→128→256, preserving the first
 page and avoiding a repeated census. First request74.772s; continuation4.862s,
