@@ -232,3 +232,14 @@ separate allowed loopback check and final suite passed. No native capture test
 or worker was started. Live owner preview returned in 0.429 seconds: 243 files,
 2,266,788,225 captured bytes, zero prior cursor bytes. This is a dated metadata
 observation, not a throughput estimate for ingest or a complete recovery proof.
+
+Publication boundary follow-up: native25c5acc changes no spawn graph, schema or
+private state. Synthetic stage holds2.96 MiB of source/test/static Unicode data;
+47 targeted native tests execute in-process with temporary SQLite fixtures.
+Initial three errors were missing static Unicode fixture data, not failed native
+execution; the complete corrected targeted set passed2.368s. The native installer
+verified all seven before/after hashes and wrote source/docs/tests only. App's
+new publication telemetry has no process boundary; 11 capture/preview tests
+passed0.823s including the prior owned-child cleanup proof. App rollbackc5be2f6;
+native rollback0857217. No production data backup, cleanup, worker resumption or
+hard-deadline/full-corpus acceptance is claimed.

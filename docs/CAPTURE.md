@@ -127,3 +127,33 @@ cursors, 0.429 seconds. Saved Dreamer run:
 These are observed file bytes, not newly unique messages. 137 application cases
 and six transport cases pass; process cleanup and parity evidence are described
 in PROCESS_REVIEW.md. Native capture and recovery acceptance remain open.
+
+## Capture completion versus reading publication
+
+Native Ledger commit `25c5acc` records publication pending, started, result and
+interrupted receipts separately from committed capture. Bulk runs preserve their
+completed capture status when publication is interrupted. `--defer-publication`
+leaves indexed messages searchable and retains an explicit pending reading view.
+Paused/incomplete/exhausted runs never admit a new whole-corpus publication;
+operator pause is checked under the writer lock immediately before admission.
+An admitted automatic publication uses the remaining lease minus one second,
+with cooperative SQL/loop/pre-commit checks. Expiry rolls back the new edition;
+old citations and the last usable edition remain readable.
+
+Dreamer shows the native publication receipt separately from capture status and
+includes its reason/watermark/edition or error in event history. A legacy capture
+without these events displays **not recorded**, never a fabricated success or
+failure. Selected payload omissions are counted. Tests cover expired admission,
+explicit deferral, two successive publication interruptions, two mid-build
+deadlines and rollback after unit insertion; 47 native cases and 11 Dreamer
+capture/preview cases passed. Native source installation used seven exact file
+hash preconditions; no private native state or worker was changed. Source rollback
+baseline is `0857217`; Dreamer's source baseline for this extension is `c5be2f6`.
+
+This repair does not make publication incrementally resumable or establish a hard
+OS deadline. Source prefix verification, whole-projection memory and native
+recovery/storage admission remain open before full capture. A known publication
+timeout needs a feasible changed plan, not an automatic repeated rebuild. The
+read-only preview registration was explicitly updated to the reviewed native
+source digest, preserving its exact database identity and fixed arguments; the
+prior digest and correction are retained in Dreamer event history.

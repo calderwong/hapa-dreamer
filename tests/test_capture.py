@@ -52,6 +52,18 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual([x['seq'] for x in second['items']],[2,3]);self.assertIsNone(second['next_cursor'])
         self.assertNotIn('PRIVATE',json.dumps(first))
 
+    def test_publication_failure_is_distinct_from_capture_and_keeps_reason_visible(self):
+        self.populate()
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE bulk_runs SET status='complete',pause_requested=0")
+            db.execute('INSERT INTO bulk_events VALUES(?,?,?,?,?)',(4,'bulk:1','publication_result','2026-01-03',json.dumps({'ok':False,'status':'publication_deferred','reason':'execution_window_exhausted','source_watermark':10,'private_path':'PRIVATE'})))
+        r=capture.status(self.sources)
+        self.assertEqual(r['bulk']['status'],'complete')
+        pub=r['bulk']['reading_publication'];self.assertEqual(pub['receipt']['reason'],'execution_window_exhausted')
+        self.assertEqual(pub['omitted_payload_fields'],1);self.assertNotIn('PRIVATE',json.dumps(r))
+        event=capture.events(self.sources,'turns-ledger','bulk:1',after=3)['items'][0]
+        self.assertEqual(event['data']['source_watermark'],10);self.assertEqual(event['omitted_payload_fields'],1)
+
     def test_missing_telemetry_is_unknown_and_unfinished_receipt_is_not_liveness(self):
         with sqlite3.connect(self.path) as db:
             db.execute('DROP TABLE refresh_events');db.execute('DROP TABLE bulk_events')

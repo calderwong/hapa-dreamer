@@ -68,6 +68,13 @@ def inspect(db):
             last=db.execute("SELECT seq,recorded_at FROM bulk_events WHERE run_id=? AND kind='batch' ORDER BY seq DESC LIMIT 1",(run,)).fetchone()
             bulk['last_committed_batch']=dict(last) if last else None
             bulk['event_watermark']=db.execute('SELECT MAX(seq) FROM bulk_events WHERE run_id=?',(run,)).fetchone()[0]
+            publication=db.execute("SELECT seq,kind,recorded_at,substr(payload_json,1,65537) AS payload_json FROM bulk_events WHERE run_id=? AND kind IN ('publication_pending','publication_started','publication_result','publication_interrupted') ORDER BY seq DESC LIMIT 1",(run,)).fetchone()
+            bulk['reading_publication']=None
+            if publication:
+                value=payload(publication['payload_json'])
+                fields={'ok','status','reason','edition','source_watermark','error_type','capture_status','capture_progress','publication_started','mode'}
+                bulk['reading_publication']={'seq':publication['seq'],'kind':publication['kind'],'recorded_at':publication['recorded_at'],
+                    'receipt':{k:v for k,v in value.items() if k in fields},'omitted_payload_fields':len(set(value)-fields)}
             bulk['pending_bytes']=max(0,bulk['captured_bytes']-bulk['processed_bytes'])
             bulk['bytes_per_active_second']=max(0,bulk['processed_bytes']-bulk['initial_bytes'])/bulk['active_seconds'] if bulk['active_seconds']>0 else None
             bulk['rate_basis']='Historical cursor advancement per recorded active second; excludes recovery, publication and other harnesses. No live ETA.'
@@ -100,7 +107,7 @@ def events(sources,source,run_id,after=0,watermark=None,limit=30):
         if watermark>high:raise Refusal('source_revision_changed','Capture history is behind the requested watermark.',409)
         rows=db.execute('SELECT seq,kind,recorded_at,substr(payload_json,1,65537) AS payload_json FROM bulk_events WHERE run_id=? AND seq>? AND seq<=? ORDER BY seq LIMIT ?',
                         (run_id,after,watermark,limit+1)).fetchall()
-    allowed={'files','captured_bytes','previous_cursor_bytes','inventory_digest','file_ordinal','start','end','messages_added','state','attempt','error_code','status','budget_seconds','retry_gaps','pid'}
+    allowed={'files','captured_bytes','previous_cursor_bytes','inventory_digest','file_ordinal','start','end','messages_added','state','attempt','error_code','status','budget_seconds','retry_gaps','pid','ok','reason','edition','source_watermark','error_type','capture_status','capture_progress','publication_started','mode'}
     items=[]
     for row in rows[:limit]:
         data=payload(row['payload_json'])
