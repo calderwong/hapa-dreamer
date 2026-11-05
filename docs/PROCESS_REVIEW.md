@@ -10,7 +10,16 @@ Test harness: one parent unittest process → at most one exact Python server ch
 
 New store/source operations do not launch owners. Server lifetime is explicit foreground process ownership, not an execution lease for a corpus worker. Startup validates an existing initialized store and token; initialization is a separate command. No static/UI GET mutates the store. Session state is bounded in process memory (32 sessions, 30-minute expiry).
 
-Bounded control storage: 128 MiB aggregate including SQLite/journal/control files, 8 MiB reserve, database maximum 28,672 × 4,096-byte pages (112 MiB). Admission occurs inside the writer transaction; request/result boundaries and byte ceilings refuse oversized units. No media cache, original, model weights or implicit independent backup. Exact event chain and record editions protect logical history on this device; independent-device recovery is not yet qualified. Complete retention/correction/repeated-process-interruption proof remains DRM-51.
+Bounded control storage: 128 MiB aggregate, 8 MiB commit reserve and an upper
+112 MiB database ceiling. The actual per-transaction database ceiling is lower
+when existing control files, a complete original-page rollback journal and the
+2 MiB prepared-file allowance consume the aggregate. All runtime directories,
+files, WAL/SHM, logs, checkpoints and abandoned packets count. Writer admission
+is serialized by SQLite; redirected directories/special files refuse. Cache
+spill is disabled and temporary SQL data stays in memory. See the current
+[storage admission contract](OVERVIEW.md#space-for-the-next-operation).
+No media cache, originals, weights, cleanup or independent backup is introduced.
+Independent-device recovery remains unqualified; restoration work stays deferred.
 
 Expected first scope: ten registered adapters, up to 800 dated repository observations, selected owner boards, two compact media status files, one metrics projection, one source document and Ledger metadata. The two largest saved source JSON files are approximately 9 MiB each, read sequentially; peak Python parse memory is estimated below 256 MiB, not an RSS enforcement claim. Actual elapsed time and saved bytes will be measured on first refresh. No scale beyond these bounds is admitted by this review.
 

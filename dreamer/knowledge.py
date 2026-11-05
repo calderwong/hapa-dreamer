@@ -66,10 +66,14 @@ def render(record, author, evidence):
 
 
 def immutable(path, data):
+    # All three delivery adapters use this writer inside Store.mutation's
+    # shared two-MiB reservation. Largest packet is 512 KiB; no media payloads.
+    if not isinstance(data, bytes) or len(data) > 512 * 1024:
+        raise Refusal('delivery_file_limit', 'A prepared control file exceeds its 512 KiB limit.', 413)
     if path.is_symlink():
         raise Refusal('delivery_file_changed', 'Prepared delivery file is redirected.')
     if path.exists():
-        if path.read_bytes() != data:
+        if path.stat().st_size != len(data) or path.read_bytes() != data:
             raise Refusal('delivery_file_changed', 'Prepared delivery bytes differ; retained evidence requires reconciliation.')
         return
     with os.fdopen(os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'wb') as f:

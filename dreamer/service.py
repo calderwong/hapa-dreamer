@@ -54,6 +54,7 @@ class Dreamer:
             attach(self,db,runs,'run')
             queue = {r[0]: r[1] for r in db.execute('SELECT state,count(*) FROM queue GROUP BY state')}
             last = db.execute('SELECT at FROM events ORDER BY seq DESC LIMIT 1').fetchone()
+            storage = self.store.storage_budget(db)
         for source in sources:
             source['body'].pop('record_ids', None)
         from .narrative import current
@@ -64,7 +65,7 @@ class Dreamer:
                 'dashboard': dashboard,
                 'runs': runs, 'card_queue': queue, 'last_durable_advance': last[0] if last else None,
                 'synopsis': narrative_current['items'], 'synopsis_state':{k:v for k,v in narrative_current.items() if k!='items'}, 'capabilities': self.capabilities(),
-                'limits': {'local_control_bytes': self.store.footprint(), 'local_ceiling_bytes': 128 * 1024 * 1024},
+                'limits': storage,
                 'note': 'Saved source observations retain their own dates; opening this view starts no work.'}
 
     def refresh(self, selected, request_key):

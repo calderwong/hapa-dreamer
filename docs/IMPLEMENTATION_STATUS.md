@@ -4,6 +4,13 @@
 
 ## Current delivery boundary
 
+Shared storage admission now reserves the full rollback allowance and delivery
+files before writes and enforces remaining database growth inside SQLite.
+Overview exposes the resulting usable headroom. Source, full-suite and browser
+checks passed; see [storage acceptance](OVERVIEW.md#space-for-the-next-operation).
+DRM-26 remains open for native-owner quota and withdrawal qualification; this
+repair does not claim fleet enforcement or resume restoration.
+
 Finite-run control now distinguishes no progress from pause, cancel, expiry and
 completion. After one unchanged owner transition, repeats append no observation
 or attempt. Independent stages still complete, while a changed receipt can

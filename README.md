@@ -58,6 +58,10 @@ Cycles now distinguish **No progress** when an owner result is unchanged.
 Repeated advances stop appending activity; independent work can finish, and
 changed owner receipts can continue the same cycle. See [finite-run controls](docs/CYCLES.md#changed-results-and-no-progress).
 
+Overview's **Space for the next operation** shows actual control-file usage and
+safe database growth after journal/delivery/commit reservations. New work holds
+when it cannot fit; saved results remain readable. See [storage admission](docs/OVERVIEW.md#space-for-the-next-operation).
+
 **Mining** connects selected evidence to reviewable Card, decision, intention,
 task, skill, lesson, question, research-lead and Lore candidates. Open evidence →
 **Mine candidates from this evidence**; submit the agent/operator findings, review

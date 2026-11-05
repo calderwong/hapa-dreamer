@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import json
 import os
+import stat
 from pathlib import Path
 import sqlite3
 import time
@@ -12,6 +13,8 @@ from datetime import datetime, timezone
 MAX_RECORD_BYTES = 256 * 1024
 MAX_LOCAL_BYTES = 128 * 1024 * 1024
 COMMIT_RESERVE = 8 * 1024 * 1024
+PREPARED_FILE_RESERVE = 2 * 1024 * 1024
+MAX_DATABASE_BYTES = 112 * 1024 * 1024
 
 
 def now():
@@ -53,6 +56,8 @@ class Store:
         self.path = self.root / 'dreamer.sqlite'
 
     def initialize(self):
+        if self.root.exists() and self.footprint() + COMMIT_RESERVE + PREPARED_FILE_RESERVE > MAX_LOCAL_BYTES:
+            raise Refusal('storage_held', 'Initialization does not fit the shared control allocation.')
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         os.chmod(self.root, 0o700)
         with self.connect(initialize=True) as db:
@@ -69,11 +74,17 @@ class Store:
         db = sqlite3.connect(str(self.path) if initialize or write else self.path.as_uri() + '?mode=ro', uri=not (initialize or write), timeout=2, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA foreign_keys=ON')
+        # Queries must not spill an unaccounted temporary database outside root.
+        db.execute('PRAGMA temp_store=MEMORY')
         if initialize or write:
             db.execute('PRAGMA journal_mode=DELETE')
             db.execute('PRAGMA synchronous=FULL')
-            # Hard DB bound; aggregate admission counts journals/control files too.
-            db.execute('PRAGMA max_page_count=28672')
+            # One journal segment: no repeated spill headers or writes before
+            # the complete transaction has passed its aggregate admission.
+            db.execute('PRAGMA cache_spill=OFF')
+            if initialize:
+                page_size = db.execute('PRAGMA page_size').fetchone()[0]
+                db.execute('PRAGMA max_page_count=' + str(MAX_DATABASE_BYTES // page_size))
         else:
             db.execute('PRAGMA query_only=ON')
         deadline = time.monotonic() + 5
@@ -85,14 +96,57 @@ class Store:
 
     def footprint(self):
         total = 0
-        for directory, dirs, names in os.walk(self.root, followlinks=False):
+        def failed(error):
+            raise Refusal('storage_unavailable', 'Cannot account for all runtime storage; inspect the owner directory.') from error
+        for directory, dirs, names in os.walk(self.root, followlinks=False, onerror=failed):
+            current = Path(directory)
+            st = current.stat()
+            total += max(st.st_size, st.st_blocks * 512)
+            if any((current / name).is_symlink() for name in dirs):
+                raise Refusal('storage_symlink', 'Unexpected runtime directory symlink; no uncounted storage is admitted.')
             for name in names:
-                p = Path(directory) / name
-                if p.is_symlink():
-                    raise Refusal('storage_symlink', 'Unexpected runtime symlink; inspect the owner storage.')
-                st = p.stat()
+                p = current / name
+                st = p.lstat()
+                if not stat.S_ISREG(st.st_mode):
+                    raise Refusal('storage_symlink' if stat.S_ISLNK(st.st_mode) else 'storage_special_file',
+                                  'Unexpected runtime file type; inspect the owner storage.')
                 total += max(st.st_size, st.st_blocks * 512)
         return total
+
+    def storage_budget(self, db):
+        """Read the current aggregate budget; admission rechecks under the lock.
+
+        Existing files (including abandoned packets, WAL/SHM, logs/checkpoints)
+        plus a rollback image of every original DB page, two MiB of bounded
+        delivery files and the commit reserve must fit before running any work.
+        SQLite's page ceiling then prevents hidden buffered growth at commit.
+        """
+        pages = db.execute('PRAGMA page_count').fetchone()[0]
+        page_size = db.execute('PRAGMA page_size').fetchone()[0]
+        # Rollback entries: original page + page number/checksum. With spill
+        # disabled, 64 KiB covers the single aligned header and final padding.
+        journal = pages * (page_size + 8) + 65536
+        footprint = self.footprint()
+        growth = MAX_LOCAL_BYTES - footprint - journal - PREPARED_FILE_RESERVE - COMMIT_RESERVE
+        ceiling = min(MAX_DATABASE_BYTES // page_size, pages + growth // page_size)
+        return {'local_control_bytes': footprint, 'local_ceiling_bytes': MAX_LOCAL_BYTES,
+                'database_max_bytes': max(0, ceiling) * page_size,
+                'database_growth_available_bytes': max(0, ceiling - pages) * page_size,
+                'journal_reserved_bytes': journal, 'prepared_files_reserved_bytes': PREPARED_FILE_RESERVE,
+                'commit_reserved_bytes': COMMIT_RESERVE,
+                'state': 'storage_held' if growth < 0 or ceiling < pages else 'available',
+                'scope': 'Dreamer control files only; native owner quotas are separate. Rechecked under the writer lock.'}
+
+    def admit_storage(self, db):
+        budget = self.storage_budget(db)
+        if budget['state'] == 'storage_held':
+            raise Refusal('storage_held', 'Database, rollback journal and prepared delivery files do not fit the shared control allocation; no eviction or quota increase was performed.')
+        page_size = db.execute('PRAGMA page_size').fetchone()[0]
+        ceiling = budget['database_max_bytes'] // page_size
+        actual = db.execute('PRAGMA max_page_count=' + str(ceiling)).fetchone()[0]
+        if actual != ceiling:
+            raise Refusal('storage_held', 'SQLite could not enforce the admitted database ceiling.')
+        return budget
 
     def mutation(self, key, payload, operation):
         if not isinstance(key, str) or not 8 <= len(key) <= 200:
@@ -110,8 +164,7 @@ class Store:
                         raise Refusal('request_key_conflict', 'That request key belongs to different content.')
                     db.rollback()
                     return json.loads(old['response'])
-                if self.footprint() + COMMIT_RESERVE + len(raw) * 4 > MAX_LOCAL_BYTES:
-                    raise Refusal('storage_held', 'Shared local control allocation is full; no quota increase or eviction was performed.')
+                self.admit_storage(db)
                 result = operation(db)
                 if len(encoded(result).encode()) > MAX_RECORD_BYTES:
                     raise Refusal('response_too_large', 'Split the admitted work into smaller durable units.', 413)
@@ -120,6 +173,11 @@ class Store:
                     raise Refusal('storage_held', 'Commit would consume the reserved control space.')
                 db.commit()
                 return result
+            except sqlite3.DatabaseError as exc:
+                db.rollback()
+                if getattr(exc, 'sqlite_errorcode', None) == getattr(sqlite3, 'SQLITE_FULL', 13) or 'database or disk is full' in str(exc):
+                    raise Refusal('storage_held', 'This operation exceeds its admitted database allocation; accepted records are unchanged.') from exc
+                raise
             except BaseException:
                 db.rollback()
                 raise

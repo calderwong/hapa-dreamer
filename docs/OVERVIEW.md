@@ -44,3 +44,45 @@ Desktop and narrow screenshots are retained under `outputs/hapa-dreamer/` in
 the parent workspace. The owned test child exited and fixture roots returned to
 zero. The live app was replaced through its verified foreground handle; native
 pipelines and deferred restoration work were not started.
+
+
+## Space for the next operation
+
+November 5: Overview → **Space for the next operation** exposes the same current
+allowance returned by authenticated overview and CLI status. It distinguishes
+bytes already used from safe database growth after reserving a rollback journal,
+prepared delivery files and commit space. Details open by pointer or keyboard.
+It starts no work; admission recalculates under the shared SQLite writer lock.
+
+The aggregate remains 128 MiB with an 8 MiB commit reserve. Before a mutation,
+`Store` counts allocated-or-logical bytes (whichever is larger) for every file
+and directory under its control root, including WAL/SHM, logs, checkpoints,
+scratch and retained interrupted delivery packets. Symlink directories and
+special files refuse instead of escaping accounting. All application mutations
+use the same SQLite `BEGIN IMMEDIATE` lock, including delivery preparation.
+
+Admission reserves every original database page plus its journal entry overhead
+and 64 KiB alignment allowance, then 2 MiB for prepared files. The remaining
+space determines SQLite's hard `max_page_count`, capped at 112 MiB. Cache spill
+is disabled, so buffered growth cannot bypass that ceiling and repeated spill
+headers cannot enlarge the rollback reservation. Temporary SQL data stays in
+memory; this is a disk quota, not an RSS ceiling. Each delivery control file is
+bounded to 512 KiB; the largest adapter writes one packet, while knowledge writes
+at most a 128 KiB dossier plus a 64 KiB manifest. Existing packets are reused.
+SQLite-full rolls back the unit and returns a visible `storage_held` reason;
+previous accepted records and replay receipts remain intact. No quota increase,
+eviction, source deletion, media copy or new restoration path occurs.
+
+SQLite references: [page ceiling](https://sqlite.org/pragma.html#pragma_max_page_count)
+and [rollback/commit behavior](https://sqlite.org/atomiccommit.html). The admission
+formula is Dreamer's conservative implementation, not a claim about owner quotas.
+Native Second Brain/Builder/media storage enforcement and post-delivery native
+withdrawal remain separate unresolved qualification; DRM-26 is still open.
+
+Verification: five storage cases cover oversized internal writes twice with
+accepted receipts preserved, aggregate sidecars/directories, redirected paths,
+competing connections and bounded packet reuse. The full 266-case suite passed
+in 11.198 seconds. Live Overview shows the actual allowance, opens exact details
+by pointer/Enter, fits a 390px viewport and has no sampled console errors. The
+native work holds remain unchanged. Evidence is in the workspace's
+`outputs/hapa-dreamer/storage-admission-acceptance.json` and storage screenshots.
