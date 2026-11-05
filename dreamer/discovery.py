@@ -73,6 +73,18 @@ def target(item):
     return {k: item[k] for k in ['type', 'id', 'revision', 'digest']}
 
 
+def excerpt(text):
+    """Display an original prose field; matching still inspects full saved text."""
+    try:value = json.loads(text)
+    except (ValueError, TypeError):value = None
+    if isinstance(value, dict):
+        text = next((value[k] for k in ['text', 'summary', 'description', 'framing',
+                    'question', 'reason', 'objective', 'conclusion', 'purpose',
+                    'alternatives_tradeoffs', 'scope'] if isinstance(value.get(k), str)
+                    and value[k].strip()), 'Open this result to inspect its structured fields and exact sources.')
+    return text[:360] + ('…' if len(text)>360 else '')
+
+
 def _permit(app, db, typ, row):
     if typ == 'evidence':app.check_evidence(row)
     elif typ == 'record':app.permitted_record(db, row['id'], row['revision'])
@@ -184,7 +196,7 @@ def _search(app, db, query, after=0, limit=30, watermark=None, collect=False):
         known.sort(key=lambda r: r[query['date_kind']], reverse=query['sort']=='newest')
         matches = known + missing
     page = matches[after:after+limit]
-    for r in page:r['excerpt'] = r.pop('text')[:360]
+    for r in page:r['excerpt'] = excerpt(r.pop('text'))
     result = dict(schema='hapa.dreamer.discovery.v1', criteria=query, watermark=stamp,
                   items=page, total=len(matches), next_cursor=after+limit if after+limit < len(matches) else None,
                   facets=facets, unknown_dates_before_date_filter=unknown, coverage=coverage,
@@ -253,7 +265,7 @@ def detail(app, view_id):
                 if target(current) != ref:
                     items.append({**ref, 'visibility': {'code':'selection_changed', 'reason':'Mutable item changed after selection; its original commitment is retained.', 'rule':'frozen_selection'}, 'current_reference':target(current)})
                 else:
-                    current['excerpt'] = current.pop('text')[:360];items.append(current)
+                    current['excerpt'] = excerpt(current.pop('text'));items.append(current)
             except (Refusal, OSError, ValueError, KeyError, TypeError) as exc:
                 items.append({**ref, 'visibility': {'rule':'current_source_access', **reason(exc)}})
         view['items'] = items
