@@ -23,6 +23,7 @@ def main():
     p=sub.add_parser('save-discovery');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('saved-discovery');p.add_argument('--before',type=int)
     p=sub.add_parser('discovery-detail');p.add_argument('id')
+    p=sub.add_parser('compare-card-runs');p.add_argument('left');p.add_argument('right');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('native-card-artwork');p.add_argument('run_id');p.add_argument('ordinal',type=int);p.add_argument('--revision',required=True)
     p=sub.add_parser('native-card-runs');p.add_argument('--after',default='')
     p=sub.add_parser('native-card-designs');p.add_argument('run_id');p.add_argument('--after',type=int,default=0)
@@ -33,7 +34,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
+    for command in ['review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -218,6 +219,14 @@ def main():
         elif cmd=='refresh':
             selected=args.sources.split(',')
             result={'ok':True,'dry_run':True,'registered':all(s in app.sources.config for s in selected),'sources':selected,'effects':'Read selected native snapshots; write only Dreamer projections'} if args.dry_run else app.refresh(selected,args.request_key)
+        elif cmd=='compare-card-runs':
+            from . import comparison
+            result=comparison.compare(app,args.left,args.right,args.after)
+        elif cmd=='review-card-comparison':
+            from . import comparison
+            p=Path(args.file)
+            if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+            result={'ok':True,'dry_run':True,'effects':'Save attributed comparison review only'} if args.dry_run else comparison.review(app,json.loads(p.read_text()),args.request_key)
         elif cmd=='native-card-artwork':
             from . import artwork
             raw=artwork.read(app,args.run_id,args.ordinal,args.revision)

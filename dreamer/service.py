@@ -8,7 +8,7 @@ from pathlib import Path
 from .store import Store, Refusal, digest, encoded, now
 from .sources import Sources, replay_board
 
-KINDS = {'card_candidate','story_frame','research_brief','goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review','history_review'}
+KINDS = {'card_comparison_review','card_candidate','story_frame','research_brief','goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review','history_review'}
 LAYERS = {'factual','interpretive','lore'}
 
 
@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff'],
+                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -317,7 +317,7 @@ class Dreamer:
         kind=payload.get('kind'); title=required_text(payload,'title',500); body=payload.get('body'); refs=payload.get('source_refs',[])
         if kind not in KINDS or not isinstance(body,dict):raise Refusal('invalid_record','Unknown kind or invalid body.',400)
         if not isinstance(refs,list) or len(refs)>64 or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most 64 exact evidence IDs.',400)
-        if _db is None and (kind=='card_candidate' or body.get('schema')=='hapa.dreamer.native-card-design.v1' or body.get('native_projection')):
+        if _db is None and (kind in {'card_candidate','card_comparison_review'} or body.get('schema')=='hapa.dreamer.native-card-design.v1' or body.get('native_projection')):
             raise Refusal('native_review_route','Use the native Card review route to retain exact provenance.',400)
         rid=payload.get('id') or 'record:'+digest([key,kind])[:24]
         if not re.fullmatch(r'[A-Za-z0-9:_-]{1,160}',rid):raise Refusal('invalid_id','Invalid record ID.',400)
@@ -421,16 +421,26 @@ class Dreamer:
             if parent:
                 prior=db.execute('SELECT manifest FROM runs WHERE id=?',(parent,)).fetchone()
                 manifest=json.loads(prior[0]) if prior else {}
-                if manifest.get('kind')!='illustration' or manifest.get('set_id')!=set_id or manifest.get('set_revision')!=payload.get('set_revision'):
-                    raise Refusal('invalid_parent','A comparison run must preserve its parent’s exact Card set edition.',400)
+                if manifest.get('kind')!='illustration':raise Refusal('invalid_parent','Select a saved illustration parent.',400)
+                self.permitted_record(db,manifest['set_id'],manifest['set_revision'])
+                parent_manifest=manifest
             if not isinstance(payload.get('settings',{}),dict):raise Refusal('invalid_settings','Model settings must be a structured object.',400)
             members=json.loads(row['body'])['members'];run_id='art:'+digest([key,set_id])[:24]
+            selected=payload.get('member_ids')
+            if parent and selected is None and (set_id,payload['set_revision'])==(parent_manifest['set_id'],parent_manifest['set_revision']):selected=[m['id'] for m in parent_manifest['members']]
+            if selected is not None:
+                if not isinstance(selected,list) or not selected or any(not isinstance(x,str) for x in selected) or len(selected)!=len(set(selected)) or not set(selected)<=set(m['id'] for m in members):raise Refusal('invalid_subset','Choose 1–128 unique members from this exact set.',400)
+                members=[m for m in members if m['id'] in selected]
             frozen=[]
             for member in members:
                 design=db.execute('SELECT * FROM records WHERE id=? AND revision=?',(member['id'],member['revision'])).fetchone()
                 b=json.loads(design['body'])
                 frozen.append({**member,'design_digest':design['digest'],'prompt_digest':digest(b['image_prompt']),'prompt':b['image_prompt'],'name':b['name']})
             manifest={'kind':'illustration','set_id':set_id,'set_revision':payload['set_revision'],'model':model,'settings':payload.get('settings',{}),'members':frozen,'parent_run':parent,'dispatch':'not_implemented_no_spend','scope':'design-only prepared run'}
+            if parent:
+                from .comparison import validate_branch
+                manifest['comparison']=validate_branch(parent_manifest,manifest,payload.get('branch_reason'))
+            if len(encoded(manifest).encode())>256*1024:raise Refusal('run_manifest_limit','This frozen run exceeds 256 KiB. Select a smaller explicit subset.',413)
             at=now();db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,?)',(run_id,'prepared',payload.get('purpose','Illustrate saved Card designs'),encoded(manifest),at,at,'Native model dispatch requires qualified owner adapter'))
             for member in frozen:
                 qid=run_id+':'+member['id'];db.execute('INSERT INTO queue VALUES(?,?,?,?,?,?,?)',(qid,set_id,run_id,'needs_design_review',1,encoded(member),at))

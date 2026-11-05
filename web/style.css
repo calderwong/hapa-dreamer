@@ -10,3 +10,5 @@
 .overview-item{padding:18px 0;border-top:1px solid var(--hapa-line);overflow-wrap:anywhere}.overview-item:first-of-type{border-top:0}.overview-item>.hapa-btn{margin:5px 8px 5px 0}.overview-item>.badge{margin:0 6px 6px 0}
 
 .artwork-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.artwork-frame{margin:12px 0;min-width:0}.artwork-frame img{display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;border-radius:12px;background:#10131c}.artwork-frame figcaption{margin-top:8px;font-size:12px}.artwork-grid .hapa-card{min-width:0}.artwork-grid h3{overflow-wrap:anywhere}@media(max-width:600px){.artwork-grid{grid-template-columns:1fr}}
+
+.comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.comparison-side{min-width:0;padding:12px;border:1px solid var(--border,#394358);border-radius:10px}.comparison-side p{overflow-wrap:anywhere}@media(max-width:600px){.comparison-grid{grid-template-columns:1fr}}

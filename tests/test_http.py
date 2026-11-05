@@ -54,6 +54,29 @@ class HttpTests(unittest.TestCase):
             for table in ('requests','events','queue','units','runs','heads','records','evidence','sources'):
                 db.execute('DELETE FROM '+table)
 
+    def test_card_comparison_http_spine(self):
+        from dreamer.store import now
+        with Store(self.data).connect(write=True) as db:
+            db.execute('INSERT INTO evidence VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',('http-card-evidence','fixture','card-source','v1','document','Design intention','Preserve both model runs.','{}',now(),None,'source_observed',0))
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'}
+        members=[]
+        def post(path,p,key):
+            h['Idempotency-Key']=key
+            status,_,body=self.request('POST',path,h,json.dumps(p));self.assertEqual(status,200,body);return json.loads(body)
+        for n in range(2):
+            p={'kind':'card_design','title':'Compare '+str(n),'body':{'name':'Compare '+str(n),'description':'Two distinct designs','flavor_text':'Retain both histories.','abilities':[],'parameters':[],'no_parameters_reason':'Fixture design only','image_prompt':'A source-linked lantern '+str(n)}}
+            p['source_refs']=['http-card-evidence']
+            r=post('/v1/dreamer/records',p,'http-comparison-card-'+str(n));members.append({'id':r['id'],'revision':1})
+        cardset=post('/v1/dreamer/records',{'kind':'card_set','title':'Comparison fixture','body':{'members':members}},'http-comparison-set')
+        common={'set_id':cardset['id'],'set_revision':1}
+        a=post('/v1/dreamer/card-runs/prepare',{**common,'model':'fixture-a'},'http-comparison-a')['run_id']
+        b=post('/v1/dreamer/card-runs/prepare',{**common,'model':'fixture-b','parent_run':a},'http-comparison-b')['run_id']
+        path='/v1/dreamer/card-runs/compare?left='+a+'&right='+b
+        self.assertEqual(self.request('GET',path)[0],401)
+        status,_,body=self.request('GET',path,h);self.assertEqual(status,200,body);d=json.loads(body);self.assertEqual(len(d['rows']),2)
+        review=post('/v1/dreamer/card-runs/review',{'left_run':a,'right_run':b,'comparison_digest':d['comparison_digest'],'author':'HTTP fixture','reason':'Prepared designs only; no artwork preference.','preferred_run':None},'http-comparison-review')
+        self.assertEqual(review['kind'],'card_comparison_review')
+
     def test_native_card_routes_authentication_and_static(self):
         self.assertEqual(self.request('GET','/native-cards.js')[0],200)
         for path in ('/runs','/designs','/design','/artwork'):

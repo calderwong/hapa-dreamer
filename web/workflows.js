@@ -21,6 +21,7 @@ async function openCollectionEditor(kind){
  form.addEventListener('submit',async e=>{e.preventDefault();if(!members.length){status.textContent='Choose at least one member.';return;}submit.disabled=true;status.textContent='Saving exact member editions…';try{const r=await api('/v1/dreamer/records',{kind,title:title.querySelector('input').value,body:{members:members.map(r=>({id:r.id,revision:r.revision}))},source_refs:[...new Set(members.flatMap(r=>r.source_refs))].slice(0,64)},crypto.randomUUID());$('#detail').close();note('Collection saved with '+members.length+' pinned members.');await render(kind==='card_set'?'cards':'narrative');await recordDetail(r);}catch(err){status.textContent=err.message+' No automatic retry was made.';}finally{submit.disabled=false;}});
 }
 async function openRunEditor(parent=null){
+ if(parent)return comparisonEditor(parent);
  const form=el('form','inline-form');const setLabel=el('label','','Saved Card set');const setSelect=el('select');setSelect.required=true;setLabel.append(setSelect);
  const model=field('model','Planned model / provider');const purpose=field('purpose','Purpose','text',parent?'Compare another model using the same prompts':'Illustrate this saved Card set');const width=field('width','Requested width','number','1024');const height=field('height','Requested height','number','1536');const fields=el('div','form-grid');fields.append(width,height);
  for(const f of [width,height]){f.querySelector('input').min='64';f.querySelector('input').max='8192';}
@@ -44,7 +45,7 @@ async function runDetail(id){try{
  if(m.kind==='illustration'){
   nodes.push(...cardOwnerIllustrationNodes(run));
   nodes.push(el('p','','Planned model: '+m.model),el('p','muted',run.card_owner_delivery?'Owner receipts are available in the Builder handoff. Artwork execution remains in Builder.':'Design-only preparation · No model execution recorded'),button('Prepare another model comparison',()=>openRunEditor(run),true));
-  if(m.parent_run)nodes.push(button('Open original comparison run',()=>runDetail(m.parent_run),true));
+  if(m.parent_run)nodes.push(button('Compare with parent · designs, settings & outputs',()=>showComparison(m.parent_run,run.id)),button('Open original comparison run',()=>runDetail(m.parent_run),true));
   for(const member of m.members){const p=panel(member.name);p.append(el('p','prose',member.prompt),button('Read frozen Card design',()=>recordDetail(member),true),el('p','muted','Design edition '+member.revision+' · Prompt fingerprint '+member.prompt_digest.slice(0,12)));nodes.push(p);}
  }
  nodes.push(jsonDetails('Frozen manifest, settings and event history',run));showDetail(run.purpose,nodes,'Saved run history');

@@ -14,7 +14,9 @@ exact sets, concept reuse and queue preparation through the same cycle. The Buil
 `docs/CARD_OWNER.md` and the existing native artwork engine. Native Thor output → reviewed six-field design → set/queue is delivered; reuse
 `docs/NATIVE_CARDS.md`, preserving the original output and review decisions.
 Saved native artwork gallery and source/custody drill-down are delivered; reuse
-`docs/ARTWORK.md`. Next finish frozen model-run/variant comparison, then qualify live artwork/custody, remaining cycle/native/global dashboard scope. Do not repeat the cycle control-store build.
+`docs/ARTWORK.md`. Frozen model/settings/subset comparison and attributed receipt reviews are delivered;
+reuse `docs/CARD_COMPARISON.md`. Next qualify remaining native execution/custody
+and cycle/dashboard integration. Do not repeat the cycle control-store build.
 The full application remains incomplete. Restoration is not the next work item.
 
 Calder explicitly said: “Don't work on restoration things until you have a

@@ -14,6 +14,9 @@ same design/set/queue workflow; original evidence and warnings stay attached.
 See [native Card review](docs/NATIVE_CARDS.md). Overview and Cards now open
 a [saved artwork gallery](docs/ARTWORK.md), with original prompts, model settings
 and native custody receipts. Images are read from the existing external store.
+Saved runs now support [frozen Card comparison](docs/CARD_COMPARISON.md):
+model/settings/subset differences, explicit design branches, independent output
+receipts and attributed reviews. Open a run → Prepare another model comparison.
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.
