@@ -44,7 +44,43 @@ The synthetic browser journey reached exact evidence, saved citation and a
 linked cycle/context. Narrow layout and keyboard checks passed. The fixture's
 post-readback verifier expected context to include its own final stage commit;
 that assertion was incorrect and corrected after fixture cleanup, so this proof
-does not claim exact context-content parity. Real new-photo acceptance is pending.
+does not claim exact context-content parity. Real new-photo acquisition and cited cultivation passed below.
+
+### Real acquisition and cultivation acceptance
+
+Native adapter/launcher3760f7e and Dreamerc835b10 connect this workflow; b267054
+adds the concrete failed-item detail discovered in live use. The first request
+verified a7,664,902-byte original but failed indexing because the evidence resolver
+retained a pre-reboot device number. Its failure, original and consumed attempt
+remain saved. Native9e628b3 verified the actual same volume UUID, owner marker,
+catalog binding and unchanged inode, then corrected only that device number.
+It changed no old job, pause, deadline, quota, source pin or failed item.
+
+A subsequent one-photo request completed in59.289s: a5,443,977-byte original was
+freshly hashed and matched its native receipt, catalog revision and searchable
+analysis. Discovery measured12.641s and returned2,181 new identities;2,180 were
+outside the admitted one-photo request. All pre-existing cycles/items and checked
+controls were unchanged. Both one-shot jobs exited and were released. Readback
+through API/CLI/domain agrees and adds no events. This is one measured live case,
+not a whole-corpus rate or completion claim.
+
+The real browser then saved the exact IMG_2984.PNG metadata citation, authored
+attributed Lore and the six-field **The Late Arrival** Card with its image prompt,
+prepared its visible queue, and completed cycle stages7/9/10/11/6. Saved context
+body, exact citations and edition references match across API/CLI/domain. The
+context preserves the distinction between a prepared queue and generated artwork;
+no artwork-model or native Card-custody execution occurred. The remaining lineage audit
+reports unknown at its existing bounded metadata limit; this is not full lineage
+qualification. Broader media deltas, video, known-ID revisions, sustained automatic
+cultivation and the complete0–11 cycle remain open.
+
+Evidence: `outputs/hapa-dreamer/media-ingest-live-{acceptance,cultivation,failure}.json`
+in the containing workspace; screenshots `media-ingest-live-{card,cycle,failure}.png`.
+The first full suite passed372 cases; scoped follow-ups bring distinct coverage
+to375 cases, including lost preparation acknowledgement, prior exit versus live
+job, and preserved backup details when indexing fails. Native owner/launch tests
+cover21 cases plus2 same-volume reconciliation cases. Earlier synthetic browser
+and one-shot process proofs retain their explicit limits.
 
 ## Saved incremental review — November 5
 

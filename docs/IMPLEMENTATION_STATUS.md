@@ -4,6 +4,16 @@
 
 ## Current delivery boundary
 
+Real finite Photos acquisition is now deployed and qualified through saved
+citation → attributed Lore → six-field Card/prompt → visible queue → context.
+One corrected request indexed a5.44MB original in59.3s. The first real request
+exposed a stale evidence-store device binding; native same-volume reconciliation
+corrected it, preserving that failed request and all historical jobs/controls.
+Both native jobs exited and were released. Exact original hash, native search,
+API/CLI/domain and context readback passed. See MEDIA.md for source commits,
+measurements and scope. DRM33/34/49 remain open for videos, known-ID revisions,
+broader cultivation and complete owner acceptance. No artwork or restoration ran.
+
 The two-Card/two-model comparison journey now has connected browser acceptance
 with four distinct synthetic image receipts, unchanged original outputs/prompts,
 an attributed preference and exact API/CLI readback. Fixed the discovered loss
