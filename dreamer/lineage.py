@@ -38,7 +38,7 @@ def graph(app,db):
     db.create_function('dreamer_lineage_digest',1,digest,deterministic=True)
     evs,ev_more=bounded_rows(db,"SELECT id,source_id,native_id,revision,kind,title,restricted,observed_at,source_time,CASE WHEN kind='task' AND length(excerpt)<12000 THEN dreamer_lineage_digest(excerpt) END AS task_digest FROM evidence ORDER BY rowid",4000)
     records,record_more=bounded_rows(db,"SELECT r.id,r.revision,r.kind,r.title,r.source_refs,r.digest,r.at,h.revision AS head,json_extract(r.body,'$.members') AS members,json_extract(r.body,'$.objectives') AS objectives,json_extract(r.body,'$.targets') AS targets FROM records r JOIN heads h ON h.id=r.id ORDER BY r.rowid",1000)
-    runs,run_more=bounded_rows(db,"SELECT id,status,updated_at,json_extract(manifest,'$.kind') AS kind,json_extract(manifest,'$.brief') AS brief,json_extract(manifest,'$.record') AS record,json_extract(manifest,'$.set_id') AS set_id,json_extract(manifest,'$.set_revision') AS set_revision,json_extract(manifest,'$.research_run') AS research_run,json_extract(manifest,'$.source_refs') AS source_refs,json_extract(manifest,'$.sources') AS sources FROM runs ORDER BY rowid",1000)
+    runs,run_more=bounded_rows(db,"SELECT id,status,updated_at,json_extract(manifest,'$.kind') AS kind,json_extract(manifest,'$.brief') AS brief,json_extract(manifest,'$.record') AS record,json_extract(manifest,'$.set_id') AS set_id,json_extract(manifest,'$.set_revision') AS set_revision,json_extract(manifest,'$.research_run') AS research_run,json_extract(manifest,'$.source_refs') AS source_refs,json_extract(manifest,'$.sources') AS sources,json_extract(manifest,'$.goals') AS goals,json_extract(manifest,'$.stages') AS stages FROM runs ORDER BY rowid",1000)
     queues,queue_more=bounded_rows(db,"SELECT id,run_id,version,state,json_extract(body,'$.id') AS record_id,json_extract(body,'$.revision') AS revision FROM queue ORDER BY rowid",1000)
     sources,source_more=bounded_rows(db,"SELECT id,status,watermark,observed_at,json_extract(body,'$.record_ids') AS record_ids,json_extract(body,'$.last_error') AS error FROM sources ORDER BY id",128)
     metadata_bytes=len(encoded([evs,records,runs,queues,sources]).encode())
@@ -92,6 +92,10 @@ def graph(app,db):
     unit_rows=db.execute("SELECT u.run_id,e.value AS ref FROM units u,json_each(json_extract(u.result,'$.accepted.source_refs')) e WHERE u.stage='research_pass' UNION SELECT u.run_id,e.value AS ref FROM units u,json_each(json_extract(u.result,'$.checkpoints')) c,json_each(json_extract(c.value,'$.source_refs')) e WHERE u.stage='research_pass' LIMIT 64001").fetchall()
     if len(unit_rows)>64000:omissions.append('research source references exceed the 64,000-reference allowance')
     for row in unit_rows[:64000]:unit_refs.setdefault(row['run_id'],set()).add(row['ref'])
+    cycle_refs={}
+    for u in db.execute("SELECT u.run_id,u.result FROM units u JOIN runs r ON r.id=u.run_id WHERE json_extract(r.manifest,'$.kind')='dream_cycle' LIMIT 12001"):
+        cycle_refs.setdefault(u['run_id'],[]).extend(json.loads(u['result']).get('outputs',[]))
+    if sum(len(v) for v in cycle_refs.values())>12000:omissions.append('cycle output references exceed the bounded lineage scan')
     for r in runs:
         refs=[identity('evidence',x) for x in json.loads(r['source_refs'] or '[]')+sorted(unit_refs.get(r['id'],set()))]
         for field in ['brief','record']:
@@ -99,6 +103,11 @@ def graph(app,db):
                 member=json.loads(r[field]);refs.append(identity('record',member['id'],member['revision']))
         if r['set_id']:refs.append(identity('record',r['set_id'],r['set_revision']))
         if r['research_run']:refs.append(identity('run',r['research_run']))
+        for ref in json.loads(r['goals'] or '[]')+cycle_refs.get(r['id'],[])+[o for p in json.loads(r['stages'] or '[]') for o in p.get('outputs',[])]:
+            if ref.get('type')=='record':refs.append(identity('record',ref['id'],ref['revision']))
+            elif ref.get('type')=='run':refs.append(identity('run',ref['id']))
+        for p in json.loads(r['stages'] or '[]'):
+            if p.get('set_id'):refs.append(identity('record',p['set_id'],p['set_revision']))
         for source in json.loads(r['sources'] or '[]'):
             refs.extend(identity('evidence',x) for x in source.get('body',{}).get('record_ids',[]))
         add('run',r['id'],None,r['id'],list(dict.fromkeys(refs)),{'run_kind':r['kind'],'execution_state':r['status'],'observed_at':r['updated_at'],'external_retraction':'not implemented' if r['kind']=='knowledge_delivery' else 'not applicable'})

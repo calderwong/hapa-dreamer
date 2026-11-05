@@ -20,6 +20,7 @@ async function evidenceDetail(item){try{const ev=await api('/v1/dreamer/evidence
 async function recordDetail(item){try{const r=await api('/v1/dreamer/records/detail?id='+encodeURIComponent(item.id)+(item.revision?'&revision='+item.revision:''));if(narrativeKinds.includes(r.kind))return narrativeDetail(r);const b=r.body;const nodes=[badge(b.schema==='hapa.dreamer.research-dossier.v1'?'Local research dossier':b.layer||b.custody||'Authored draft'),el('p','muted','Edition '+r.revision+' · '+date(r.at))];
  nodes.push(...lineageNotice(r.lineage));
  if(storyKinds.includes(r.kind)&&b.schema)nodes.push(...storyNodes(r));
+ else if(r.kind==='context'&&b.schema==='hapa.dreamer.cycle-context.v1')nodes.push(...cycleContextNodes(b));
  else if(r.kind==='research'&&b.schema==='hapa.dreamer.research-dossier.v1')nodes.push(...researchDossierNodes(r));
  else if(['goal','history_review'].includes(r.kind)&&b.schema)nodes.push(...intentionNodes(r));
  else if(r.kind==='board_proposal'&&b.schema==='hapa.dreamer.board-proposal.v1')nodes.push(...proposalNodes(r));
@@ -100,7 +101,7 @@ async function render(next=page){page=next;const token=++activeRequest;$('#page-
  else if(page==='work')await loadWork(fragment);
  else if(page==='discussions')await loadDiscussion(fragment);
  else if(page==='search')await loadDiscovery(fragment);
- else if(page==='dreaming'){await loadCaptureStatus(fragment);const p=panel('Finite reviews, with durable progress');p.append(el('p','','Review a frozen selection of saved source views. Each explicit advance commits one coverage/control assessment. Native capture, research, generation and media execution are separate capabilities.'),button('Prepare finite review',openReviewEditor),el('p','muted','Pause, cancel and absolute deadlines remain visible. Completed reviews retain outputs across restarts.'));fragment.append(p);await loadRunHistory(fragment);}
+ else if(page==='dreaming'){const cyclePanel=panel('Compose a dreaming cycle');cyclePanel.append(el('p','','Connect selected reviews, narrative and Card work into a finite cycle. Keep exact editions, pending work and native holds together; prepare a context handoff after the selected work.'),button('Prepare dreaming cycle',openCycleEditor));fragment.append(cyclePanel);await loadCaptureStatus(fragment);const p=panel('Finite reviews, with durable progress');p.append(el('p','','Review a frozen selection of saved source views. Each explicit advance commits one coverage/control assessment. Native capture, research, generation and media execution are separate capabilities.'),button('Prepare finite review',openReviewEditor),el('p','muted','Pause, cancel and absolute deadlines remain visible. Completed reviews retain outputs across restarts.'));fragment.append(p);await loadRunHistory(fragment);}
 
  if(token===activeRequest){target.replaceChildren(fragment);target.scrollTop=0;}
  }catch(e){if(token===activeRequest)target.replaceChildren(empty('This view is unavailable',e.message),button('Try again',()=>render()));}}

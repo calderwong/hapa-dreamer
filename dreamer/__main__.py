@@ -29,7 +29,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
+    for command in ['cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -226,6 +226,11 @@ def main():
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             payload=json.loads(p.read_text());action=cmd.split('-',1)[1]
             result={'ok':True,'dry_run':True,'effects':'Persist bounded research control/output only; no provider or worker dispatch'} if args.dry_run else (research.submit(app,payload,args.request_key,checkpoint=True) if action=='checkpoint' else getattr(research,action)(app,payload,args.request_key))
+        elif cmd in {'cycle-prepare','cycle-advance','cycle-control'}:
+            from . import cycle
+            p=Path(args.file)
+            if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+            result={'ok':True,'dry_run':True,'effects':'Local cycle records, units and existing domain actions only; no native dispatch','schema_validation':'not executed'} if args.dry_run else getattr(cycle,cmd.split('-')[1])(app,json.loads(p.read_text()),args.request_key)
         elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic'}:
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)

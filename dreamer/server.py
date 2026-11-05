@@ -24,6 +24,7 @@ APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
 STATIC['/narrative.js']=('narrative.js','text/javascript; charset=utf-8')
 STATIC['/discovery.js']=('discovery.js','text/javascript; charset=utf-8')
+STATIC['/cycles.js']=('cycles.js','text/javascript; charset=utf-8')
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
 STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
 STATIC['/library.js']=('library.js','text/javascript; charset=utf-8')
@@ -180,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -211,6 +212,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/research/submit':result=research.submit(app,body,key)
                 elif path=='/v1/dreamer/research/control':result=research.control(app,body,key)
                 elif path=='/v1/dreamer/research/finish':result=research.finish(app,body,key)
+                elif path in {'/v1/dreamer/cycles/prepare','/v1/dreamer/cycles/advance','/v1/dreamer/cycles/control'}:
+                    from . import cycle
+                    result=getattr(cycle,path.rsplit('/',1)[1])(app,body,key)
                 elif path=='/v1/dreamer/reviews/prepare':result=app.prepare_review(body,key)
                 elif path=='/v1/dreamer/reviews/advance':result=app.advance_review(body,key)
                 elif path=='/v1/dreamer/reviews/control':result=app.control_review(body,key)

@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -228,6 +228,14 @@ class Dreamer:
         if body.get('schema')=='hapa.dreamer.narrative.v1':
             for linked in body.get('targets',[]):
                 self.permitted_record(db,linked['id'],linked['revision'],seen)
+        if body.get('schema')=='hapa.dreamer.cycle-context.v1':
+            for linked in body.get('targets',[]):
+                if linked.get('kind')=='run':
+                    child=unpack(db.execute('SELECT * FROM runs WHERE id=?',(linked['id'],)).fetchone())
+                    if not child or digest(child['manifest'])!=linked.get('manifest_digest') or child['manifest'].get('kind')!='illustration':raise Refusal('child_changed','Cycle handoff child commitment is unavailable.')
+                    self.permitted_record(db,child['manifest']['set_id'],child['manifest']['set_revision'],seen)
+            for linked in body.get('outputs',[])+body.get('goals',[]):
+                self.permitted_record(db,linked['id'],linked['revision'],seen)
         for member in body.get('members',[])+(body.get('objectives',[]) if row['kind'] in {'history_review','board_proposal'} else []):
             self.permitted_record(db,member['id'],member['revision'],seen)
 
@@ -298,7 +306,7 @@ class Dreamer:
             row['history']=[dict(r) for r in db.execute('SELECT revision,at,digest FROM records WHERE id=? ORDER BY revision',(record_id,))]
         return row
 
-    def save_record(self, payload, key):
+    def save_record(self, payload, key, *, _db=None):
         kind=payload.get('kind'); title=required_text(payload,'title',500); body=payload.get('body'); refs=payload.get('source_refs',[])
         if kind not in KINDS or not isinstance(body,dict):raise Refusal('invalid_record','Unknown kind or invalid body.',400)
         if not isinstance(refs,list) or len(refs)>64 or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most 64 exact evidence IDs.',400)
@@ -382,9 +390,9 @@ class Dreamer:
             return {'ok':True,'id':rid,'revision':revision,'kind':kind,'digest':dh}
         # Validation enriches a private copy, leaving idempotency input unchanged.
         payload=json.loads(encoded(payload));body=payload['body'];original=json.loads(encoded(payload))
-        return self.store.mutation(key,original,save)
+        return save(_db) if _db is not None else self.store.mutation(key,original,save)
 
-    def prepare_card_run(self,payload,key):
+    def prepare_card_run(self,payload,key, *, _db=None):
         set_id=required_text(payload,'set_id',160);model=required_text(payload,'model',200)
         def prepare(db):
             row=db.execute('SELECT * FROM records WHERE id=? AND revision=?',(set_id,payload.get('set_revision'))).fetchone()
@@ -409,7 +417,7 @@ class Dreamer:
                 qid=run_id+':'+member['id'];db.execute('INSERT INTO queue VALUES(?,?,?,?,?,?,?)',(qid,set_id,run_id,'needs_design_review',1,encoded(member),at))
             self.store.event(db,'card_run.prepared',{'run_id':run_id,'set_id':set_id,'members':len(frozen),'parent_run':parent},key)
             return {'ok':True,'run_id':run_id,'members':len(frozen),'state':'prepared','dispatch':'none'}
-        return self.store.mutation(key,payload,prepare)
+        return prepare(_db) if _db is not None else self.store.mutation(key,payload,prepare)
 
     def queue(self):
         with self.store.connect() as db:
@@ -458,6 +466,15 @@ class Dreamer:
                 item['delivery_telemetry']['last_error']=None
                 item['visibility']={**reason(exc),'rule':'owner_delivery_source_guard','audit_route':'/v1/dreamer/visibility'}
             item.pop('units')
+        if item['manifest'].get('kind')=='dream_cycle':
+            from .cycle import units,permission,describe
+            item['units']=units(db,item['id']);describe(item)
+            try:permission(self,db,item['manifest'],item['units'])
+            except Refusal as exc:
+                from .visibility import reason
+                item['purpose']='Dreaming cycle with unavailable source details';item['stop_reason']=None
+                item['visibility']={**reason(exc),'rule':'cycle_source_guard','audit_route':'/v1/dreamer/visibility'}
+            item.pop('units')
         item.pop('manifest',None)
         return item
 
@@ -484,7 +501,19 @@ class Dreamer:
                         source['body']={'withheld':'A frozen source has become restricted.'}
                         for unit in run['units']:
                             if unit['stage']==source['id']:unit['result']={'withheld':'Source restricted; prior output not disclosed.'}
+            if m.get('kind')=='dream_cycle':
+                from .cycle import permission,describe
+                describe(run)
+                try:permission(self,db,m,run['units'])
+                except Refusal as exc:
+                    from .visibility import reason
+                    run['visibility']={**reason(exc),'rule':'cycle_source_guard','audit_route':'/v1/dreamer/visibility'}
+                    run['purpose']='Dreaming cycle with unavailable source details'
+                    run['manifest']={'kind':'dream_cycle','deadline':m['deadline'],'stages':[{k:p[k] for k in ['step','name','action','depends_on']} for p in m['stages']]}
+                    for unit in run['units']:unit['result']={'withheld':str(exc)}
             run['history']=[{'at':r['at'],'type':r['type'],'payload':json.loads(r['payload'])} for r in db.execute('SELECT at,type,payload FROM events WHERE json_extract(payload,\'$.run_id\')=? ORDER BY seq',(run_id,))]
+            if m.get('kind')=='dream_cycle' and run.get('visibility'):
+                run['history']=[{'at':h['at'],'type':h['type'],'payload':{'withheld':run['visibility']['reason']}} for h in run['history']]
             self.run_state(run)
             if m.get('kind')=='research':describe(run)
             if m.get('kind') in {'knowledge_delivery','board_delivery'}:
@@ -508,7 +537,7 @@ class Dreamer:
         from .review import parse_deadline
         import time
         m=run['manifest'];run['effective_state']=run['status']
-        if m.get('kind')=='saved_evidence_review' and run['status'] not in {'completed','cancelled','deadline_expired'} and time.time()>=parse_deadline(m['deadline']):run['effective_state']='deadline_expired'
+        if m.get('kind') in {'saved_evidence_review','dream_cycle'} and run['status'] not in {'completed','completed_for_scope','cancelled','deadline_expired'} and time.time()>=parse_deadline(m['deadline']):run['effective_state']='deadline_expired'
 
     def prepare_review(self,payload,key):
         from .review import prepare

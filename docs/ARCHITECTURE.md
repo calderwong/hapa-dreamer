@@ -131,9 +131,9 @@ Saved-evidence review remains a small coverage operation, not a substitute cycle
 
 ## Shared surfaces and dashboard behavior
 
-Current domain APIs/CLI remain authoritative. Add cycle prepare, advance, status,
-control and output-link operations under `/v1/dreamer/cycles` and matching CLI
-commands; those route names are planned until implemented. An explicit finite
+Current domain APIs/CLI remain authoritative. Cycle prepare, advance and control now exist under `/v1/dreamer/cycles` with
+matching CLI commands; advance atomically creates or links outputs. Status uses
+the existing run readers. See [CYCLES](CYCLES.md) for the implemented local scope. An explicit finite
 worker can later call the same operations; initial transport requires no new
 daemon, scheduler or child pool. Browser reads never dispatch.
 

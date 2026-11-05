@@ -99,6 +99,9 @@ def _permit(app, db, typ, row):
         elif kind == 'research':
             from .research import permission, units
             permission(app, db, m, units(db, row['id']))
+        elif kind == 'dream_cycle':
+            from .cycle import permission, units
+            permission(app, db, m, units(db, row['id']))
         elif kind == 'saved_evidence_review':
             for source in m['sources']:
                 for ref in source['body'].get('record_ids', []):

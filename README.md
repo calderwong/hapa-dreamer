@@ -3,8 +3,9 @@
 Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: implementation in progress; no general completion claim.**
 
 Architecture design and the integrated overview are delivered (`9dd2efa`), as is
-the first selected review/handoff (`d4b7bdd`). Next: the composed finite cycle,
-output/Card queue workflow and remaining shared dashboard scope.
+the first selected review/handoff (`d4b7bdd`). Finite local cycle composition now connects stage outputs, Card queue preparation
+and cycle handoffs. Native execution, illustration delivery and remaining shared
+dashboard scope are still open.
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.
@@ -12,7 +13,7 @@ historical progress sections do not override that direction.
 The [application architecture](docs/ARCHITECTURE.md) maps every requirement 0–11
 to owners, data, stages and acceptance. The [integrated overview](docs/OVERVIEW.md)
 connects synopsis, intentions and outcome evidence, next work, recent outputs,
-runs, Cards and native media progress. Full cycle composition remains in progress.
+runs, Cards and native media progress. Full native cycle execution remains in progress.
 
 **Turn Miner capture telemetry** in Dreaming and Discussions exposes native
 controls, dated capture receipts, byte progress, quarantine and paged event
@@ -29,6 +30,10 @@ Shared entry: [Hapa grounding](/Users/calderwong/Desktop/hapa/docs/HAPA_SHARED_G
 Dreamer owns review/run records, evidence-linked projections, narrative manifests and synopsis editions, and queue orchestration. Native owners retain Turns, media originals/indexes, Cards/artwork/custody and task event logs. Source records are referenced, not mirrored. Existing native pauses, expired deadlines, privacy and delivery holds remain binding.
 
 This repository is initialized before application code, under Calder's November 4 instruction to drain the requirements board and create Hapa Dreamer. See `docs/BUILD_SCOPE.md` for the current scope and implementation evidence. Runtime data and credentials remain ignored and private.
+
+The [finite cycle contract](docs/CYCLES.md) connects existing authoring and Card
+services with atomic output links, pause/resume and all0–11 stage dispositions.
+Dreaming → Prepare dreaming cycle is the shared UI/API/CLI entry.
 
 ## Use the current local prototype
 

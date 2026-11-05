@@ -58,6 +58,23 @@ class HttpTests(unittest.TestCase):
         status,_,body=self.request('GET','/v1/dreamer/overview');self.assertEqual(status,401);self.assertTrue(json.loads(body)['pre_dispatch_auth_rejection'])
         status,_,_=self.request('GET','/v1/dreamer/overview',{'Authorization':'Bearer '+self.token});self.assertEqual(status,200)
 
+    def test_cycle_composition_http_contract(self):
+        from datetime import datetime,timedelta,timezone
+        from dreamer.store import encoded,now
+        with Store(self.data).connect(write=True) as db:
+            db.execute('INSERT OR IGNORE INTO sources VALUES(?,?,?,?,?,?)',('http-cycle-source','document','available','fixture',now(),encoded({'record_ids':[]})))
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-cycle-prepare'}
+        payload={'purpose':'HTTP cycle acceptance','sources':['http-cycle-source'],'deadline':(datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat(),'stages':[{'step':11,'action':'dashboard'},{'step':6,'action':'context'}]}
+        self.assertEqual(self.request('POST','/v1/dreamer/cycles/prepare',{'Content-Type':'application/json'},json.dumps(payload))[0],401)
+        status,_,body=self.request('POST','/v1/dreamer/cycles/prepare',h,json.dumps(payload));self.assertEqual(status,200);rid=json.loads(body)['run_id']
+        for step in [11,6]:
+            h['Idempotency-Key']='http-cycle-stage-'+str(step)
+            status,_,body=self.request('POST','/v1/dreamer/cycles/advance',h,json.dumps({'run_id':rid,'step':step}));self.assertEqual(status,200,body)
+        self.assertEqual(json.loads(body)['state'],'completed_for_scope')
+        status,_,body=self.request('GET','/v1/dreamer/runs/detail?id='+rid,h);self.assertEqual(status,200)
+        self.assertEqual(json.loads(body)['cycle_telemetry']['accepted'],2)
+        self.assertEqual(self.request('GET','/cycles.js')[0],200)
+
     def test_context_uses_selected_cohort_through_http(self):
         from urllib.parse import urlencode
         h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-context-record'}

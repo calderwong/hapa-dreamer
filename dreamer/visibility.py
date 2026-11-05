@@ -112,6 +112,10 @@ def snapshot(app):
                                 if issue:causes.append({'id':ref,**issue})
                 for sid,sha in m.get('source_config',{}).items():
                     if digest(app.sources.config.get(sid))!=sha:causes.append({'id':sid,'category':'unavailable','code':'source_route_changed','reason':'Registered source configuration differs from the frozen research policy.'})
+            elif m.get('kind')=='dream_cycle':
+                from .cycle import permission,units
+                try:permission(app,db,m,units(db,r['id']))
+                except Refusal as exc:causes.append({'id':r['id'],**reason(exc)})
             elif m.get('kind')=='saved_evidence_review':
                 for source in m['sources']:
                     for ref in source['body'].get('record_ids',[]):
