@@ -33,6 +33,16 @@ class ChatReaderTests(unittest.TestCase):
         with self.assertRaises(Refusal):chats.message(self.app.sources,'codex0')
         self.assertEqual(chats.conversation(self.app.sources,'empty')['items'],[])
         self.assertEqual(chats.threads(self.app.sources,'gemini')['items'],[])
+    def test_saved_author_correction_reaches_derivative_with_unknown_identity_preserved(self):
+        first=self.pin(key='chat-identity-first')
+        record=self.app.save_record({'kind':'narrative_entry','title':'Source observation','body':{'text':'A dated source report.','layer':'factual'},'source_refs':[first['id']]},'chat-identity-record')
+        a=self.app.evidence_detail(first['id'])['locator']['attribution_profile']
+        self.assertEqual(a['source_author'],'Native author');self.assertIsNone(a['agent_instance']);self.assertIsNone(a['source_event_time'])
+        with sqlite3.connect(self.native) as db:db.execute("UPDATE ai_chat_messages SET author_name='Corrected declaration' WHERE message_id='notebooklm0'")
+        corrected=self.pin(key='chat-identity-corrected');self.assertNotEqual(corrected['id'],first['id'])
+        self.assertEqual(self.app.record(record['id'])['lineage']['state'],'needs_review')
+        self.assertEqual(self.app.evidence_detail(first['id'])['locator']['attribution_profile']['source_author'],'Native author')
+        self.assertEqual(self.app.evidence_detail(corrected['id'])['locator']['attribution_profile']['source_author'],'Corrected declaration')
     def test_pagination_keeps_parent_and_export_positions(self):
         a=chats.conversation(self.app.sources,'notebooklm',limit=1);b=chats.conversation(self.app.sources,'notebooklm',after=a['next_cursor'],limit=1)
         self.assertNotEqual(a['items'][0]['message_id'],b['items'][0]['message_id'])

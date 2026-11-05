@@ -17,7 +17,11 @@ an applicability question, not proof that an earlier statement was false. An
 identity absent from a bounded snapshot is unknown, not deleted. Unchanged task
 content with only a newer board receipt is equivalent for this audit. Native
 message/Library/semantic revision checks remain in their exact-source readers;
-this saved-observation comparison is not a live-source census.
+this saved-observation comparison is not a live-source census. Explicitly saved
+Ledger/Second Brain citation corrections now also participate: changes to native
+provenance propagate across that native identity, and full new passage commitments
+compare only matching page/branch scopes. Shared fields support legacy citations
+without inventing missing historical attribution. See [attribution qualification](SOURCE_READING.md#attribution-and-observed-corrections--november-5).
 
 Each impact exposes its original identity, replacement references, exact frozen
 dependencies, affected descendants and coverage limits. Existing content/detail

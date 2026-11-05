@@ -36,7 +36,9 @@ def graph(app,db):
     # Keep the original <12,000-character eligibility rule: truncated task
     # excerpts still cannot establish unchanged whole-task meaning.
     db.create_function('dreamer_lineage_digest',1,digest,deterministic=True)
-    evs,ev_more=bounded_rows(db,"SELECT id,source_id,native_id,revision,kind,title,restricted,observed_at,source_time,CASE WHEN kind='task' AND length(excerpt)<12000 THEN dreamer_lineage_digest(excerpt) END AS task_digest FROM evidence ORDER BY rowid",4000)
+    from .attribution import recorded_origin
+    db.create_function('dreamer_native_origin',2,recorded_origin,deterministic=True)
+    evs,ev_more=bounded_rows(db,"SELECT id,source_id,native_id,revision,kind,title,restricted,observed_at,source_time,dreamer_native_origin(locator,source_time) AS origin_digest,json_extract(locator,'$.citation_scope') AS citation_scope,json_extract(locator,'$.native_digest') AS native_digest,CASE WHEN kind='task' AND length(excerpt)<12000 THEN dreamer_lineage_digest(excerpt) END AS task_digest FROM evidence ORDER BY rowid",4000)
     records,record_more=bounded_rows(db,"SELECT r.id,r.revision,r.kind,r.title,r.source_refs,r.digest,r.at,h.revision AS head,json_extract(r.body,'$.members') AS members,json_extract(r.body,'$.objectives') AS objectives,json_extract(r.body,'$.targets') AS targets FROM records r JOIN heads h ON h.id=r.id ORDER BY r.rowid",1000)
     runs,run_more=bounded_rows(db,"SELECT id,status,updated_at,json_extract(manifest,'$.kind') AS kind,json_extract(manifest,'$.brief') AS brief,json_extract(manifest,'$.record') AS record,json_extract(manifest,'$.set_id') AS set_id,json_extract(manifest,'$.set_revision') AS set_revision,json_extract(manifest,'$.research_run') AS research_run,json_extract(manifest,'$.source_refs') AS source_refs,json_extract(manifest,'$.sources') AS sources,json_extract(manifest,'$.goals') AS goals,json_extract(manifest,'$.stages') AS stages FROM runs ORDER BY rowid",1000)
     queues,queue_more=bounded_rows(db,"SELECT id,run_id,version,state,json_extract(body,'$.id') AS record_id,json_extract(body,'$.revision') AS revision FROM queue ORDER BY rowid",1000)
@@ -60,12 +62,23 @@ def graph(app,db):
         c={'code':code,'category':category,'origin':node['target'],'reason':reason}
         if replacement is not None:c['replacement']=replacement
         node['direct'].append({**c,'id':digest(c)})
+    native_current={};origin_current={}
+    for e in evs:
+        if e['origin_digest']:origin_current[(e['source_id'],e['native_id'])]=e
+        if e['citation_scope'] and e['native_digest']:
+            native_current[(e['source_id'],e['native_id'],e['citation_scope'])]=e
     for e in evs:
         node=add('evidence',e['id'],None,e['title'],[],{'source_id':e['source_id'],'native_id':e['native_id'],'source_revision':e['revision'],'source_time':e['source_time'],'observed_at':e['observed_at']})
         if e['restricted']:
             cause(node,'source_restricted','This evidence has an explicit withdrawal flag.','restricted')
         if e['source_id'] not in app.sources.config:
             cause(node,'source_unregistered','The original source is no longer registered.','unavailable')
+        latest=native_current.get((e['source_id'],e['native_id'],e['citation_scope']))
+        latest_origin=origin_current.get((e['source_id'],e['native_id']))
+        if latest_origin and latest_origin['origin_digest']!=e['origin_digest']:
+            cause(node,'corrected_native_origin','A later saved observation changed the native provenance fields retained by this citation. Existing derivatives require review; old pointers remain.',replacement=[target('evidence',latest_origin['id'])])
+        elif latest and latest['native_digest']!=e['native_digest']:
+            cause(node,'corrected_native_citation','A later explicitly saved observation changed this exact passage or its native provenance. Historical citations remain; current descendants require review.',replacement=[target('evidence',latest['id'])])
         s=source_map.get(e['source_id'])
         if s and s['status']!='available':
             cause(node,'source_observation_stale','Latest refresh failed; the last good source observation remains.','unavailable')
@@ -78,7 +91,7 @@ def graph(app,db):
         elif not replacements and s and e['kind'] not in {'turn_message','library_volume','semantic_node','native_card','media_observation','secondbrain_message'}:
             cause(node,'absent_from_current_selection','This identity is absent from the current bounded snapshot. That does not prove source deletion.','unknown')
         if e['kind'] in {'turn_message','library_volume','semantic_node','native_card','media_observation','secondbrain_message'}:
-            node['native_revision_check']='Not part of this saved-observation comparison; native permission and exact expansion checks still apply.'
+            node['native_revision_check']='Only explicitly saved same-scope citation changes are compared here; no continuous native polling. Exact expansion checks current native provenance. Legacy citations may lack a complete commitment.'
     for r in records:
         refs=[identity('evidence',x) for x in json.loads(r['source_refs'])]
         for member in json.loads(r['members'] or '[]')+json.loads(r['objectives'] or '[]'):

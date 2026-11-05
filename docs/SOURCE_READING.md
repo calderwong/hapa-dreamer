@@ -61,6 +61,58 @@ integrity, Unicode pages/roles/branches, restriction propagation and native
 fixture immutability. The existing sequential test harness left no test children;
 the intentional app process remained. No new process path or corpus copy.
 
+## Attribution and observed corrections — November 5
+
+Native Ledger and captured Second Brain message detail now expose **Who said it ·
+source attribution**, shared by the reader response and new saved citations.
+Human identity, agent identity, agent instance, source/harness label, provider,
+model, declared source author, observer and transforming record owner remain
+separate fields. The selected native contracts do not establish authenticated
+human/agent/instance identities or exact importer process identity; those fields
+stay null. Native actor/author and model labels remain declarations, not proof
+of identity. A user role can contain injected material; it does not establish a
+human author. Imported/legacy consumption labels never prove reading or acceptance.
+Original native metadata and attribution basis remain available for inspection.
+
+Ledger message/placement reads share one query-only transaction. New citations
+retain the exact owner path, attribution profile, native attribution basis,
+selected occurrence, requested Unicode range and a digest of that passage plus
+its provenance. The UI sends the inspected digest when pinning; stale previews
+refuse. API/CLI callers may also supply `native_digest`; callers omitting it save
+the current owner observation at execution, not a claimed earlier preview.
+Committed request replay returns the saved receipt without requiring the native
+source again. Pinning stores bounded evidence in the existing store; it does not
+import a corpus, create a worker or claim durable Card custody.
+
+Expansion checks attribution/role/model, source evidence, original time and
+placement as well as text. A later explicit pin of changed native provenance
+marks affected narrative hierarchy, Card sets, illustration runs and queue items
+for review through the existing lineage graph. Historical prose, editions and
+citations are preserved. Different pages or branches are distinct scopes, not
+corrections merely because their text differs. This is observed correction
+propagation, not continuous polling or automatic rewriting of Lore.
+
+Legacy citations retain their original fields. Expansion checks the fields they
+actually saved; it cannot retrospectively verify an attribution basis they never
+recorded. Later saved changes to shared provenance fields propagate to legacy
+descendants too. New full commitments compare exact same-scope passages; old
+formats are not silently upgraded or treated as equally complete. Second Brain
+keeps its prior message-body digest compatible; the attribution profile is an
+additive response and saved-locator field. Synthetic NotebookLM times remain
+distinct from event time, and Antigravity artifacts remain proxies.
+
+Qualification: 287 tests passed in 11.947s. New cases prove attribution-only
+corrections reaching eight frozen descendants with one evidential origin, legacy
+correction propagation, distinct pages/branches, stale preview refusal, replay
+after native unavailability, exact owner-route binding, and unknown identities.
+The real UI saved `ev:8ec6f91c3e0fa69191843d475c1d7e04`; API/CLI/domain readback and
+exact expansion matched. A real captured-chat profile retained unknown event time.
+Native sources were not edited to simulate corrections; correction cases used
+synthetic owner fixtures. Browser verified pointer/Enter disclosure, saved detail,
+390px layout without horizontal overflow and sampled clean console. Evidence is
+`outputs/hapa-dreamer/attribution-acceptance.json` beside this repository, with
+`source-attribution.png` and `source-attribution-narrow.png`.
+
 ## Captured Second Brain conversations
 
 Discussions → **Second Brain captured conversations** reads existing NotebookLM

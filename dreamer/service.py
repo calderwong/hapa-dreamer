@@ -207,16 +207,26 @@ class Dreamer:
     def pin_message(self,payload,key):
         source_id=required_text(payload,'source_id',160);native_id=required_text(payload,'native_id',200)
         from .reading import message as read_message
-        offset=payload.get('offset',0);limit=payload.get('limit',12000)
-        message=read_message(self.sources,source_id,native_id,offset,limit,payload.get('conversation',''),payload.get('edition',''))
         from .sources import evidence
-        passage=message['text']
-        if not passage:raise Refusal('empty_passage','Select a nonempty message page.',400)
-        ev=evidence(source_id,native_id,message['title'] or 'Native message','turn_message',passage,{'kind':'ledger_message','message_id':native_id,'source_id':source_id,'role':message['role'],'actor':message['actor'],'model':message['model'],'selector':{'start':offset,'end':offset+len(passage),'unit':'unicode_codepoints'},'truncated':offset>0 or offset+len(passage)<message['characters'],'placement':message['selected_placement'],'native_evidence':message['evidence']},message['source_time'],'native_message_observation')
+        from .attribution import citation_scope
         def pin(db):
+            offset=payload.get('offset',0);limit=payload.get('limit',12000)
+            message=read_message(self.sources,source_id,native_id,offset,limit,payload.get('conversation',''),payload.get('edition',''))
+            passage=message['text']
+            if not passage:raise Refusal('empty_passage','Select a nonempty message page.',400)
+            if payload.get('native_digest') and payload['native_digest']!=message['native_digest']:
+                raise Refusal('source_revision_changed','The inspected native passage or attribution changed before saving; inspect it again.')
+            loc={'kind':'ledger_message','path':str(Path(self.sources.config[source_id]['path']).resolve(strict=True)),
+                 'message_id':native_id,'source_id':source_id,'role':message['role'],'actor':message['actor'],
+                 'model':message['model'],'attribution':message['attribution'],'attribution_profile':message['attribution_profile'],
+                 'selector':{'start':offset,'end':offset+len(passage),'limit':limit,'unit':'unicode_codepoints'},
+                 'truncated':offset>0 or offset+len(passage)<message['characters'],'placement':message['selected_placement'],
+                 'native_evidence':message['evidence'],'native_digest':message['native_digest'],
+                 'citation_scope':citation_scope(source_id,native_id,offset,limit,message['selected_placement'])}
+            ev=evidence(source_id,native_id,message['title'] or 'Native message','turn_message',passage,loc,message['source_time'],'native_message_observation')
             db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
             self.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':source_id,'native_id':native_id},key)
-            return {'ok':True,'id':ev['id'],'scope':'selected bounded native message; no corpus import'}
+            return {'ok':True,'id':ev['id'],'scope':'selected bounded native message and provenance; no corpus import'}
         return self.store.mutation(key,payload,pin)
 
     def permitted_record(self,db, record_id, revision, seen=None):

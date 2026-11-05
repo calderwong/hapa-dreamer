@@ -92,11 +92,11 @@ async function readNativeMessage(id,offset=0,placement=null,back=null){
   const params={id,offset:String(offset)};if(placement){params.conversation=placement.conversation_key;params.edition=placement.edition;}
   const r=await api('/v1/dreamer/ledger/reader?'+new URLSearchParams(params));if(token!==readerRequest)return;
   const go=n=>readNativeMessage(id,n,r.selected_placement,back);
-  const nodes=[badge(r.role),el('p','muted',[r.source,r.actor||'Actor unknown',r.model||'Model unknown',date(r.source_time)].join(' · ')),pageControls(r,go),el('div','prose',r.text),pageControls(r,go)];
+  const nodes=[attributionPanel(r.attribution_profile),badge(r.role),el('p','muted',[r.source,r.actor||'Actor unknown',r.model||'Model unknown',date(r.source_time)].join(' · ')),pageControls(r,go),el('div','prose',r.text),pageControls(r,go)];
   if(r.characters){const jump=el('form','toolbar'),label=el('label','','Jump to character offset (starts at zero)'),input=el('input');input.type='number';input.min='0';input.max=String(r.characters-1);input.value=String(r.offset);input.required=true;label.append(input);jump.append(label,button('Read from offset',()=>{if(jump.reportValidity())go(Number(input.value));},true));jump.addEventListener('submit',e=>{e.preventDefault();if(jump.reportValidity())go(Number(input.value));});nodes.push(jump);}
   const feedback=el('p','muted',r.text?'Pin this displayed page as evidence. The exact character range and native placement will be saved.':'This empty message has no text passage to pin.');feedback.setAttribute('role','status');
   const pin=button('Pin this passage as evidence',async()=>{pin.disabled=true;feedback.textContent='Saving this exact passage and source selector…';try{
-   const payload={source_id:'turns-ledger',native_id:id,offset:r.offset,limit:r.limit};if(r.selected_placement){payload.conversation=r.selected_placement.conversation_key;payload.edition=r.selected_placement.edition;}
+   const payload={source_id:'turns-ledger',native_id:id,offset:r.offset,limit:r.limit,native_digest:r.native_digest};if(r.selected_placement){payload.conversation=r.selected_placement.conversation_key;payload.edition=r.selected_placement.edition;}
    const saved=await api('/v1/dreamer/evidence/pin',payload,crypto.randomUUID());feedback.textContent='Passage saved. It is available in the authoring evidence picker.';feedback.append(button('Inspect saved evidence',()=>evidenceDetail({id:saved.id,title:r.title}),true));feedback.append(button('Prepare Lore + Cards from this passage',()=>openEvidenceCycle(saved.id),true));
   }catch(e){feedback.textContent=e.message+' Inspect saved state before retrying an uncertain write.';}finally{pin.disabled=false;}},true);if(!r.text)pin.disabled=true;nodes.push(pin,feedback);
   if(r.placements.length){
@@ -159,4 +159,12 @@ function captureExecutionNodes(run){
 async function loadCaptureExecution(container){
  const p=panel('Current capture execution');container.append(p);p.append(el('p','loading','Reading the saved capture run…'));
  try{const r=await api('/v1/dreamer/capture/execution');p.replaceChildren(el('h2','','Current capture execution'));if(r.latest)p.append(...captureExecutionNodes(r.latest));else p.append(el('p','muted','No Dreamer capture has been started. Preview new scope above.'));}catch(e){p.replaceChildren(el('p','attention',e.message));}
+}
+
+function attributionPanel(a){
+ const p=el('details','source-row');p.append(el('summary','','Who said it · source attribution'));
+ if(!a){p.append(el('p','muted','This older citation has no complete attribution profile. Its original recorded fields remain in the source locator. Unknown identities are not filled from current source data.'));return p;}
+ const names={source_author:'Declared source author',human_identity:'Human identity',agent_identity:'Agent identity',agent_instance:'Agent instance',harness:'Source / harness label',provider:'Provider',model:'Model',native_role:'Native role'};
+ for(const [key,label] of Object.entries(names))p.append(el('p','muted',label+': '+(a[key]??'Unknown')));
+ p.append(el('p','muted','Observer: '+a.observer.software+'; observer agent identity and instance: unknown.'),el('p','muted','Transforming record owner: '+a.transforming_process.record_owner+'; exact process identity: unknown.'),el('p','prose',a.meaning),el('p','muted',a.time_basis),jsonDetails('Exact attribution declarations and unknowns',a));return p;
 }

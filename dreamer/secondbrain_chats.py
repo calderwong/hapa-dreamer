@@ -62,7 +62,9 @@ def message(sources,mid,offset=0,limit=10000):
           'attribution':'Native role/author declarations; task artifacts do not establish missing exact user prompts.' if proxy else 'Native export roles/author declarations; imported time is distinct from message time.',
           'time_basis':t['time_basis'],'scope':SCOPE,'selector':{'offset':offset,'limit':limit,'unit':'unicode_codepoints'}}
     if len(encoded(body).encode())>96000:raise Refusal('source_limit','Combined native message/provenance exceeds 96 KiB.',413)
-    return {'body':body,'digest':digest(body),'path':str(p),'next_offset':offset+limit if offset+limit<m['characters'] else None,'previous_offset':max(0,offset-limit) if offset else None}
+    from .attribution import profile
+    attribution=profile(source=m['platform'],role=m['role'],author=m['author_name'],model=m['model_slug'],basis=body['attribution'],owner='hapa_second_brain',time_basis=body['time_basis'])
+    return {'attribution_profile':attribution,'body':body,'digest':digest(body),'path':str(p),'next_offset':offset+limit if offset+limit<m['characters'] else None,'previous_offset':max(0,offset-limit) if offset else None}
 
 def pin(app,payload,key):
     def save(db):
@@ -70,6 +72,8 @@ def pin(app,payload,key):
         if n['digest']!=payload.get('digest'):raise Refusal('source_revision_changed','Native text or attribution changed; inspect the source again.')
         if not m['text']:raise Refusal('empty_source','Select a nonempty source passage.',400)
         loc={'kind':'secondbrain_message','path':n['path'],'message_id':m['message_id'],'thread_id':m['thread_id'],'content_digest':n['digest'],'native_content_sha256':m['content_sha256'],'evidence_class':b['evidence_class'],'time_basis':b['time_basis'],'native_recorded_time':m['created_at_source'],'attribution':b['attribution'],'selector':{'start':b['selector']['offset'],'end':b['selector']['offset']+len(m['text']),'limit':b['selector']['limit'],'unit':'unicode_codepoints'},'source':b['source'],'platform':m['platform'],'role':m['role'],'author':m['author_name'],'model':m['model_slug'],'parent_message_id':m['parent_message_id']}
+        from .attribution import citation_scope
+        loc.update(attribution_profile=n['attribution_profile'],native_digest=n['digest'],citation_scope=citation_scope(SOURCE,m['message_id'],b['selector']['offset'],b['selector']['limit']))
         ev=evidence(SOURCE,m['message_id'],b['thread']['title']+' · '+m['role'],'secondbrain_message',m['text'],loc,None,b['evidence_class'])
         db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
         app.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':SOURCE,'native_id':m['message_id']},key)

@@ -4,6 +4,12 @@
 
 ## Current delivery boundary
 
+Source attribution now distinguishes native author/role/harness/model declarations
+from unknown human, agent and instance identities. Exact citations bind provenance
+as well as text; observed corrections reach frozen descendants while preserving
+old editions. Real saved-citation UI/API/CLI readback and 287 tests passed. See
+[attribution and correction qualification](SOURCE_READING.md#attribution-and-observed-corrections--november-5).
+
 Selected source adapters now preserve the last good view when native JSON schema
 changes and refuse oversized structured evidence before it can become broken
 JSON. Real readback qualified ten selected inputs and separate same-name roots;

@@ -26,6 +26,7 @@ def message(sources,source_id,message_id,offset=0,limit=12000,conversation='',ed
     if type(offset) is not int or offset<0:raise Refusal('query_limit','Invalid character offset.',400)
     cfg=ledger_config(sources,source_id)
     with readonly(cfg['path']) as db:
+        db.execute('BEGIN')
         row=db.execute('SELECT message_id,source,source_key,native_id,role,actor,attribution,model,source_time,title,substr(body,?,?) AS text,length(body) AS characters,evidence_json,recorded_at FROM corpus_messages WHERE message_id=?',(offset+1,limit,message_id)).fetchone()
         if not row:raise Refusal('not_found','Native message revision is unavailable.',404)
         result=dict(row)
@@ -44,10 +45,14 @@ def message(sources,source_id,message_id,offset=0,limit=12000,conversation='',ed
             after=[dict(r) for r in db.execute(query+'p.ordinal>? ORDER BY p.ordinal,m.row_id LIMIT 5',args)]
             context=list(reversed(before))+after
     result['evidence']=json.loads(result.pop('evidence_json'))
-    return {**result,'offset':offset,'limit':limit,'next_offset':offset+limit if offset+limit<result['characters'] else None,
+    from .attribution import profile,ledger_commitment
+    result={**result,'offset':offset,'limit':limit,'next_offset':offset+limit if offset+limit<result['characters'] else None,
             'previous_offset':max(0,offset-limit) if offset else None,'offset_unit':'unicode_codepoints',
             'owner':'hapa-turns-ledger','pointer':'HTLM1/'+message_id,'placements':placements[:20],'placements_truncated':len(placements)>20,
             'selected_placement':selected,'context':context,'context_basis':'native placement neighborhood; no new pairing or human-authorship inference'}
+    result['attribution_profile']=profile(source=result['source'],role=result['role'],author=result['actor'],model=result['model'],basis=result['attribution'],owner='hapa-turns-ledger',event_time=result['source_time'])
+    result['native_digest']=ledger_commitment(result)
+    return result
 
 
 def expand(sources,ev,offset=0,limit=12000):
@@ -82,10 +87,17 @@ def expand(sources,ev,offset=0,limit=12000):
         return {**page(json.dumps(record,ensure_ascii=False,indent=2),offset,limit),'evidence_id':ev['id'],'verification':'exact native edition and publication digest; current owner withhold policy checked'}
     if kind=='volume_campaign':return {**page(ev['excerpt'],offset,limit),'evidence_id':ev['id'],'verification':'saved coverage observation; native Library reader carries exact edition content'}
     if ev['kind']=='turn_message':
-        native=message(sources,ev['source_id'],ev['native_id'],offset,limit)
-        check=message(sources,ev['source_id'],ev['native_id'],loc.get('selector',{}).get('start',0),12000)
-        if check['text'][:len(ev['excerpt'])]!=ev['excerpt']:raise Refusal('source_revision_changed','Pinned passage no longer matches this native revision.')
-        return {**native,'evidence_id':ev['id'],'verification':'pinned passage matches native immutable message ID; full message remains owner-held'}
+        if loc.get('path') and str(Path(cfg['path']).resolve(strict=True))!=loc['path']:
+            raise Refusal('source_route_changed','The registered Ledger differs from the exact pinned owner route.')
+        placement=loc.get('placement') or {};selector=loc.get('selector',{})
+        check=message(sources,ev['source_id'],ev['native_id'],selector.get('start',0),selector.get('limit',12000),placement.get('conversation_key',''),placement.get('edition',''))
+        if loc.get('native_digest'):
+            if check['native_digest']!=loc['native_digest']:raise Refusal('source_revision_changed','Native passage, attribution or occurrence changed. Preserve the saved citation and inspect/pin the corrected source explicitly.')
+        else:
+            if check['text'][:len(ev['excerpt'])]!=ev['excerpt'] or any(loc.get(k)!=check.get(k) for k in ['role','actor','model']) or ev['source_time']!=check['source_time'] or loc.get('native_evidence')!=check['evidence']:
+                raise Refusal('source_revision_changed','The current source differs from the fields retained by this legacy citation.')
+        native=check if offset==check['offset'] and limit==check['limit'] else message(sources,ev['source_id'],ev['native_id'],offset,limit,placement.get('conversation_key',''),placement.get('edition',''))
+        return {**native,'evidence_id':ev['id'],'verification':'Exact pinned passage, native attribution and occurrence commitment; full message remains owner-held.' if loc.get('native_digest') else 'Legacy citation: retained passage and recorded fields match; unrecorded attribution cannot be retrospectively verified.'}
     p=Path(cfg['path']).resolve(strict=True)
     if str(p)!=loc.get('path'):raise Refusal('source_route_changed','Registered source route differs from the saved citation.')
     if kind=='document':
