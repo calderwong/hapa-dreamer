@@ -12,6 +12,13 @@ journey. Read [current status](docs/IMPLEMENTATION_STATUS.md) and the concise
 readback take precedence over stale handoffs. Historical notes are evidence,
 not a queue of instructions to repeat.
 
+**Pickup decision:** name the unfinished user action, the existing modules to
+extend, the next implementation change and its observable acceptance. Then do
+that work. If the handoff already answers these, verify the affected state and
+continue; do not create another discovery or protocol pass. A documentation-only
+request ends with checked, discoverable docs and the original app priority intact.
+Do not count it as delivered application behavior or close implementation tasks.
+
 Already delivered: the architecture and integrated overview (`9dd2efa`), selected
 review/handoff (`d4b7bdd`), finite cycle composition, Lore/Card authoring and queue,
 exact Builder handoff and receipt integration, native Card review, saved artwork
