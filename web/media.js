@@ -57,7 +57,7 @@ function mediaIngestRunNodes(run){
  }
  for(const item of t.resources||[]){const p=panel(item.metadata?.original_filename||item.uuid);p.classList.add('media-delivery-result');p.append(el('p','prose',item.reason));if(item.error)p.append(el('p','feedback error',item.error));if(item.edition)p.append(el('p','muted','Occurrence edition '+item.edition),jsonDetails('Saved Photos metadata for this edition',item.metadata));if(item.original_receipt)p.append(el('p','muted',item.original_receipt.recorded?'Original backup receipt recorded · '+(item.original_receipt.bytes??'unknown')+' bytes. Indexing remains '+item.state+'.':'No original backup receipt yet.'));for(const resource of item.resources||[])p.append(button('Open indexed evidence · '+resource.observation.id,()=>openMediaObservation(resource.observation.id,0,null,()=>runDetail(run.id)),true));nodes.push(p);}
  if(r.cycle&&m.mode!=='discovery')nodes.push(button('Use this outcome in a dreaming cycle',()=>openCycleEditor({sources:['photos-catalog'],ownerRun:run.id,purpose:m.mode==='revisions'?'Review checked Photos editions, reuse unchanged work and preserve the revision outcome':'Cultivate newly indexed Photos and preserve the acquisition outcome'}),true));
- if(m.mode==='discovery'&&r.page)nodes.push(...mediaDeltaNodes(run));
+ if(m.mode==='discovery'&&r.page){for(const item of t.resources||[])if(item.metadata)nodes.push(jsonDetails('Observed metadata · '+item.uuid,item.metadata));nodes.push(...mediaDeltaNodes(run));}
  nodes.push(button('Open media review and cultivation',()=>{$('#detail').close();render('media');},true));return nodes;
 }
 
