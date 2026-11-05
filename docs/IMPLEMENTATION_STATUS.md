@@ -299,3 +299,34 @@ A six-field Source Lantern candidate and image prompt entered a design-review
 queue with model selection pending. See NARRATIVE.md for scoped qualification.
 Full-cycle proposals, media cultivation and complete narrative acceptance remain
 open; these local reviews do not claim user acceptance or native publication.
+
+## Native capture integration — November 4, 17:54 local
+
+Native Turns Ledger commit `0857217` enforces frozen capture byte ceilings and
+adds keyed, pause-preserving preparation. 36 native fixture cases passed. Dreamer
+`5a516d5` adds the shared capture telemetry/status/history contract; `cc7f358`
+includes exact source-instance and omission counts. Full Dreamer suite:128 cases
+passed in4.556s; six transport cases; four capture cases after a canonical-path
+fixture correction. The intermediate path assertion failed because /var and
+/private/var alias on macOS; it was corrected and passed, not erased from history.
+
+Live UI verified dated source receipts,39 Codex quarantines,117 consumed attempts
+and native event history. No console warnings/errors. Old foreground processes
+50995 and57756 were identity-verified, terminated and reaped143 before replacements;
+current58745/session8443 serves the same loopback app. No native capture/model/
+media/schedule was started. Source docs indexed and read back in Second Brain:
+`hapa-dreamer-capture-v1`, revision
+`81c6606526cdb65a5957c121d5287d51c57f625ab0d0e64c5ce3bf507be8d8b9`.
+
+Five native board events move DRM-04 to in_progress and retain open acceptance;
+52tasks:17done/19in_progress/16backlog,126 valid dependency links. Native board
+projection refreshed;169 local events verify. Current dry inventory:242files,
+2,264,193,565bytes,zero matching prior cursor bytes. It is metadata selection,
+not a content-hash snapshot or permission to reset historical quarantines.
+
+Newly observed while reading the populated overview: lineage reports unknown
+because dependency metadata exceeds its4MiB audit cap. Saved evidence remains
+readable, but this requires narrower metadata queries/paging before claiming
+full lineage coverage. Do not silently raise the cap or report the audit healthy.
+Large native capture still needs current recovery/storage admission and bounded
+publication; the complete board goal remains active.
