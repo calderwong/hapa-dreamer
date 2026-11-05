@@ -106,7 +106,7 @@ def prepare(app, payload, key):
             if step == 0:allowed.add('mine')
             if step == 9:allowed.add('lore_cards')
             if step == 10:allowed.add('card_queue')
-            if step in {0, 4, 5, 10}:allowed.add('owner_run')
+            if step in {0, 4, 5, 7, 10}:allowed.add('owner_run')
             if step == 6:allowed.add('context')
             if step == 11:allowed.add('dashboard')
             if action not in allowed:raise Refusal('invalid_action', 'Choose a supported typed stage action.', 400)

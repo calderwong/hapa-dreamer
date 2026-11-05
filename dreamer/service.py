@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['native media observation search, exact provenance, review history and evidence-to-mining continuation', 'cited agent-assisted mining candidates with immutable output, attributed reviews and Lore/Card continuation', 'explicit finite native Codex capture with preserved cursors, stop/readback, shared controls and paged telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'selected Builder batches and cooperative native pause with separate readback', 'explicit bounded native artwork execution with durable per-request permits and responsive HTTP', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff', 'exact owner outcome linkage with dated cycle observations and receipt completion criteria'],
+                'implemented': ['exact native media selection, saved original/catalog/index readback and cycle/context linkage', 'native media observation search, exact provenance, review history and evidence-to-mining continuation', 'cited agent-assisted mining candidates with immutable output, attributed reviews and Lore/Card continuation', 'explicit finite native Codex capture with preserved cursors, stop/readback, shared controls and paged telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'selected Builder batches and cooperative native pause with separate readback', 'explicit bounded native artwork execution with durable per-request permits and responsive HTTP', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff', 'exact owner outcome linkage with dated cycle observations and receipt completion criteria'],
                 'not_qualified': ['live all-source capture coverage', 'live paid execution through Dreamer; synthetic integration qualified', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -501,6 +501,9 @@ class Dreamer:
 
     def run_summary(self,db,item):
         item['kind']=item['manifest'].get('kind')
+        if item['kind']=='media_delivery':
+            from .media_delivery import describe
+            item['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=?',(item['id'],))];describe(item);item.pop('units')
         self.run_state(item)
         if item['manifest'].get('kind')=='research':
             from .research import permission,describe,units
@@ -555,6 +558,11 @@ class Dreamer:
                 handoff=db.execute("SELECT id,status FROM runs WHERE json_extract(manifest,'$.kind')='card_owner_delivery' AND json_extract(manifest,'$.illustration_run')=?",(run_id,)).fetchone()
                 run['card_owner_delivery']=dict(handoff) if handoff else None
             run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
+            if m.get('kind')=='media_delivery':
+                from .media_delivery import describe,permission
+                describe(run)
+                try:permission(self,m)
+                except Refusal as exc:run['media_progress']['route_error']=str(exc)
             if m.get('kind')=='capture_execution':
                 from .capture_execution import native_read
                 try:run['native_progress']=native_read(m,self)

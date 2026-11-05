@@ -50,16 +50,19 @@ and a real media-plus-turn cycle producing Frame Witness, Lore, queue and contex
 Reuse these paths. Do not rebuild the reader or count it as native backup/index
 execution. Search pages are bounded candidates, not frozen full-corpus results.
 
-**Next deliverable: native media delta execution/results integration (DRM-32/33/34).**
-Read the existing Raw Library owner's current source, controls and storage
-contract. Connect its qualified delta selection and owner execution/results to
-Dreamer's cycle and media evidence, preserving held work. Acceptance follows the
-requirement's new still/video, late arrival, revision, duplicate-byte occurrence,
-unavailable item and missing-drive cases; committed outputs survive interruption
-without media mirrors or reset allowances. Cultivated results must open exact
-media evidence and link to the existing knowledge/Lore/Card path. Then complete
-remaining source acquisition and whole-application qualification. All requirements
-remain on the existing board; do not replace them with this next slice.
+Exact native delivery selection/result integration is now delivered in
+[MEDIA.md](docs/MEDIA.md#exact-native-delivery-selections-and-cycle-outcomes):
+reuse `media_delivery.py`, the existing run store and cycle stage 7. It freezes
+selected native identities, records dated receipt/catalog correspondence and
+opens exact media evidence. Source-built and live-qualified for saved results;
+new backup/index dispatch remains open under current native holds.
+
+**Next: complete remaining source acquisition and cultivation acceptance.**
+Use current board acceptance to select the next unfinished user journey. Extend
+existing capture/media/mining adapters; preserve paused/expired native workloads.
+For media, full automatic delta discovery and finite new native execution remain
+open. Existing receipt readback is not their substitute. Whole-app acceptance
+and all requirements 0–11 remain the goal; restoration stays deferred.
 
 Before adding a prerequisite, identify the requested operation it enables and
 its observed blocker. Verification should establish the changed user behavior;

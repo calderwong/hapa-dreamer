@@ -41,6 +41,76 @@ Register the inspected owner additively using
 known prior configuration and binds the existing catalog device/inode; replacement
 requires explicit owner-binding review. Opening Media never changes configuration.
 
+## Exact native delivery selections and cycle outcomes
+
+Media → **Track native media delivery** browses the native Get Current/Video
+Current journals by lane and state. Select 1–16 exact UUIDs, save the selection,
+then **Read next native outcome**. The manifest freezes native cycle identity,
+resource-metadata digest and inspected item digests. New pending items are checked
+before previously held ones. An explicit item recheck appends a dated receipt;
+earlier checks remain in event history. A changed occurrence requires a new
+selection, while request-key replay returns the already committed result.
+
+A saved outcome requires native `indexed`/`indexed_partial`, the exact occurrence
+mapping, original receipt SHA-256/length matching the catalog revision, saved
+analysis/observation and a searchable projection for that revision. Existing-video
+reuse matches the owner's `original` and `existing` proof; distinct UUIDs remain
+separate even when they share bytes. This is saved receipt correspondence, not a
+fresh original hash, complete scene understanding or independent protection.
+Coverage is shown with its native limitations; metadata-only evidence stays labeled.
+No external file is opened. A missing drive does not prevent catalog readback or
+establish current original availability. Missing items/projections and revision
+conflicts stay held. No deadline, owner pause, attempt or allowance is reset.
+
+**Use selection in a dreaming cycle** seeds step 7 with this exact run. The cycle
+uses saved receipts and keeps its original observations; it performs no native
+poll or dispatch. The outcome opens its exact media observation, continuing into
+the existing citation/mining/Lore/Card path. Context includes the linked run and
+its criterion. This supplies native results integration; finite new backup/index
+execution and automatic delta discovery still require their remaining work.
+
+Shared routes:
+
+- GET `/v1/dreamer/media/delivery/items`: `lane`, optional `state`, `after` UUID,
+  `limit` 1–50. CLI `media-delivery-items` has matching flags. Pages are current
+  observations, not an immutable corpus census or a creation-date chronology.
+- POST `/v1/dreamer/media/delivery/prepare`: `purpose`, `lane`, `cycle_id`,
+  `items: [{uuid,digest}]`. CLI `media-delivery-prepare FILE --request-key KEY`.
+- POST `/v1/dreamer/media/delivery/advance`: `run_id`, optional selected `item_id`.
+  CLI `media-delivery-advance FILE --request-key KEY`. Both CLI writes offer a
+  labeled dry-run; the normal shared run/history reader displays saved results.
+
+`configure_local.py --add-media-delivery` admits only the exact previous source
+configuration and binds both journal device/inode identities. It adds no owner
+process. The running installation uses the existing Raw Library Python 3.12.13
+(SQLite 3.50.4); Apple's Python 3.9 could read the catalog but could not open these
+journals. The Desktop entry now uses that qualified installed interpreter, without
+package installation or a copied runtime. From Dreamer's root, launch with:
+
+```sh
+../hapa-raw-library-intelligence/.venv/bin/python -E -s -B scripts/launch.py
+```
+
+Only compact manifests and readback receipts enter the existing 128 MiB aggregate
+control budget plus its retained 8 MiB commit reserve; no new store or media cache.
+Native connections retain the existing read-only/query-only timeout bounds.
+
+Qualification: 249 complete-suite tests passed on that runtime in 8.753 seconds;
+eight delivery cases passed after final malformed-receipt and search-revision guards. Tests cover
+held-item traversal, distinct shared-byte occurrences, exact old cycle selection,
+metadata/revision drift, missing item/projection, route changes, two interrupted
+readbacks and committed replay, native fixture immutability, and stage-7/context
+integration. The initial restricted suite could not bind HTTP fixture ports;
+the permitted rerun passed. This does not qualify owner pipeline execution.
+
+Real saved still and partial-video outcomes met this receipt criterion; a selected
+pending still remained held. Two API cycles and one browser-selected photo cycle
+completed their scoped context journeys. Browser verified the selected run, exact
+media evidence and seeded cycle. A long native identifier overflow was fixed;
+390px layout now measures 390px document width and 343px dialog/scroll width.
+Sampled console errors were empty. Evidence: `media-delivery-receipt.json`,
+`media-delivery-outcome.png`, `media-delivery-narrow.png` in delivery outputs.
+
 ## Ordering and delta semantics
 
 The observation watermark is a native insertion high-water mark, **not capture

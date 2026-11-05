@@ -196,6 +196,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/runs/detail':result=app.run(param('id'))
                 elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','24000')),param('selection_id') or None,param('next_action') or None)
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
+                elif path=='/v1/dreamer/media/delivery/items':
+                    from .media_delivery import inventory
+                    result=inventory(app,param('lane','stills'),param('state'),param('after'),int(param('limit','30')))
                 elif path=='/v1/dreamer/media/search':
                     from .media import search
                     result=search(app.sources,param('q'),param('kind'),int(param('after','0')),int(param('watermark')) if param('watermark') else None,int(param('since','0')),int(param('limit','24')))
@@ -210,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -232,6 +235,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/visibility/observe':result=visibility.observe(app,key)
                 elif path=='/v1/dreamer/visibility/library':result=visibility.inspect_library(app,body,key)
                 elif path=='/v1/dreamer/records':result=app.save_record(body,key)
+                elif path in {'/v1/dreamer/media/delivery/prepare','/v1/dreamer/media/delivery/advance'}:
+                    from . import media_delivery
+                    result=getattr(media_delivery,path.rsplit('/',1)[1])(app,body,key)
                 elif path=='/v1/dreamer/media/pin':result=app.pin_media(body,key)
                 elif path=='/v1/dreamer/evidence/pin':result=app.pin_message(body,key)
                 elif path=='/v1/dreamer/library/pin':result=app.pin_volume(body,key)

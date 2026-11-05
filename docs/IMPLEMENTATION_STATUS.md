@@ -4,6 +4,8 @@
 
 ## Current delivery boundary
 
+Exact native media selections and results now connect to saved runs, cycle step 7, context and evidence inspection. Real still/video saved receipts qualified; a pending item stayed held. See [media delivery scope](MEDIA.md#exact-native-delivery-selections-and-cycle-outcomes). This does not start or resume native backup/index work.
+
 Media now connects the registered native catalog to bounded discovery, exact
 analysis/provenance/review inspection, saved source citations and the existing
 mining/Lore/Card workflow. The live Frame Witness cycle combines selected video

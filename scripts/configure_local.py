@@ -33,13 +33,21 @@ media_path=workspace/'hapa-raw-library-intelligence/data/library.sqlite'
 if media_path.is_file():
  st=media_path.stat()
  config['photos-catalog']={'kind':'media_catalog','path':str(media_path),'identity':[st.st_dev,st.st_ino],'owner':'hapa-raw-library-intelligence'}
+before_delivery=dict(config)
+journals={}
+for lane,folder in [('stills','get-current'),('video','video-current')]:
+ path=workspace/'hapa-raw-library-intelligence/data'/folder/'state.sqlite'
+ if path.is_file():
+  st=path.stat();journals[lane]={'path':str(path),'identity':[st.st_dev,st.st_ino]}
+if len(journals)==2:config['photos-delivery']={'kind':'media_delivery','journals':journals,'owner':'hapa-raw-library-intelligence'}
 p=root/'data/sources.json'
 if not p.parent.is_dir():raise SystemExit('Initialize Dreamer first.')
 if p.exists():
  existing=json.loads(p.read_text())
  if existing!=config:
   before_review={k:v for k,v in before_research.items() if k!='repository-review'}
-  if '--add-media-catalog' in sys.argv and existing==before_media and 'photos-catalog' in config:pass
+  if '--add-media-delivery' in sys.argv and existing==before_delivery and 'photos-delivery' in config:pass
+  elif '--add-media-catalog' in sys.argv and existing==before_media and 'photos-catalog' in config:config=before_delivery
   elif '--add-builder-cards' in sys.argv and existing==before_builder:config=before_media
   elif '--add-research-sources' in sys.argv and existing==before_research:config=before_builder
   elif '--add-repository-review' in sys.argv and existing==before_review:config=before_research

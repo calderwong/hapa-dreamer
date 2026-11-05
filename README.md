@@ -62,6 +62,8 @@ an immutable edition, and continue accepted concepts into Lore, six-field Card
 designs, the queue and context. Existing designs are reused with their new source
 occurrences. This is agent-assisted execution; see [mining](docs/MINING.md).
 
+**Track native media delivery** freezes selected Photos identities, saves dated original/catalog/index readback, opens exact media evidence and connects the result to cycle step 7 and context. Native holds and partial coverage remain visible. New backup/index dispatch remains open.
+
 **Media** now searches existing native photo/video analysis, reads exact source
 and interval provenance, and pins evidence into the shared mining → Lore/Card →
 queue/context workflow. New-analysis watermarks include late-arriving source
@@ -70,7 +72,7 @@ remaining execution scope](docs/MEDIA.md).
 
 ## Use the current local prototype
 
-Python 3.9+ standard library only; no package installation. From this repository:
+Python standard library only; no package installation. Core source supports 3.9+, but the registered native delivery journals require the qualified existing Python 3.12 runtime described in [media integration](docs/MEDIA.md#exact-native-delivery-selections-and-cycle-outcomes). The Desktop launcher uses that runtime. For a core-only installation, from this repository:
 
 ```sh
 python3 -B -m dreamer init

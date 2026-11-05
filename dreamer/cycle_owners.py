@@ -2,8 +2,8 @@
 import re
 from .store import Refusal, digest, now
 
-KINDS = {0: {'capture_execution'}, 4: {'research', 'knowledge_delivery'}, 5: {'board_delivery'}, 10: {'card_owner_delivery'}}
-CRITERIA = {'capture_execution':'frozen_capture_indexed', 'research': 'cited_dossier_saved', 'knowledge_delivery': 'knowledge_readback_acknowledged',
+KINDS = {0: {'capture_execution'}, 4: {'research', 'knowledge_delivery'}, 5: {'board_delivery'}, 7: {'media_delivery'}, 10: {'card_owner_delivery'}}
+CRITERIA = {'media_delivery':'native_indexed_with_catalog_evidence', 'capture_execution':'frozen_capture_indexed', 'research': 'cited_dossier_saved', 'knowledge_delivery': 'knowledge_readback_acknowledged',
             'board_delivery': 'board_event_acknowledged', 'card_owner_delivery': 'artwork_and_custody_recorded'}
 
 
@@ -19,6 +19,9 @@ def linked_run(app, db, ref, allowed=None):
     elif kind == 'capture_execution':
         from .capture_execution import native_read
         native_read(m,app)
+    elif kind == 'media_delivery':
+        from .media_delivery import permission
+        permission(app,m)
     elif kind == 'research':
         from .research import permission, units
         permission(app, db, m, units(db, r['id']))
@@ -58,6 +61,14 @@ def outcome(app, db, ref):
         base['satisfied']=(r['status']=='observed' and native.get('run_id')==m['native_run'] and native.get('status')=='complete'
             and type(total) is int and type(count) is int and count==total and receipt.get('captured_bytes')==total)
         if base['satisfied']:base['reason']='Frozen Codex scope indexed. Reading publication, Turn derivation, mining and other harnesses remain separate.'
+        return base
+    if kind == 'media_delivery':
+        units=[unpack(u) for u in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(r['id'],))]
+        accepted=sum(u['status']=='accepted' and u['result'].get('satisfied') is True for u in units)
+        base.update(selected=len(m['items']),accepted=accepted,lane=m['lane'],native_cycle=m['native_cycle']['id'],
+                    receipt_digest=digest([u['result'] for u in units]),
+                    satisfied=r['status']=='observed' and accepted==len(units)==len(m['items']),
+                    reason='Selected native receipt/catalog correspondence only; saved coverage may be partial. No native dispatch or fresh original readback.')
         return base
     if kind == 'research':
         dossier = unpack(db.execute("SELECT * FROM records WHERE id=? AND revision=1", ('record:'+digest(['research-dossier', r['id']])[:24],)).fetchone())
