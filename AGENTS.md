@@ -19,6 +19,18 @@ continue; do not create another discovery or protocol pass. A documentation-only
 request ends with checked, discoverable docs and the original app priority intact.
 Do not count it as delivered application behavior or close implementation tasks.
 
+**Completion takes priority:** choose the next missing user outcome by its effect
+on full-app acceptance and its actual dependencies. Finish the active journey
+before opening another component. Extend existing telemetry only for a specific
+unanswered operator question or defect; name the newly visible fact, control or
+result and demonstrate it. Repeating a known hidden/restricted reason is not a
+feature delivery. Reuse the existing visibility module and its evidence.
+
+At pickup compare the handoff with the affected working tree. Preserve unfinished
+code and name what remains to integrate or verify; neither an untracked module
+nor a passing isolated test means the feature is available. Update the current
+handoff at a meaningful boundary instead of adding another status document.
+
 Already delivered: the architecture and integrated overview (`9dd2efa`), selected
 review/handoff (`d4b7bdd`), finite cycle composition, Lore/Card authoring and queue,
 exact Builder handoff and receipt integration, native Card review, saved artwork
