@@ -9,8 +9,9 @@ with four distinct synthetic image receipts, unchanged original outputs/prompts,
 an attributed preference and exact API/CLI readback. Fixed the discovered loss
 of comparison navigation through design/source, native receipt and run history;
 refresh and review retain the pair/page.357 full tests passed15.247s, with narrow
-and keyboard checks. DRM-41's own comparison behavior is qualified within its
-allowed fixture scope; DRM-40 remains its open board dependency. See
+and keyboard checks. DRM-41 is Done within its explicitly allowed fixture scope.
+Its corrected prerequisites are completed DRM-39/25; native DRM-40/26/49 remain
+open and required for the complete cycle. See
 [connected comparison acceptance](CARD_COMPARISON.md#connected-browser-acceptance--november-5).
 
 The saved Card gallery now searches six-field text, filters artwork/custody/native

@@ -140,6 +140,25 @@ closes its server and temporary root on exit. The actual working set was below
 Evidence: `../outputs/hapa-dreamer/comparison-browser-acceptance.json`,
 `comparison-browser-outputs.png`, `comparison-browser-pair.png` and
 `comparison-browser-narrow.png`. DRM-41's connected comparison acceptance is
-qualified for its explicitly allowed fixture boundary. Its board closure still
-depends on DRM-40; broader native-owner storage/queue execution qualification
-remains open. This proof does not close the complete six dashboard journeys.
+qualified for its explicitly allowed fixture boundary. This proof does not close
+the complete six dashboard journeys.
+
+### Acceptance and dependency correction
+
+DRM-41 is now Done with its original three acceptance criteria unchanged.
+Its prerequisite list now names the completed six-field contract (DRM-39) and
+durable run spine (DRM-25). The previous whole-task DRM-40 dependency blocked
+acceptance of a comparison that explicitly allows fixture outputs on unrelated
+native write/storage qualification. No readiness waiver was used.
+
+Native queue execution (DRM-40), aggregate storage enforcement (DRM-26) and real
+owner delivery (DRM-49) remain open. The complete cycle (DRM-29) still depends
+transitively on DRM-26 and DRM-40; this was checked against the actual native
+board graph after the change. Existing native limits for Hell Week external
+objects, controls, backups and previews are reusable. Qualification of shared
+registration stores/outbox remains separate; this does not claim fleet-wide
+quota enforcement or authorize a generation/resumption.
+
+Native event/readback evidence: `../outputs/hapa-dreamer/comparison-board-acceptance.json`.
+The outcome is a completed comparison feature with a declared fixture boundary,
+not a reduced definition of application completion.
