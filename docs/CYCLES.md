@@ -1,7 +1,8 @@
 # Finite dreaming cycles
 
-Version 1 · local composition implemented; native execution and autonomous model
-work remain incomplete. This connects existing domain services in one saved run.
+Version 1 · local composition and exact owner-outcome linkage implemented.
+Native operations keep their separate execution contracts; autonomous model
+work remains incomplete. This connects existing domain services in one saved run.
 It does not replace them with another authoring or execution store.
 
 ## Use
@@ -41,7 +42,12 @@ Actions:
   the existing Card service. Saves its child run and queue items atomically with
   the cycle link. `set_from_stage: 9` instead of `set_id`/`set_revision` freezes
   a dependency on the newly co-produced set; a zero-candidate decision produces
-  an explicit no-candidate queue disposition. This is queue preparation, not image execution or native custody.
+  an explicit no-candidate queue disposition. `completion: "prepared"` (default)
+  accepts queue preparation. `completion: "owner_registered"` keeps the stage
+  held until its exact Builder artwork and custody receipts are recorded. No
+  extra queue is prepared while waiting. Owner execution stays explicit.
+- `owner_run` (stage4,5,10): follow an existing exact run through the saved owner
+  journal. See the completion criteria below. This action never dispatches work.
 - `context`: save a readable cycle handoff after other requested actions have
   left pending state. Requested native holds remain explicit in that handoff.
 - `dashboard`: commit a link to this cycle's live shared stage/output projection.
@@ -160,8 +166,8 @@ this is an admission bound, not a Card-per-section quota. Larger selections must
 be split explicitly; no candidates are silently truncated. Existing shared
 128MiB control allocation,8MiB reserve,5-second transaction lease and atomic
 rollback apply. There are no new stores, processes, external requests or media
-copies. The owner artwork, custody, acknowledgement and model-comparison work
-remain open; this change does not claim Step10 complete.
+copies. The existing owner artwork, custody readback and model-comparison interfaces
+remain separate qualified slices; this does not claim Step10 complete.
 
 Targeted qualification adds co-production through queue/context, a legitimate
 zero-candidate decision, stable-concept reuse with separate occurrences, missing
@@ -179,3 +185,53 @@ in0.006–0.017seconds each; it makes no full-corpus or artwork completion claim
 the full connected path, typed integer parameter, exact prompts, originating Lore,
 incoming set reference and390px overflow. The128-candidate fixture completed within
 the existing lease; it is synthetic throughput, not a native model estimate.
+
+## Follow owner outcomes — November 4 integration
+
+Choose **Follow an existing owner outcome** in Research, Boards or Cards. The
+picker names the first100 runs in creation order; the API/CLI accepts any exact
+existing supported run ID. Preparation freezes its manifest fingerprint:
+
+```json
+{"step": 10, "action": "owner_run", "owner_run": {"id": "card-owner:exact-id"}}
+```
+
+| Stage / run | Saved completion criterion |
+| --- | --- |
+|4 / research|Completed run plus exact cited dossier; answered/inconclusive retained. This does not deliver knowledge or close its gap.|
+|4 / knowledge_delivery|Exact article/revision/body fingerprint in an acknowledged check receipt. An apply response alone is insufficient.|
+|5 / board_delivery|Acknowledged check of the exact project/event/digest/proposal. No further board update occurs.|
+|10 / card_owner_delivery|Exact design packet readback, image digests and matching registration with custody for every selected Card. Design import alone is insufficient.|
+
+Advance records one dated observation and either accepts the selected criterion
+or leaves it held. **Record latest owner outcome** reuses the same stage and
+links; it does not refresh a native owner, create an allocation, resume a worker
+or renew a deadline. Open **Inspect owner work & controls** for the existing
+research/delivery/artwork actions. After those actions save their own readback,
+record the cycle observation. A later execution allocation invalidates an older
+artwork receipt for completion until that execution is observed and a subsequent
+full Card readback is saved. Native control/pause remains visible separately.
+
+The current cycle view, overview and history show saved owner outcomes separately
+from local stage acceptance. These passive projections do not change cycle
+status. Completed legacy queue-preparation cycles remain completed only for their
+original scope; new owner receipts do not rewrite their acceptance or restart
+anything. Saved context includes a dated owner snapshot, exact run commitments,
+receipt digests and dossier links. It remains unchanged as owner work advances;
+open its originating cycle for the current view.
+
+Existing UI/API/CLI advance and control routes are reused. No schema/store,
+process, scheduler, native request or media copy was added. At most64 explicit
+observations per followed stage; each uses the existing five-second lease,
+32KiB manifest,24,000-byte context and128MiB aggregate control allocation with
+8MiB reserve. Completed observations and original request receipts survive replay;
+two transaction interruptions retain no partial stage acceptance. Paused,
+cancelled and expired cycles cannot advance. A context can truthfully capture a
+held outcome without authorizing its execution.
+
+Qualification:217 application tests passed in10.325seconds, including eight
+owner-cycle cases: import versus completed artwork, queue reuse while waiting,
+frozen context versus current projection, two interrupted observations, replay,
+pause/expiry, stale execution receipts, exact research/knowledge/board outcomes
+and source withdrawal. Receipts in those tests are synthetic; no live provider
+spend or whole-application acceptance is inferred.

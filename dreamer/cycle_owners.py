@@ -1,0 +1,110 @@
+"""Read existing owner journals for cycles; never dispatch, poll or resume owners."""
+import re
+from .store import Refusal, digest, now
+
+KINDS = {4: {'research', 'knowledge_delivery'}, 5: {'board_delivery'}, 10: {'card_owner_delivery'}}
+CRITERIA = {'research': 'cited_dossier_saved', 'knowledge_delivery': 'knowledge_readback_acknowledged',
+            'board_delivery': 'board_event_acknowledged', 'card_owner_delivery': 'artwork_and_custody_recorded'}
+
+
+def linked_run(app, db, ref, allowed=None):
+    from .service import unpack
+    r = unpack(db.execute('SELECT * FROM runs WHERE id=?', (ref.get('id'),)).fetchone())
+    if not r or r['manifest'].get('kind') not in (allowed or {'illustration', *CRITERIA}):
+        raise Refusal('wrong_child', 'Choose a supported exact run for this cycle stage.', 400)
+    if ref.get('manifest_digest') and digest(r['manifest']) != ref['manifest_digest']:
+        raise Refusal('child_changed', 'A linked run’s frozen manifest changed.')
+    m = r['manifest'];kind = m['kind']
+    if kind == 'illustration':app.permitted_record(db, m['set_id'], m['set_revision'])
+    elif kind == 'research':
+        from .research import permission, units
+        permission(app, db, m, units(db, r['id']))
+    else:
+        from . import knowledge, board_delivery, card_owner
+        {'knowledge_delivery': knowledge, 'board_delivery': board_delivery, 'card_owner_delivery': card_owner}[kind].permission(app, db, m)
+    return r
+
+
+def freeze(app, db, ref, allowed=None):
+    if not isinstance(ref, dict) or not isinstance(ref.get('id'), str):
+        raise Refusal('owner_run_required', 'Choose an existing owner run.', 400)
+    r = linked_run(app, db, ref, allowed)
+    return {'type': 'run', 'id': r['id'], 'kind': r['manifest']['kind'], 'manifest_digest': digest(r['manifest'])}
+
+
+def outcome(app, db, ref):
+    from .service import unpack
+    r = linked_run(app, db, ref);m = r['manifest'];kind = m['kind']
+    base = {'run': freeze(app, db, ref), 'observed_at': now(), 'owner_updated_at': r['updated_at'],
+            'state': r['status'], 'criterion': CRITERIA.get(kind, 'prepared_queue'), 'satisfied': False,
+            'basis': 'Saved owner journal; no new native check or independent acceptance.'}
+    if kind == 'illustration':
+        child = db.execute("SELECT id FROM runs WHERE json_extract(manifest,'$.kind')='card_owner_delivery' AND json_extract(manifest,'$.illustration_run')=?", (r['id'],)).fetchone()
+        if child:
+            receipt = outcome(app, db, {'id': child['id']})
+            receipt['illustration_run'] = base['run']
+            return receipt
+        return {**base, 'criterion': CRITERIA['card_owner_delivery'], 'reason': 'Queue prepared; no exact Builder handoff yet.'}
+    if kind == 'research':
+        dossier = unpack(db.execute("SELECT * FROM records WHERE id=? AND revision=1", ('record:'+digest(['research-dossier', r['id']])[:24],)).fetchone())
+        if r['status'] == 'completed' and dossier and dossier['body'].get('run_id') == r['id'] and dossier['body'].get('schema') == 'hapa.dreamer.research-dossier.v1':
+            app.permitted_record(db, dossier['id'], dossier['revision'])
+            base.update(satisfied=True, dossier={k: dossier[k] for k in ('id', 'revision', 'digest')}, disposition=dossier['body']['disposition'], reason='Cited local dossier saved; gap closure and knowledge delivery remain separate.')
+        else:base['reason'] = 'Research needs its completed cited dossier.'
+        return base
+    u = unpack(db.execute("SELECT * FROM units WHERE run_id=? AND id='delivery'", (r['id'],)).fetchone())
+    result = u['result'] if u else {};receipt = result.get('receipt') or {}
+    base.update(receipt_digest=digest(receipt) if receipt else None, checked_at=result.get('checked_at'),
+                reason='Exact owner readback acknowledgement is still required.')
+    acknowledged = r['status'] == 'acknowledged' and result.get('last_action') == 'check' and not result.get('last_error') and receipt.get('fresh') is True
+    if kind == 'knowledge_delivery':
+        docs = receipt.get('documents', [])
+        exact = len(docs) == 1 and all(docs[0].get(k) == v for k, v in m['article'].items())
+        base['satisfied'] = acknowledged and receipt.get('ok') is True and exact
+    elif kind == 'board_delivery':
+        exact = {'schema': 'hapa.board-proposal-apply.v1', 'project_id': m['baseline']['project_id'], 'event_id': m['event_id'], 'event_digest': m['event_digest'], 'proposal': {'owner': 'hapa-dreamer', **m['record']}}
+        base['satisfied'] = acknowledged and receipt.get('ok') is True and receipt.get('state') == 'acknowledged' and all(receipt.get(k) == v for k, v in exact.items())
+    else:
+        from .card_owner import verify_files, validate_report
+        execution = result.get('execution') or {};control = result.get('control') or {}
+        base['execution'] = {k: execution[k] for k in ('state', 'deadline', 'image_limit') if k in execution}
+        base['execution']['permits_consumed'] = len(execution.get('permits', []))
+        base.update(expected_cards=m['cards'], saved_images=0, registered_cards=0,
+                    reason='Design import is separate from artwork and custody. Read back the exact owner outputs.')
+        if acknowledged:
+            verify_files(m);validate_report(m, receipt, False)
+            cards = receipt['cards']
+            base['saved_images'] = sum(isinstance(c.get('image'), dict) and isinstance(c['image'].get('sha256'), str) and bool(re.fullmatch(r'[a-f0-9]{64}', c['image']['sha256'])) for c in cards)
+            base['registered_cards'] = sum(isinstance(c.get('registration'), dict) and c['registration'].get('cardId') == c['id'] and bool(c['registration'].get('custody')) for c in cards)
+            # A saved receipt predating an execution intent cannot establish that allocation's outcome.
+            from .review import parse_deadline
+            last_execution = execution.get('reconciled_at') or execution.get('updated_at') or execution.get('created_at')
+            current = not execution or execution.get('state') == 'observed' and bool(last_execution) and result.get('checked_at', 0) >= parse_deadline(last_execution)
+            base['satisfied'] = current and base['saved_images'] == base['registered_cards'] == m['cards'] and receipt.get('workerActive') is not True
+        if control:base['control'] = {**{k: control[k] for k in ('observed_at', 'state') if k in control}, **{k: control['receipt'][k] for k in ('workerActive', 'pauseRequested') if k in (control.get('receipt') or {})}}
+    if base['satisfied']:base['reason'] = 'Exact saved owner receipt meets this stage criterion; human review and broader acceptance remain separate.'
+    return base
+
+
+def stage_outcome(app, db, plan, unit):
+    if plan['action'] == 'owner_run':return outcome(app, db, plan['owner_run'])
+    if plan['action'] == 'card_queue':
+        refs = [r for r in unit['result'].get('outputs', []) if r.get('kind') == 'illustration']
+        if refs:return outcome(app, db, refs[0])
+    return None
+
+
+def project(app, db, run):
+    """Current passive view is separate from each immutable stage/context receipt."""
+    observed = []
+    for unit in run['units']:
+        plan = next(p for p in run['manifest']['stages'] if str(p['step']) == unit['stage'])
+        try:value = stage_outcome(app, db, plan, unit)
+        except (Refusal, OSError, ValueError) as exc:
+            ref = plan.get('owner_run') or next((o for o in unit['result'].get('outputs', []) if o.get('type') == 'run'), None)
+            value = {'run': ref, 'observed_at': now(), 'state': 'needs_reconciliation', 'satisfied': False,
+                     'reason': str(exc), 'basis': 'Saved receipt could not be verified; no new owner action.'}
+        if value:observed.append({'step': plan['step'], **value})
+    run['owner_progress'] = observed
+    run['cycle_telemetry']['owner_outcomes_met'] = sum(o['satisfied'] for o in observed)
+    run['cycle_telemetry']['owner_outcomes_linked'] = len(observed)

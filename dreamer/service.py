@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'selected Builder batches and cooperative native pause with separate readback', 'explicit bounded native artwork execution with durable per-request permits and responsive HTTP', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff'],
+                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'selected Builder batches and cooperative native pause with separate readback', 'explicit bounded native artwork execution with durable per-request permits and responsive HTTP', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff', 'exact owner outcome linkage with dated cycle observations and receipt completion criteria'],
                 'not_qualified': ['native capture dispatch', 'live paid execution through Dreamer; synthetic integration qualified', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -235,9 +235,9 @@ class Dreamer:
         if body.get('schema')=='hapa.dreamer.cycle-context.v1':
             for linked in body.get('targets',[]):
                 if linked.get('kind')=='run':
-                    child=unpack(db.execute('SELECT * FROM runs WHERE id=?',(linked['id'],)).fetchone())
-                    if not child or digest(child['manifest'])!=linked.get('manifest_digest') or child['manifest'].get('kind')!='illustration':raise Refusal('child_changed','Cycle handoff child commitment is unavailable.')
-                    self.permitted_record(db,child['manifest']['set_id'],child['manifest']['set_revision'],seen)
+                    from .cycle_owners import linked_run
+                    linked_run(self,db,linked)
+                elif linked.get('kind')=='record':self.permitted_record(db,linked['id'],linked['revision'],seen)
             for linked in body.get('outputs',[])+body.get('goals',[]):
                 self.permitted_record(db,linked['id'],linked['revision'],seen)
         for member in body.get('members',[])+(body.get('objectives',[]) if row['kind'] in {'history_review','board_proposal'} else []):
@@ -471,6 +471,7 @@ class Dreamer:
         return {'items':items,'next_cursor':items[-1]['rowid'] if len(rows)>limit else None}
 
     def run_summary(self,db,item):
+        item['kind']=item['manifest'].get('kind')
         self.run_state(item)
         if item['manifest'].get('kind')=='research':
             from .research import permission,describe,units
@@ -503,7 +504,10 @@ class Dreamer:
         if item['manifest'].get('kind')=='dream_cycle':
             from .cycle import units,permission,describe
             item['units']=units(db,item['id']);describe(item)
-            try:permission(self,db,item['manifest'],item['units'])
+            try:
+                permission(self,db,item['manifest'],item['units'])
+                from .cycle_owners import project
+                project(self,db,item)
             except Refusal as exc:
                 from .visibility import reason
                 item['purpose']='Dreaming cycle with unavailable source details';item['stop_reason']=None
@@ -543,7 +547,10 @@ class Dreamer:
             if m.get('kind')=='dream_cycle':
                 from .cycle import permission,describe
                 describe(run)
-                try:permission(self,db,m,run['units'])
+                try:
+                    permission(self,db,m,run['units'])
+                    from .cycle_owners import project
+                    project(self,db,run)
                 except Refusal as exc:
                     from .visibility import reason
                     run['visibility']={**reason(exc),'rule':'cycle_source_guard','audit_route':'/v1/dreamer/visibility'}

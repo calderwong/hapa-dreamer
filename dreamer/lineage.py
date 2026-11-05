@@ -108,6 +108,7 @@ def graph(app,db):
             elif ref.get('type')=='run':refs.append(identity('run',ref['id']))
         for p in json.loads(r['stages'] or '[]'):
             if p.get('set_id'):refs.append(identity('record',p['set_id'],p['set_revision']))
+            if p.get('owner_run'):refs.append(identity('run',p['owner_run']['id']))
         for source in json.loads(r['sources'] or '[]'):
             refs.extend(identity('evidence',x) for x in source.get('body',{}).get('record_ids',[]))
         add('run',r['id'],None,r['id'],list(dict.fromkeys(refs)),{'run_kind':r['kind'],'execution_state':r['status'],'observed_at':r['updated_at'],'external_retraction':'not implemented' if r['kind']=='knowledge_delivery' else 'not applicable'})

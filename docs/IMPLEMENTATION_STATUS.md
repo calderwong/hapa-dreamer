@@ -2,15 +2,17 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
-## Current artwork execution delta
+## Current delivery boundary
 
-Explicit finite Builder execution is connected through UI/API/CLI. The server
-returns promptly, owns one native helper, checks source/configuration before each
-paid permit and registration, retains consumed permits and native receipts, and
-requires readback after interruption. Real Electron startup/cleanup and synthetic
-HTTP/native-engine tests qualify this boundary. No live paid request was made.
-See [the current contract](CARD_EXECUTION.md); historical sections below describe
-earlier checkpoints, not the latest remaining scope.
+Cycles now connect existing research dossiers, knowledge/board acknowledgements
+and artwork/custody readbacks to typed stage criteria and dated handoffs. A
+prepared queue or imported design does not satisfy an artwork completion stage.
+Owner controls remain in their existing run views; cycle reads and observations
+never dispatch or resume them.217 application tests pass. See [cycles](CYCLES.md)
+and the preceding [bounded artwork execution](CARD_EXECUTION.md) contract.
+Native capture/media execution and whole-application acceptance remain open.
+Historical sections below describe earlier checkpoints and are not current
+remaining-work lists.
 
 ## Working first slice
 

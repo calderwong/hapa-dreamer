@@ -48,18 +48,17 @@ def permission(app, db, manifest, stage_units):
     for ref in manifest.get('goals', []):record_ref(app, db, ref, {'goal'})
     for plan in manifest.get('stages', []):
         for ref in plan.get('outputs', []):record_ref(app, db, ref)
+        if plan.get('owner_run'):
+            from .cycle_owners import linked_run
+            linked_run(app, db, plan['owner_run'])
         if plan.get('action') == 'card_queue' and 'set_id' in plan:
             record_ref(app, db, {'id': plan['set_id'], 'revision': plan['set_revision']}, {'card_set'})
     for unit in stage_units:
         for ref in unit['result'].get('outputs', []):
             if ref['type'] == 'record':record_ref(app, db, ref)
             elif ref['type'] == 'run':
-                r = unpack(db.execute('SELECT * FROM runs WHERE id=?', (ref['id'],)).fetchone())
-                if not r or digest(r['manifest']) != ref['manifest_digest']:
-                    raise Refusal('child_changed', 'A linked child run’s frozen manifest changed.')
-                m = r['manifest']
-                if m.get('kind') != 'illustration':raise Refusal('wrong_child', 'Unexpected cycle child type.')
-                app.permitted_record(db, m['set_id'], m['set_revision'])
+                from .cycle_owners import linked_run
+                linked_run(app, db, ref)
 
 
 def describe(run):
@@ -106,6 +105,7 @@ def prepare(app, payload, key):
             if step in KINDS:allowed |= {'reuse', 'author'}
             if step == 9:allowed.add('lore_cards')
             if step == 10:allowed.add('card_queue')
+            if step in {4, 5, 10}:allowed.add('owner_run')
             if step == 6:allowed.add('context')
             if step == 11:allowed.add('dashboard')
             if action not in allowed:raise Refusal('invalid_action', 'Choose a supported typed stage action.', 400)
@@ -114,12 +114,18 @@ def prepare(app, payload, key):
             if not isinstance(dependencies, list) or any(type(d) is not int or d not in ORDER[:ORDER.index(step)] for d in dependencies) or len(set(dependencies)) != len(dependencies):
                 raise Refusal('invalid_dependencies', 'Dependencies must be distinct earlier stages in cycle order.', 400)
             plan['depends_on'] = dependencies
+            if action == 'owner_run':
+                from .cycle_owners import freeze, KINDS as OWNER_KINDS
+                plan['owner_run'] = freeze(app, db, p.get('owner_run'), OWNER_KINDS[step])
             if action == 'reuse':
                 outputs = p.get('outputs', [])
                 if not isinstance(outputs, list) or not 1 <= len(outputs) <= 8:raise Refusal('output_limit', 'Choose 1–8 exact outputs for a stage.', 400)
                 plan['outputs'] = [record_ref(app, db, r, KINDS[step]) for r in outputs]
                 if len({(r['id'], r['revision']) for r in plan['outputs']}) != len(outputs):raise Refusal('duplicate_output', 'An output occurs twice.', 400)
             if action == 'card_queue':
+                plan['completion'] = p.get('completion', 'prepared')
+                if plan['completion'] not in {'prepared', 'owner_registered'}:
+                    raise Refusal('invalid_completion', 'Choose queue preparation or artwork/custody readback as the stage criterion.', 400)
                 if 'set_from_stage' in p:
                     if p['set_from_stage'] != 9 or selected.get(9, {}).get('action') != 'lore_cards' or p.get('set_id'):
                         raise Refusal('invalid_set_dependency', 'Choose the Card set co-produced by Narrative stage 9, or an existing set.', 400)
@@ -160,11 +166,17 @@ def context_record(app, db, run, current_units, event_key):
     targets = []
     for u in current_units:
         plan = next(p for p in run['manifest']['stages'] if str(p['step']) == u['stage'])
+        from .cycle_owners import stage_outcome
+        owner = stage_outcome(app, db, plan, u)
         dispositions.append({'step': plan['step'], 'name': plan['name'], 'action': plan['action'],
             'state': 'being_compiled' if plan['step'] == 6 else u['status'],
-            'outputs': u['result'].get('outputs', []), 'reason': u['result'].get('reason')})
+            'outputs': u['result'].get('outputs', []), 'reason': u['result'].get('reason'),
+            **({'owner_progress': owner} if owner else {})})
         outputs.extend(o for o in u['result'].get('outputs', []) if o['type'] == 'record')
         targets.extend({**o,'kind':o['type']} for o in u['result'].get('outputs',[]) if o['type'] in {'record','run'})
+        if owner:
+            targets.append({**owner['run'], 'kind': 'run'})
+            if owner.get('dossier'):targets.append({**owner['dossier'], 'kind': 'record'})
     packet = {'schema': 'hapa.dreamer.cycle-context.v1', 'cycle_id': run['id'], 'purpose': run['purpose'],
         'generated_at': now(), 'stages': dispositions, 'sources': run['manifest']['sources'],
         'goals': run['manifest']['goals'], 'outputs': outputs, 'targets': targets,
@@ -193,7 +205,7 @@ def advance(app, payload, key):
         states = {int(u['stage']): u['status'] for u in us}
         requested = payload.get('step')
         if requested is not None and (type(requested) is not int or requested not in range(12)):raise Refusal('invalid_stage', 'Use a numbered stage.', 400)
-        candidates = [u for u in us if u['status'] == 'pending' and (requested is None or int(u['stage']) == requested)]
+        candidates = [u for u in us if (u['status'] == 'pending' or requested is not None and u['status'] == 'held' and u['result'].get('owner_progress')) and (requested is None or int(u['stage']) == requested)]
         chosen = None
         for u in candidates:
             plan = next(p for p in m['stages'] if str(p['step']) == u['stage'])
@@ -204,7 +216,7 @@ def advance(app, payload, key):
         if chosen is None:raise Refusal('no_eligible_stage', 'No pending stage is ready. Inspect dependencies and held native actions.')
         n = int(chosen['stage']);plan = next(p for p in m['stages'] if p['step'] == n)
         permission(app, db, m, us)
-        action = plan['action'];out = [];origin = 'generated';details = {}
+        action = plan['action'];out = [];origin = 'generated';details = {};unit_state = 'accepted'
         if action == 'reuse':out = [record_ref(app, db, r, KINDS[n]) for r in plan['outputs']];origin = 'reused'
         elif action == 'author' and payload.get('outputs') is not None:
             refs=payload['outputs']
@@ -234,12 +246,22 @@ def advance(app, payload, key):
                     details['reason'] = 'No Card candidates: '+prior['result']['no_candidate_reason']
                     details['disposition'] = 'no_candidate'
             if 'set_id' in queue_plan:
-                result = app.prepare_card_run({k: queue_plan[k] for k in ['set_id', 'set_revision', 'model', 'settings']}, rid+':'+chosen['id']+':cards', _db=db)
-                child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (result['run_id'],)).fetchone())
-                out = [{'type': 'run', 'id': child['id'], 'kind': 'illustration', 'manifest_digest': digest(child['manifest']), 'scope': 'Prepared queue; no generation or native custody delivery'}]
+                out = chosen['result'].get('outputs', [])
+                if not out:
+                    result = app.prepare_card_run({k: queue_plan[k] for k in ['set_id', 'set_revision', 'model', 'settings']}, rid+':'+chosen['id']+':cards', _db=db)
+                    child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (result['run_id'],)).fetchone())
+                    out = [{'type': 'run', 'id': child['id'], 'kind': 'illustration', 'manifest_digest': digest(child['manifest']), 'scope': 'Prepared queue; no generation or native custody delivery'}]
+        elif action == 'owner_run':out = [plan['owner_run']];origin = 'linked_owner'
         elif action == 'context':out = [record_ref(app, db, context_record(app, db, run, us, rid+':context'))]
         elif action == 'dashboard':
             out = [{'type': 'projection', 'id': rid, 'route': '/v1/dreamer/runs/detail?id='+rid, 'scope': 'Cycle stages, outputs and retained history are projected from the shared run store.'}]
+        if action == 'owner_run' or action == 'card_queue' and out:
+            from .cycle_owners import outcome
+            owner = outcome(app, db, out[0]);details['owner_progress'] = owner
+            if action == 'owner_run' or plan.get('completion') == 'owner_registered':
+                unit_state = 'accepted' if owner['satisfied'] else 'held'
+                details['reason'] = owner['reason']
+            if chosen['result']['attempts'] >= 64:raise Refusal('cycle_observation_limit', 'This stage has 64 saved observations. Inspect the existing owner run; no automatic new cycle or allocation was created.')
         elapsed = time.monotonic()-started
         if min(budget-elapsed, parse_deadline(m['deadline'])-time.time()) < m['commit_reserve_seconds']:
             raise Refusal('lease_exhausted', 'The unit reached its commit reserve; its writes and links were rolled back together.')
@@ -247,12 +269,12 @@ def advance(app, payload, key):
             'outputs': out, 'origin': origin, 'submission_digest': digest(payload), 'duration_seconds': round(elapsed, 6),
             'accepted_meaning': 'Selected local action committed, not full requirement or owner acceptance.'}
         result['output_digest'] = digest(out)
-        db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?', ('accepted', encoded(result), at, rid, chosen['id']))
-        remaining = [u for u in us if u['id'] != chosen['id']]
+        db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?', (unit_state, encoded(result), at, rid, chosen['id']))
+        remaining = [u for u in us if u['id'] != chosen['id']]+[{'status': unit_state}]
         state = 'running' if any(u['status']=='pending' for u in remaining) else 'waiting_for_owner' if any(u['status']=='held' for u in remaining) else 'completed_for_scope'
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, 'Requested native actions remain held' if state=='waiting_for_owner' else None, rid))
-        app.store.event(db, 'cycle.unit_accepted', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state}, key)
-        return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n, 'outputs': out, 'native_dispatch': False}
+        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
+        return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n if unit_state == 'accepted' else None, 'observed_step': n, 'outputs': out, 'native_dispatch': False}
     return app.store.mutation(key, payload, step)
 
 

@@ -18,8 +18,10 @@ Saved native artwork gallery and source/custody drill-down are delivered; reuse
 reuse `docs/CARD_COMPARISON.md`. Selected-batch handoff and native pause/check
 are delivered in `docs/CARD_CONTROLS.md`; reuse these controls. Bounded nonblocking owner artwork execution is now implemented and fixture-qualified
 in `docs/CARD_EXECUTION.md`; reuse its allocation, permit journal and process
-owner. Live paid qualification remains unperformed. Next finish remaining
-cycle/dashboard integration and native capture/media gaps. Do not repeat the cycle control-store build.
+owner. Live paid qualification remains unperformed. Owner-outcome integration is now connected in `docs/CYCLES.md`: reuse typed
+owner links, completion criteria, passive projections and dated observations.
+Next finish native capture/media gaps and full application qualification. Do not
+repeat the cycle control-store or owner outcome integration build.
 The full application remains incomplete. Restoration is not the next work item.
 
 Calder explicitly said: “Don't work on restoration things until you have a

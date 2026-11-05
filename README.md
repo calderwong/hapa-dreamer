@@ -50,6 +50,9 @@ This repository is initialized before application code, under Calder's November 
 
 The [finite cycle contract](docs/CYCLES.md) connects existing authoring and Card
 services with atomic output links, pause/resume and all0–11 stage dispositions.
+Cycles now follow exact research, knowledge/board delivery and artwork outcomes.
+Preparation and import remain distinct from completed output receipts; saved
+handoffs retain their original dated state.
 Dreaming → Prepare dreaming cycle is the shared UI/API/CLI entry.
 
 ## Use the current local prototype
