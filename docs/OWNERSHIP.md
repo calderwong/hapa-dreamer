@@ -1,5 +1,12 @@
 # Native ownership and first usable selection
 
+**Current qualification:** the selected owner adapters are qualified in
+[source reading](SOURCE_READING.md#selected-adapter-qualification--november-5).
+The first-slice narrative below is historical: DRM-02's owner-selection task is
+done, and exact native media results, Card/knowledge/board handoff have since been
+integrated under their individual contracts. This does not resolve the separate
+native forward-writer decision or authorize paused work.
+
 The November 4 build selects existing saved evidence: Repository Observatory, Productivity Metrics, Node Space Honest Discovery, Turns Ledger, Raw Library still/video receipts and four named Overwatch boards. No new import or model is needed for this slice. Exact source roots and revisions are in private `data/sources.json` and saved source receipts. The public/source-safe board receives scope and counts only.
 
 | Record | Native writer | Dreamer treatment |

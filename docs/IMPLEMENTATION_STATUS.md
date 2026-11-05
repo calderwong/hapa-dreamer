@@ -4,6 +4,11 @@
 
 ## Current delivery boundary
 
+Selected source adapters now preserve the last good view when native JSON schema
+changes and refuse oversized structured evidence before it can become broken
+JSON. Real readback qualified ten selected inputs and separate same-name roots;
+279 tests passed. See [adapter qualification](SOURCE_READING.md#selected-adapter-qualification--november-5).
+
 Media now exposes the initial still/video selections and the later verified
 27,537-video frozen census, resource exclusions, current outcomes and dated
 native control/protection receipts. UI/API/CLI parity and passive readback were

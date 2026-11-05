@@ -2,7 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
-from .sources import readonly,read_json,replay_board,FILE_LIMIT
+from .sources import readonly,read_json,replay_board,FILE_LIMIT,snapshot_schema
 from .store import Refusal
 
 
@@ -104,6 +104,8 @@ def expand(sources,ev,offset=0,limit=12000):
         text=json.dumps(task,ensure_ascii=False,indent=2)
     elif kind in {'repository_audit','metrics','media_status'}:
         data,sha,_=read_json(p,256*1024 if kind=='media_status' else FILE_LIMIT)
+        if sha!=loc.get('sha256'):raise Refusal('source_revision_changed','The current source differs from the pinned revision. Saved evidence is retained; refresh creates a new observation.')
+        snapshot_schema(kind,data)
         if kind=='repository_audit':
             row=next((r for r in data.get('repositories',[]) if str(r.get('id'))==ev['native_id']),None)
             if not row:raise Refusal('not_found','The selected audit record is unavailable.',404)

@@ -10,6 +10,57 @@ These readers use the existing private index; opening them does not renew comple
 
 The coverage inventory joins the reviewed known-family route catalog to saved native statistics. It reports capture time/account completeness as unknown when the adapter has no corresponding receipt, preserves stale observations, and makes missing Dreamer readers visible. It never interprets a documented importer as a running or authorized capture process.
 
+## Selected adapter qualification — November 5
+
+DRM-46 qualifies the existing selected owner routes, not every potential source
+in the ecosystem. The three adopted Truth inputs are Repository Observatory,
+Productivity Metrics and Honest Discovery. They retain their original scope,
+timestamps and counting definitions. Four selected Overwatch boards retain
+event watermarks and exact historical prefixes; Ledger reads retain native
+message IDs, roles, attribution and placement. Native media qualification is in
+[MEDIA.md](MEDIA.md), including frozen membership and unchanged expired controls.
+
+Snapshot schema changes now return `source_schema_changed`, retain the last good
+watermark and evidence IDs, and mark that source stale (unavailable if no prior
+snapshot). Other selected sources can continue. A later valid correction may
+publish a new snapshot without replacing historical evidence. This repairs a
+case where malformed native JSON raised an uncaught exception or became an
+apparently empty valid view. JSON root/consumed-field types and unique native
+repository IDs are checked; equal display names remain distinct exact roots.
+
+Structured evidence exceeding the existing 12,000-character projection boundary
+returns `source_limit` before any snapshot is published. It is never sliced into
+invalid JSON. Plain-text excerpts retain their existing paging/truncation rules.
+Exact expansion verifies the pinned digest before interpreting changed JSON;
+malformed replacements therefore cannot become the saved observation. Missing
+media observation time remains null rather than the string “None”. No native
+data is repaired, rewritten or migrated by these checks.
+
+The existing [visibility contract](VISIBILITY.md) supplies restriction versus
+source-failure reasons, rule ownership, affected identities and bounded inspected
+scope. Selection limits, unknown attribution/time and native holds remain explicit.
+This repair adds no new suppression rule or visibility collector. Same-name
+checkout evidence expands the selected native ID with its exact owner root;
+name-only joins remain prohibited.
+
+Acceptance evidence: `outputs/hapa-dreamer/source-contract-acceptance.json` beside
+the repository records selected real reads of ten sources: 560 repository roots,
+the two other Truth inputs, two media status lanes, Ledger coverage and four
+boards (52/126/40/53 tasks at inspection). Two same-name roots expanded separately;
+Ledger message role/attribution matched search. Source file identity/size/mtime
+and Dreamer history were unchanged during these reads. This is a sampled current
+readback plus bounded contract tests, not a whole-corpus quality or current
+process-liveness claim. Existing media census/result receipts cover native media
+membership and exact analysis correspondence without opening originals.
+
+279 tests passed in 11.559s. Six new contract cases cover malformed schema and
+correction, duplicate native IDs versus duplicate names, oversized structured
+payloads, changed malformed expansion, unknown timestamp and malformed board
+identity. Existing tests cover query-only SQL, missing/stale sources, prefix
+integrity, Unicode pages/roles/branches, restriction propagation and native
+fixture immutability. The existing sequential test harness left no test children;
+the intentional app process remained. No new process path or corpus copy.
+
 ## Captured Second Brain conversations
 
 Discussions → **Second Brain captured conversations** reads existing NotebookLM

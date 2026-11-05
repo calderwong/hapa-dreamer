@@ -11,6 +11,33 @@ from .store import Refusal, digest, now
 FILE_LIMIT = 16 * 1024 * 1024
 
 
+def snapshot_schema(kind, data):
+    """Validate the owner fields this projection consumes before publishing it."""
+    def require(condition):
+        if not condition:
+            raise Refusal('source_schema_changed', 'Native snapshot fields no longer match this reader; the last good view is retained.', 503)
+    require(isinstance(data, dict))
+    if kind == 'repository_audit':
+        rows = data.get('repositories')
+        require(isinstance(rows, list))
+        ids = set()
+        for row in rows:
+            require(isinstance(row, dict))
+            require(all(isinstance(row.get(k), str) and row[k] for k in ['id', 'name', 'path']))
+            require(row['id'] not in ids)
+            ids.add(row['id'])
+            for key in ['git', 'docs', 'runtime']:
+                require(row.get(key) is None or isinstance(row[key], dict))
+            docs = row.get('docs') or {}
+            require(isinstance(docs.get('declared_status_evidence', []), list))
+    elif kind == 'metrics':
+        require(isinstance(data.get('ecosystem_snapshot'), dict))
+    elif kind == 'media_status':
+        for key in ['cycle', 'counts']:
+            require(data.get(key) is None or isinstance(data[key], dict))
+    return data
+
+
 def read_json(path, limit=FILE_LIMIT):
     p = Path(path).resolve(strict=True)
     if p.stat().st_size > limit:
@@ -46,6 +73,8 @@ def readonly(path):
 def evidence(source, native_id, title, kind, body, locator, source_time=None, truth='source_observed'):
     # Body is a bounded useful observation, not a full native corpus copy.
     excerpt = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
+    if not isinstance(body, str) and len(excerpt) > 12000:
+        raise Refusal('source_limit', 'Structured evidence exceeds the 12,000-character projection limit. No partial JSON was saved; the last good view is retained.')
     excerpt = excerpt[:12000]
     revision = digest({'body': body, 'locator': locator, 'source_time': source_time})
     return {'id': 'ev:' + digest([source, native_id, revision])[:32], 'source_id': source,
@@ -83,6 +112,12 @@ class Sources:
         self.config = config
 
     def inspect(self, source_id):
+        try:
+            return self._inspect(source_id)
+        except (KeyError, TypeError, AttributeError) as error:
+            raise Refusal('source_schema_changed', 'The registered source structure no longer matches this adapter; retain the last good view and review the owner contract.', 503) from error
+
+    def _inspect(self, source_id):
         if source_id not in self.config:
             raise Refusal('unknown_source', 'Source is not registered.', 404)
         cfg = self.config[source_id]
@@ -90,6 +125,7 @@ class Sources:
         records = []
         if kind == 'repository_audit':
             data, sha, p = read_json(cfg['path'])
+            snapshot_schema(kind, data)
             repos = data.get('repositories', [])
             for row in repos[:800]:
                 git = row.get('git') or {}; docs = row.get('docs') or {}; runtime = row.get('runtime') or {}
@@ -108,6 +144,7 @@ class Sources:
             records.append(evidence(source_id,'catalog','Builder native design catalog','native_card_catalog',summary,{'kind':kind,'path':cfg['path']},truth='saved_native_controls'))
         elif kind == 'metrics':
             data, sha, p = read_json(cfg['path'])
+            snapshot_schema(kind, data)
             snapshot = data.get('ecosystem_snapshot') or {}
             summary = {k: snapshot.get(k) for k in ['schema', 'snapshot_date', 'generated_at', 'metrics', 'definitions']}
             records.append(evidence(source_id, 'ecosystem-snapshot', 'Productivity Metrics ecosystem snapshot', 'truth_view', summary, {'kind': kind, 'path': str(p), 'sha256': sha}, snapshot.get('generated_at'), 'dated_owner_observation'))
@@ -136,13 +173,15 @@ class Sources:
             sha=digest(summary)
         elif kind == 'media_status':
             data, sha, p = read_json(cfg['path'], 256 * 1024)
+            snapshot_schema(kind, data)
             allowed = ['schema', 'state', 'counts', 'coverage_note', 'error', 'source_coverage', 'last_durable_advance', 'observed_at', 'index_recovery', 'semantic_progress', 'video_progress', 'queue_metrics', 'exceptions']
             summary = {k: data.get(k) for k in allowed if k in data}
             cycle = data.get('cycle') or {}
             if isinstance(cycle, dict):
                 summary['cycle'] = {k: cycle[k] for k in ['id', 'state', 'deadline', 'created', 'updated'] if k in cycle}
             summary['activity'] = 'saved owner status; process identity not probed'
-            records.append(evidence(source_id, 'status', cfg.get('title', source_id), 'media_status', summary, {'kind': kind, 'path': str(p), 'sha256': sha}, str(data.get('observed_at')), 'saved_owner_status'))
+            source_time = data.get('observed_at')
+            records.append(evidence(source_id, 'status', cfg.get('title', source_id), 'media_status', summary, {'kind': kind, 'path': str(p), 'sha256': sha}, str(source_time) if source_time is not None else None, 'saved_owner_status'))
         elif kind == 'board':
             p = Path(cfg['path']).resolve(strict=True)
             if p.stat().st_size > FILE_LIMIT:
