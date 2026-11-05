@@ -102,6 +102,10 @@ class Sources:
                         'note': 'Dated native audit; no fresh process/remote check by Dreamer.'}
                 records.append(evidence(source_id, row['id'], row['name'], 'capability', body, {'kind': kind, 'path': str(p), 'sha256': sha, 'native_id': row['id']}, row.get('observed_at'), 'dated_owner_observation'))
             summary = {'repositories': len(repos), 'selected': len(records), 'coverage': data.get('coverage'), 'limitations': data.get('limitations'), 'observed_at': data.get('generated_at')}
+        elif kind == 'builder_cards':
+            from .native_cards import catalog
+            summary=catalog(self);sha=digest(summary)
+            records.append(evidence(source_id,'catalog','Builder native design catalog','native_card_catalog',summary,{'kind':kind,'path':cfg['path']},truth='saved_native_controls'))
         elif kind == 'metrics':
             data, sha, p = read_json(cfg['path'])
             snapshot = data.get('ecosystem_snapshot') or {}

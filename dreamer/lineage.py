@@ -75,9 +75,9 @@ def graph(app,db):
             if not equivalent:
                 cause(node,'newer_source_observation','The same native identity has a different current saved observation. Historical content is retained; review applicability, not assumed factual error.',replacement=[target('evidence',r['id']) for r in replacements])
             else:node['equivalent_current_refs']=[r['id'] for r in replacements]
-        elif not replacements and s and e['kind'] not in {'turn_message','library_volume','semantic_node'}:
+        elif not replacements and s and e['kind'] not in {'turn_message','library_volume','semantic_node','native_card'}:
             cause(node,'absent_from_current_selection','This identity is absent from the current bounded snapshot. That does not prove source deletion.','unknown')
-        if e['kind'] in {'turn_message','library_volume','semantic_node'}:
+        if e['kind'] in {'turn_message','library_volume','semantic_node','native_card'}:
             node['native_revision_check']='Not part of this saved-observation comparison; native permission and exact expansion checks still apply.'
     for r in records:
         refs=[identity('evidence',x) for x in json.loads(r['source_refs'])]

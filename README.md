@@ -9,6 +9,9 @@ same evidence and queues the newly created set, including explicit zero-candidat
 and existing-concept reuse decisions. Builder handoff now imports exact reviewed designs and reads artwork/custody
 receipts into the queue. Paid execution and remaining shared dashboard scope
 remain open. See [Card owner handoff](docs/CARD_OWNER.md).
+Native Hell Week output now connects through explicit six-field review to the
+same design/set/queue workflow; original evidence and warnings stay attached.
+See [native Card review](docs/NATIVE_CARDS.md).
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.

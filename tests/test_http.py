@@ -54,6 +54,13 @@ class HttpTests(unittest.TestCase):
             for table in ('requests','events','queue','units','runs','heads','records','evidence','sources'):
                 db.execute('DELETE FROM '+table)
 
+    def test_native_card_routes_authentication_and_static(self):
+        self.assertEqual(self.request('GET','/native-cards.js')[0],200)
+        for path in ('/runs','/designs','/design'):
+            self.assertEqual(self.request('GET','/v1/dreamer/native-cards'+path)[0],401)
+        for path in ('/pin','/review'):
+            self.assertEqual(self.request('POST','/v1/dreamer/native-cards'+path,{'Content-Length':'2'},'{}')[0],401)
+
     def test_card_owner_routes_are_explicit_and_authenticated(self):
         self.assertEqual(self.request('GET','/card-owner.js')[0],200)
         for path in ('/v1/dreamer/card-owner/prepare','/v1/dreamer/card-owner/advance'):

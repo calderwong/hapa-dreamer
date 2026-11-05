@@ -8,7 +8,7 @@ from pathlib import Path
 from .store import Store, Refusal, digest, encoded, now
 from .sources import Sources, replay_board
 
-KINDS = {'story_frame','research_brief','goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review','history_review'}
+KINDS = {'card_candidate','story_frame','research_brief','goal','finding','gap','watch','research','board_proposal','context','narrative_entry','chapter','book','volume','synopsis','card_design','card_set','discussion_link','truth_review','history_review'}
 LAYERS = {'factual','interpretive','lore'}
 
 
@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff'],
+                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -128,7 +128,7 @@ class Dreamer:
             items=[];excluded=[];older=0;cursor=after;examined=0
             for row in rows[:500]:
                 cursor=row['rowid'];examined+=1
-                if row['id'] in current or row['kind'] in {'turn_message','library_volume','semantic_node'}:
+                if row['id'] in current or row['kind'] in {'turn_message','library_volume','semantic_node','native_card'}:
                     try:self.check_evidence(unpack(row))
                     except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:
                         from .visibility import reason
@@ -150,6 +150,10 @@ class Dreamer:
 
     def check_evidence(self,ev):
         if not ev or ev['restricted']:raise Refusal('source_restricted','Source access was withdrawn.',403)
+        if ev['kind']=='native_card':
+            from .native_cards import config
+            c,_=config(self.sources)
+            if c['path']!=ev['locator']['path']:raise Refusal('native_source_changed','The registered native owner differs from this pinned source.')
         if ev['kind']=='semantic_node':
             from .semantic import resolve
             cfg=self.sources.config.get(ev['source_id'],{})
@@ -304,12 +308,17 @@ class Dreamer:
             from .lineage import attach
             attach(self,db,[row],'record')
             row['history']=[dict(r) for r in db.execute('SELECT revision,at,digest FROM records WHERE id=? ORDER BY revision',(record_id,))]
+        if row['kind']=='card_candidate':
+            from .native_cards import candidate_detail
+            candidate_detail(self,row)
         return row
 
     def save_record(self, payload, key, *, _db=None):
         kind=payload.get('kind'); title=required_text(payload,'title',500); body=payload.get('body'); refs=payload.get('source_refs',[])
         if kind not in KINDS or not isinstance(body,dict):raise Refusal('invalid_record','Unknown kind or invalid body.',400)
         if not isinstance(refs,list) or len(refs)>64 or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most 64 exact evidence IDs.',400)
+        if _db is None and (kind=='card_candidate' or body.get('schema')=='hapa.dreamer.native-card-design.v1' or body.get('native_projection')):
+            raise Refusal('native_review_route','Use the native Card review route to retain exact provenance.',400)
         rid=payload.get('id') or 'record:'+digest([key,kind])[:24]
         if not re.fullmatch(r'[A-Za-z0-9:_-]{1,160}',rid):raise Refusal('invalid_id','Invalid record ID.',400)
         def save(db):
@@ -326,7 +335,7 @@ class Dreamer:
                     raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
             if head and json.loads(old['body']).get('schema')=='hapa.dreamer.narrative.v1' and body.get('schema')!='hapa.dreamer.narrative.v1':
                 raise Refusal('narrative_schema_required','Keep the typed narrative contract on subsequent editions.',400)
-            if head and json.loads(old['body']).get('schema') in {'hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1'} and body.get('schema')!=json.loads(old['body'])['schema']:
+            if head and json.loads(old['body']).get('schema') in {'hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1','hapa.dreamer.native-card-design.v1'} and body.get('schema')!=json.loads(old['body'])['schema']:
                 raise Refusal('card_schema_required','Keep the Card lineage contract on subsequent editions.',400)
             if kind in {'narrative_entry','chapter','book','volume','synopsis'} and body.get('schema')=='hapa.dreamer.narrative.v1':
                 from .narrative import validate

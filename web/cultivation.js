@@ -7,9 +7,9 @@ async function cycleEvidencePicker(){
 
 function cultivationRows(title,fields){
  const box=panel(title),rows=el('div'),items=[];
- function add(){const row=el('fieldset'),entry={row};row.append(el('legend','',title+' item'));for(const [key,label,type] of fields){const f=type==='choice'?choiceField(key,label,[['string','Text'],['boolean','Boolean'],['integer','Integer'],['number','Number']]):field(key,label,type||'text');entry[key]=f.querySelector('input,textarea,select');row.append(f);}row.append(button('Remove '+title.toLowerCase()+' item',()=>{row.remove();items.splice(items.indexOf(entry),1);},true));items.push(entry);rows.append(row);}
+ function add(values={}){if(values instanceof Event)values={};const row=el('fieldset'),entry={row};row.append(el('legend','',title+' item'));for(const [key,label,type] of fields){const f=type==='choice'?choiceField(key,label,[['string','Text'],['boolean','Boolean'],['integer','Integer'],['number','Number']]):field(key,label,type||'text');entry[key]=f.querySelector('input,textarea,select');if(values[key]!==undefined)entry[key].value=String(values[key]);row.append(f);}row.append(button('Remove '+title.toLowerCase()+' item',()=>{row.remove();items.splice(items.indexOf(entry),1);},true));items.push(entry);rows.append(row);}
  box.append(rows,button('Add '+title.toLowerCase()+' item',add,true));
- return {box,read:()=>items.map(item=>Object.fromEntries(fields.map(([key])=>[key,item[key].value])))};
+ return {box,add,read:()=>items.map(item=>Object.fromEntries(fields.map(([key])=>[key,item[key].value])))};
 }
 
 async function openLoreCardsEditor(run,plan){

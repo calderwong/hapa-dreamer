@@ -26,13 +26,16 @@ graphify=home/'Documents/Codex/2026-06-06/can-you-review-the-ecosystem-and/work/
 before_research=dict(config)
 for key,relative in [('api','hapa_graphify/api.py'),('core','hapa_graphify/core.py'),('api-tests','tests/test_api.py'),('api-doc','docs/API.md'),('performance-doc','docs/PERFORMANCE.md')]:
  config['graphify-research:'+key]={'kind':'document','path':str(graphify/relative),'title':'Graphify primary source · '+relative,'owner':'hapa-graphify','scope':'Exact source text inspection only; no graph compilation, runtime call or report write'}
+before_builder=dict(config)
+config['builder-cards']={'kind':'builder_cards','path':str(home/'Library/Application Support/hapa-avatar-builder/Hell Week Runs'),'storage_config':str(home/'Library/Application Support/hapa-avatar-builder/hell-week-storage.json'),'owner':'hapa-avatar-builder'}
 p=root/'data/sources.json'
 if not p.parent.is_dir():raise SystemExit('Initialize Dreamer first.')
 if p.exists():
  existing=json.loads(p.read_text())
  if existing!=config:
   before_review={k:v for k,v in before_research.items() if k!='repository-review'}
-  if '--add-research-sources' in sys.argv and existing==before_research:pass
+  if '--add-builder-cards' in sys.argv and existing==before_builder:pass
+  elif '--add-research-sources' in sys.argv and existing==before_research:config=before_builder
   elif '--add-repository-review' in sys.argv and existing==before_review:config=before_research
   elif '--add-library' in sys.argv and existing=={k:v for k,v in before_review.items() if k!='turns-library'}:config=before_review
   else:raise SystemExit('Existing source configuration differs; review rather than overwrite.')

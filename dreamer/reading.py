@@ -54,6 +54,8 @@ def expand(sources,ev,offset=0,limit=12000):
     cfg=sources.config.get(ev['source_id'])
     if not cfg:raise Refusal('source_unregistered','This source is no longer registered.',403)
     loc=ev['locator'];kind=cfg['kind']
+    if ev['kind']=='native_card':
+        return {**page(json.dumps(loc['raw'],ensure_ascii=False,indent=2),offset,limit),'evidence_id':ev['id'],'verification':'Exact pinned structured native output; later owner changes are checked at explicit review, not rewritten into this edition.'}
     if ev['kind']=='semantic_node':
         from .semantic import resolve
         native=resolve(sources,ev['source_id'],loc['pointer'])
