@@ -4,6 +4,11 @@ Read shared grounding and Agent Start at `/Users/calderwong/Desktop/hapa/docs/`,
 
 ## Current execution order — November 4 correction
 
+Delivered in `9dd2efa`: complete architecture design (DRM-02) and integrated
+overview (DRM-42). Reuse `docs/ARCHITECTURE.md` and `docs/OVERVIEW.md`; do not redo
+them. Next: finish integrated review/handoff, then cycle/outputs/Card execution.
+The full application remains incomplete. Restoration is not the next work item.
+
 Calder explicitly said: “Don't work on restoration things until you have a
 completed application architecture to actually restore.” Defer restoration
 implementation, tests and runs. Preserve existing work. Complete the application
