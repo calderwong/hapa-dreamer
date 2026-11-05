@@ -234,7 +234,7 @@ or worker was started. Live owner preview returned in 0.429 seconds: 243 files,
 observation, not a throughput estimate for ingest or a complete recovery proof.
 
 Publication boundary follow-up: native25c5acc changes no spawn graph, schema or
-private state. Synthetic stage holds2.96 MiB of source/test/static Unicode data;
+private state. Synthetic stage holds 3,040,838 bytes of source/test/static Unicode data and install receipts;
 47 targeted native tests execute in-process with temporary SQLite fixtures.
 Initial three errors were missing static Unicode fixture data, not failed native
 execution; the complete corrected targeted set passed2.368s. The native installer
