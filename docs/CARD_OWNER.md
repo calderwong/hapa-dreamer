@@ -88,3 +88,23 @@ Reuse/Lesson candidate: carry a reviewed artifact into its owner’s existing
 execution stage. Regenerating a new design from its original source would lose
 the very decision the user reviewed. This extends the delivered Lore→Cards→set
 workflow and reuses delivery.py; it does not rebuild visibility or restoration.
+
+## Live qualification — November 4
+
+Builder source4731c81 and Dreamer sourcefcb2238 passed30 native focused checks
+and175 Dreamer tests. The browser saved a comparison over the existing Sixfold
+Lens and Source Lantern, prepared a6,320-byte packet, imported both through the
+real owner and acknowledged exact readback. Queue rows now say owner design ready.
+Native runhw-316d03cd-3654-8c3c-a719-77629a34e352 is designed with zero artwork,
+zero registrations and zero paid attempts. The original undecided-model run
+and prior design editions remain unchanged. Model availability is unprobed.
+
+The first import’s10-second drive probe timed out. No design write occurred.
+Inspection found no surviving child; direct and identical-environment read-only
+probes then verified the expected mounted external volume in0.23 seconds. After
+reconciliation, one explicit import succeeded in about2 seconds. Its readback
+succeeded; consumed attempts were retained (2 imports,3 checks). The transient
+probe cause is unresolved; no timeout, pause, quota or storage-identity rule was
+relaxed. The test suite initially exposed cross-test fixture contamination in
+HTTP discovery; each HTTP case now gets an empty logical fixture while reusing
+one owned server, and all175 checks pass. No assertion was weakened.
