@@ -124,6 +124,14 @@ def resources(app,m,receipt):
             item=media_delivery._item(db,row_[0])
             if item['state'] in media_delivery.INDEXED:
                 results.append({'uuid':item['uuid'],**media_delivery.catalog_receipt(app,item)})
+            else:
+                backup=item.get('backup') or {}
+                results.append({'uuid':item['uuid'],'satisfied':False,'resources':[],
+                    'state':item['state'],'reason':'Native item is '+item['state']+'.',
+                    'error':item.get('error'),'index_run':item.get('index_run'),
+                    'original_receipt':{'recorded':bool(backup),'bytes':backup.get('bytes'),
+                        'verified_at':backup.get('verified_at')},
+                    'scope':'Saved native original receipt; indexing and independent protection remain separate.'})
     return results
 
 

@@ -90,6 +90,14 @@ class IngestTests(unittest.TestCase):
         self.assertEqual(self.app.run(rid)['media_ingest']['verified_indexed_items'],3)
         with self.app.store.connect() as db:self.assertFalse(cycle_owners.outcome(self.app,db,{'id':rid})['satisfied'])
 
+    def test_failed_index_exposes_reason_and_preserves_backup_receipt(self):
+        rid=self.prepare();self.advance(rid,'prepare')
+        with sqlite3.connect(self.journal) as db:db.execute("UPDATE items SET state='failed',error='external_media_unavailable' WHERE uuid='u1'")
+        self.advance(rid,'inspect')
+        item=self.app.run(rid)['media_ingest']['resources'][0]
+        self.assertEqual(item['state'],'failed');self.assertEqual(item['error'],'external_media_unavailable')
+        self.assertTrue(item['original_receipt']['recorded']);self.assertFalse(item['satisfied'])
+
     def test_changed_owner_prevents_dispatch_but_saved_run_remains(self):
         rid=self.prepare();self.advance(rid,'prepare')
         self.patch_config.stop()

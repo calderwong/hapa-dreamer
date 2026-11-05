@@ -52,7 +52,7 @@ function mediaIngestRunNodes(run){
   if(!finished&&!r.stop_requested)controls.append(button('Stop this request',()=>action('stop'),true));
   if(job.registered&&!job.running)controls.append(button('Release finished launcher',()=>action('release'),true));
  }
- for(const item of t.resources||[]){const p=panel(item.uuid);p.append(el('p','prose',item.reason));for(const resource of item.resources||[])p.append(button('Open indexed evidence · '+resource.observation.id,()=>openMediaObservation(resource.observation.id,0,null,()=>runDetail(run.id)),true));nodes.push(p);}
+ for(const item of t.resources||[]){const p=panel(item.uuid);p.append(el('p','prose',item.reason));if(item.error)p.append(el('p','feedback error',item.error));if(item.original_receipt)p.append(el('p','muted',item.original_receipt.recorded?'Original backup receipt recorded · '+(item.original_receipt.bytes??'unknown')+' bytes. Indexing remains '+item.state+'.':'No original backup receipt yet.'));for(const resource of item.resources||[])p.append(button('Open indexed evidence · '+resource.observation.id,()=>openMediaObservation(resource.observation.id,0,null,()=>runDetail(run.id)),true));nodes.push(p);}
  if(r.cycle)nodes.push(button('Use this outcome in a dreaming cycle',()=>openCycleEditor({sources:['photos-catalog'],ownerRun:run.id,purpose:'Cultivate newly indexed Photos and preserve the acquisition outcome'}),true));
  nodes.push(button('Open media review and cultivation',()=>{$('#detail').close();render('media');},true));return nodes;
 }
