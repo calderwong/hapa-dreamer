@@ -96,6 +96,15 @@ def read(sources, observation_id):
             extra=[r[0] for r in db.execute('SELECT uuid FROM video_original_occurrences WHERE asset=? ORDER BY uuid LIMIT 129',(obs['asset'],))]
             if len(extra)>128:raise Refusal('source_limit','Occurrence membership exceeds this bounded reader.',413)
             occurrences=sorted(set(occurrences+extra))
+        editions=[]
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='photos_edition_resources'").fetchone():
+            rows=db.execute('SELECT DISTINCT e.id,e.uuid,e.metadata_pin,substr(e.metadata,1,16385) metadata,e.created FROM photos_edition_resources r JOIN photos_resource_editions e ON e.id=r.edition WHERE r.asset=? AND r.revision=? ORDER BY e.created DESC,e.id LIMIT 17',(obs['asset'],obs['revision'])).fetchall()
+            for r in rows[:16]:
+                if len(r['metadata'].encode())>16384:raise Refusal('source_limit','Photos edition metadata exceeds its bound.',413)
+                m=json.loads(r['metadata']);editions.append({'id':r['id'],'uuid':r['uuid'],'metadata_pin':r['metadata_pin'],'recorded_at':r['created'],
+                    'metadata':{k:m[k] for k in ['creation_date','modification_date','original_filename','favorite','hidden','width','height','duration_seconds','resources','live_motion_deferred'] if k in m}})
+                if r['uuid'] not in occurrences:occurrences.append(r['uuid'])
+            more_editions=len(rows)>16
         photos=[]
         for uuid in occurrences:
             r=db.execute('SELECT substr(metadata,1,48001),length(metadata) FROM photos_backup_assets WHERE uuid=?',(uuid,)).fetchone()
@@ -107,6 +116,7 @@ def read(sources, observation_id):
           'original_receipt':dict(backup) if backup else None,'reviews':reviews,'scope':SCOPE,
           'protection':'Original receipt mapping only; no fresh byte verification or independent protection claim.',
           'revision_state':'current_asset_revision' if asset['revision']==obs['revision'] else 'historical_asset_revision'}
+    if editions:body.update(photos_editions=editions,more_photos_editions=more_editions)
     if len(encoded(body).encode())>96000:raise Refusal('source_limit','Combined media evidence exceeds 96 KiB.',413)
     return {'body':body,'text':encoded(body),'characters':len(encoded(body)),'digest':digest(body),'path':str(p),'owner':'hapa-raw-library-intelligence'}
 

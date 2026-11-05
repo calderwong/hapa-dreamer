@@ -448,3 +448,31 @@ This qualifies one short video, not representative retrieval quality, complete
 visual coverage, known-ID edits, Live Photo motion, shared-store quota completion
 or a complete requirements 0–11 cycle. The native recipe explicitly retained
 its small visual tail gap rather than shortening audio coverage.
+
+## Known Photos revisions — November 5
+
+In a saved media observation, **Check this item for Photos changes** prepares
+a finite request for its displayed Photos occurrences (at most eight). Start,
+refresh, stop and release use the existing acquisition controls. Original-resource
+and metadata editions are retained at the native owner; older source records and
+their analysis remain available. Missing Photos items are explicit outcomes and
+are not deleted. Identical verified media reuses its catalog/index; changed bytes
+receive a separate resource and index result. Edited renditions and Live Photo
+motion remain excluded.
+
+The existing prepare API and CLI accept `mode: "revisions"`, `lane` and
+`uuids: [...]` instead of a count of new additions. Configuration is explicit:
+`scripts/configure_media_ingest.py --mode revisions --lane stills|video --apply`.
+Each lane has its own immutable registered entrypoint/hashes; old new-addition
+registrations remain unchanged. Exact native occurrence editions and search
+correspondence feed the existing cycle stage7 and context. Saved media details
+show up to16 source-linked metadata editions for that exact asset/revision.
+
+Native identity, payload reuse, process/commit ordering and resource bounds:
+[known-resource owner contract](../../hapa-raw-library-intelligence/dreamer_ingest/REVISIONS.md).
+Source qualification:382 full app checks passed, including five new exact-edition
+integration cases;37 native request checks passed, including eight revision
+cases. The real synthetic one-shot launcher proof passed in0.711s,239,071temporary
+bytes, exact job released and process/temp baseline restored. These establish
+source/fixture behavior; actual Photos revision deployment and browser acceptance
+remain pending until their separate recorded result.

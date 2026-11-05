@@ -16,21 +16,28 @@ from .knowledge import immutable
 
 KIND='media_ingest'
 ACTIONS={'prepare','dispatch','inspect','reconcile','stop','release'}
-SCOPE='Finite new still-image or video additions through Raw Library. Revisions of known Photos IDs remain separate; existing jobs are not resumed.'
+SCOPE='Finite new still-image/video additions and selected known-item revision checks through Raw Library. Existing jobs remain separate; saved evidence offers the revision-check action.'
 STILL_SCOPE='Finite new still-image additions through Raw Library. Videos and revisions of known Photos IDs remain separate; existing jobs are not resumed.'
 VIDEO_SCOPE='Finite new original videos through Raw Library: external backup, speech/audio, six-second visual sampling and searchable summaries. Known Photos ID revisions and Live Photo motion remain separate.'
 
 
-def configuration(app,lane='stills'):
+REVISION_FILES={'dreamer_ingest/'+n for n in ('owner.py','launch.py','video.py','video_launch.py','revisions.py','revision_catalog.py','revision_photos.py','revision_launch.py','revision_stills.py','revision_video.py')}
+REVISION_SCOPE='Recheck selected known Photos items, preserve original-resource and metadata editions, and reuse exact bytes/index results. Edited renditions, Live Photo motion and deletion propagation remain outside this action.'
+
+
+def configuration(app,lane='stills',mode='new'):
     if lane not in {'stills','video'}:raise Refusal('media_ingest_lane','Choose still images or videos.',400)
-    path=app.store.root/('media-ingest-owner.json' if lane=='stills' else 'video-ingest-owner.json')
+    if mode not in {'new','revisions'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
+    path=app.store.root/((lane+'-revisions-owner.json') if mode=='revisions' else ('media-ingest-owner.json' if lane=='stills' else 'video-ingest-owner.json'))
     if path.is_symlink() or not path.is_file() or path.stat().st_size>16384:raise Refusal('media_ingest_unconfigured','The finite native media request route is not configured.')
     c=json.loads(path.read_text());root=Path(c['root'])
     _,journal=media_delivery.configuration(app,lane)
     if root.resolve()!=root or root!=journal.parents[2]:raise Refusal('media_ingest_owner_changed','The native acquisition owner differs from the registered media journal.')
     files={'dreamer_ingest/owner.py','dreamer_ingest/launch.py'}
     if lane=='video':files.update({'dreamer_ingest/video.py','dreamer_ingest/video_launch.py'})
-    if set(c['files'])!=files or c.get('entrypoint','dreamer_ingest/owner.py')!=('dreamer_ingest/owner.py' if lane=='stills' else 'dreamer_ingest/video.py'):raise Refusal('media_ingest_owner_changed','The reviewed native request modules changed.')
+    entrypoint='dreamer_ingest/owner.py' if lane=='stills' else 'dreamer_ingest/video.py'
+    if mode=='revisions':files=REVISION_FILES;entrypoint='dreamer_ingest/revision_'+lane+'.py'
+    if set(c['files'])!=files or c.get('entrypoint','dreamer_ingest/owner.py')!=entrypoint:raise Refusal('media_ingest_owner_changed','The reviewed native request modules changed.')
     for name,sha in c['files'].items():
         p=root/name
         if p.resolve()!=p or not p.is_file() or p.stat().st_size>128*1024 or hashlib.sha256(p.read_bytes()).hexdigest()!=sha:raise Refusal('media_ingest_owner_changed','Native request code changed; reconcile its registration before dispatch.')
@@ -39,6 +46,10 @@ def configuration(app,lane='stills'):
     config=json.loads(native.read_text())
     if c['python']!=config['index_python']:raise Refusal('media_ingest_owner_changed','The registered native interpreter changed.')
     return c
+
+
+def route(app,m):
+    return configuration(app,m.get('lane','stills'),'revisions') if m.get('mode')=='revisions' else configuration(app,m.get('lane','stills'))
 
 
 def permission(app,m):
@@ -98,22 +109,29 @@ def latest(app):
 
 
 def prepare(app,p,key):
-    purpose=required_text(p,'purpose',500);n=p.get('max_items');lane=p.get('lane','stills');duration=p.get('max_video_seconds',600)
+    purpose=required_text(p,'purpose',500);n=p.get('max_items');lane=p.get('lane','stills');duration=p.get('max_video_seconds',600);mode=p.get('mode','new');uuids=p.get('uuids')
+    if mode not in {'new','revisions'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
+    if mode=='revisions':
+        import re
+        if not isinstance(uuids,list) or not 1<=len(uuids)<=8 or any(not isinstance(x,str) or not re.fullmatch(r'[A-Za-z0-9-]{1,100}',x) for x in uuids) or len(set(uuids))!=len(uuids):raise Refusal('media_revision_selection','Choose 1–8 distinct known Photos items.',400)
+        n=len(uuids)
     if lane not in {'stills','video'}:raise Refusal('media_ingest_lane','Choose still images or videos.',400)
     if type(n) is not int or not 1<=n<=8:raise Refusal('media_ingest_limit','Choose 1–8 new items.',400)
     if lane=='video' and (type(duration) is not int or not 1<=duration<=3600):raise Refusal('media_ingest_duration','Choose a maximum video length of 1–3600 seconds.',400)
     def save(db):
-        c=configuration(app,lane);rid='media-ingest:'+digest([key,p])[:24];native='dreamer-'+digest(rid)[:32]
+        c=configuration(app,lane,'revisions') if mode=='revisions' else configuration(app,lane);rid='media-ingest:'+digest([key,p])[:24];native='dreamer-'+digest(rid)[:32]
         m={'kind':KIND,'schema':'hapa.dreamer.media-ingest.v1','owner_config':c,'native_request':native,'max_items':n,
-           'lane':lane,
+           'lane':lane,'mode':mode,
            'source_config_digest':digest(app.sources.config.get(media_delivery.SOURCE)),
            'catalog_config_digest':digest(app.sources.config.get('photos-catalog')),'scope':VIDEO_SCOPE if lane=='video' else STILL_SCOPE}
+        if mode=='revisions':m.update(uuids=uuids,scope=REVISION_SCOPE)
         if app.store.footprint()+COMMIT_RESERVE+2*1024*1024>MAX_LOCAL_BYTES:raise Refusal('storage_held','The request does not fit the shared control reservation.')
         folder=app.store.root/'media-ingest'/native
         if folder.resolve()!=folder:raise Refusal('storage_symlink','The request folder is redirected.')
         folder.mkdir(parents=True,exist_ok=True,mode=0o700)
         packet={'request_id':native,'purpose':purpose,'max_items':n,'new_additions_only':True}
-        if lane=='video':packet['max_video_seconds']=duration;m['max_video_seconds']=duration
+        if lane=='video' and mode=='new':packet['max_video_seconds']=duration;m['max_video_seconds']=duration
+        if mode=='revisions':packet={'request_id':native,'purpose':purpose,'uuids':uuids}
         raw=encoded(packet).encode();immutable(folder/'packet.json',raw);m.update(packet=str(folder/'packet.json'),packet_digest=hashlib.sha256(raw).hexdigest())
         at=now();db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,NULL)',(rid,'planned',purpose,encoded(m),at,at))
         db.execute('INSERT INTO units VALUES(?,?,?,?,?,?)',(rid,'request',KIND,'planned',encoded({'receipt':None,'pending':None,'error':None,'resources':[]}),at))
@@ -125,6 +143,9 @@ def prepare(app,p,key):
 def resources(app,m,receipt):
     cycle=receipt.get('cycle')
     if not cycle:return []
+    if m.get('mode')=='revisions':
+        from .media_revisions import resources as revision_resources
+        return revision_resources(app,m,receipt)
     _,path=media_delivery.configuration(app,m.get('lane','stills'));results=[]
     with readonly(path) as db:
         rows=db.execute('SELECT uuid FROM items WHERE cycle=? ORDER BY uuid LIMIT 9',(cycle['id'],)).fetchall()
@@ -156,7 +177,7 @@ def advance(app,p,key):
             return json.loads(old[1])
     def intent(db):
         r=row(db,rid);m=r['manifest'];permission(app,m)
-        if configuration(app,m.get('lane','stills'))!=m['owner_config']:raise Refusal('media_ingest_owner_changed','The request belongs to another registered owner revision.')
+        if route(app,m)!=m['owner_config']:raise Refusal('media_ingest_owner_changed','The request belongs to another registered owner revision.')
         u=unpack(db.execute('SELECT * FROM units WHERE run_id=?',(rid,)).fetchone())['result']
         if u['pending'] and u['pending']['key']!=action_key and action not in {'inspect','reconcile','stop'}:raise Refusal('media_ingest_reconcile','Inspect the unfinished action before another start.')
         if action not in {'prepare','inspect','reconcile','stop'} and not u.get('receipt'):raise Refusal('media_ingest_prepare','Prepare or inspect the native request first.')
@@ -166,7 +187,7 @@ def advance(app,p,key):
         return {'manifest':m}
     m=app.store.mutation(action_key,p,intent)['manifest'];failure=None;receipt=None;found=[]
     try:
-        if configuration(app,m.get('lane','stills'))!=m['owner_config']:raise Refusal('media_ingest_owner_changed','Owner changed before dispatch.')
+        if route(app,m)!=m['owner_config']:raise Refusal('media_ingest_owner_changed','Owner changed before dispatch.')
         packet=Path(m['packet'])
         if packet.resolve()!=packet or not packet.is_file() or packet.stat().st_size>8192 or hashlib.sha256(packet.read_bytes()).hexdigest()!=m['packet_digest']:raise Refusal('media_ingest_packet_changed','The frozen request packet changed.')
         args=['prepare',str(packet)] if action=='prepare' else [action,m['native_request']]
