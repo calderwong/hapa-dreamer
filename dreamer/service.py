@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff'],
+                'implemented': ['native capture controls, frozen progress and paged event telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -440,7 +440,7 @@ class Dreamer:
                     item['body']={'name':'Restricted design' if issue['category']=='restriction' else 'Unavailable design','withheld':issue['reason']};item['state']='source_restricted' if issue['category']=='restriction' else 'source_unavailable'
             from .lineage import attach
             attach(self,db,items,'queue')
-            return {'items':items,'scope':'design queue; no model dispatch installed'}
+            return {'items':items,'scope':'exact design queue with dated Builder receipts; paid execution remains native'}
 
     def runs(self, after=0, limit=30):
         if not 1<=limit<=100 or after<0:raise Refusal('query_limit','Invalid run-history bounds.',400)
@@ -463,8 +463,10 @@ class Dreamer:
                 item['stop_reason']=None
                 item['visibility']={**reason(exc),'rule':'research_source_guard','audit_route':'/v1/dreamer/visibility'}
             item.pop('units')
-        if item['manifest'].get('kind') in {'knowledge_delivery','board_delivery'}:
-            if item['manifest']['kind']=='board_delivery':
+        if item['manifest'].get('kind') in {'knowledge_delivery','board_delivery','card_owner_delivery'}:
+            if item['manifest']['kind']=='card_owner_delivery':
+                from .card_owner import permission,describe
+            elif item['manifest']['kind']=='board_delivery':
                 from .board_delivery import permission,describe
             else:
                 from .knowledge import permission,describe
@@ -493,10 +495,15 @@ class Dreamer:
             run=unpack(db.execute('SELECT * FROM runs WHERE id=?',(run_id,)).fetchone())
             if not run:raise Refusal('not_found','Run is unavailable.',404)
             m=run['manifest']
-            if m.get('kind')=='illustration':self.permitted_record(db,m['set_id'],m['set_revision'])
+            if m.get('kind')=='illustration':
+                self.permitted_record(db,m['set_id'],m['set_revision'])
+                handoff=db.execute("SELECT id,status FROM runs WHERE json_extract(manifest,'$.kind')='card_owner_delivery' AND json_extract(manifest,'$.illustration_run')=?",(run_id,)).fetchone()
+                run['card_owner_delivery']=dict(handoff) if handoff else None
             run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
-            if m.get('kind') in {'knowledge_delivery','board_delivery'}:
-                if m['kind']=='board_delivery':
+            if m.get('kind') in {'knowledge_delivery','board_delivery','card_owner_delivery'}:
+                if m['kind']=='card_owner_delivery':
+                    from .card_owner import permission as delivery_permission
+                elif m['kind']=='board_delivery':
                     from .board_delivery import permission as delivery_permission
                 else:
                     from .knowledge import permission as delivery_permission
@@ -526,11 +533,14 @@ class Dreamer:
                 run['history']=[{'at':h['at'],'type':h['type'],'payload':{'withheld':run['visibility']['reason']}} for h in run['history']]
             self.run_state(run)
             if m.get('kind')=='research':describe(run)
-            if m.get('kind') in {'knowledge_delivery','board_delivery'}:
+            if m.get('kind') in {'knowledge_delivery','board_delivery','card_owner_delivery'}:
                 from .knowledge import describe as describe_delivery
                 describe_delivery(run)
                 try:
-                    if m['kind']=='board_delivery':
+                    if m['kind']=='card_owner_delivery':
+                        from .card_owner import verify_files
+                        verify_files(m);run['prepared_packet']=json.loads((Path(m['folder'])/'packet.json').read_text())
+                    elif m['kind']=='board_delivery':
                         from .board_delivery import verify_files
                         verify_files(m);run['prepared_event']=json.loads((Path(m['folder'])/'event.json').read_text())
                     else:

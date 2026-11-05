@@ -30,7 +30,7 @@ def advance(app,p,key,adapter):
         else:
             if u['checks']>=m['max_checks']:raise Refusal('delivery_checks_exhausted','Twelve owner checks consumed; inspect the unresolved delivery before further work.')
             u['checks']+=1
-        u['lease_until']=clock+30;u['action_key']=key;state='applying' if mode=='apply' else 'checking';at=now()
+        u['lease_until']=clock+getattr(adapter,'LEASE_SECONDS',30);u['action_key']=key;state='applying' if mode=='apply' else 'checking';at=now()
         db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=?',(state,encoded(u),at,r['id']))
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=NULL WHERE id=?',(state,at,r['id']))
         app.store.event(db,adapter.EVENT_PREFIX+'.'+state,{'run_id':r['id'],'action':mode,'lease_until':u['lease_until'],'attempts':len(u['attempts']),'checks':u['checks']},intent_key)
@@ -49,6 +49,7 @@ def advance(app,p,key,adapter):
         u.update(lease_until=0,last_action=mode,last_error=failure,last_elapsed_seconds=round(time.monotonic()-started,6))
         if mode=='check' and report:u['checked_at']=time.time();u['receipt']=report if report['fresh'] else None
         if mode=='apply':u['attempts'][-1].update(status='uncertain' if failure else 'owner_applied_needs_readback',report=report,error=failure)
+        if mode=='check' and report and report['fresh'] and hasattr(adapter,'accept_report'):adapter.accept_report(app,db,m,report)
         at=now();db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=?',(state,encoded(u),at,r['id']))
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?',(state,at,failure['reason'] if failure else None,r['id']))
         result={'ok':failure is None,'run_id':r['id'],'state':state,'action':mode,'receipt':report,'error':failure,'elapsed_seconds':u['last_elapsed_seconds']}

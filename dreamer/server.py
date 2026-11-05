@@ -18,7 +18,7 @@ from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
 from . import research, knowledge, discovery, narrative, capture
-from . import capture_plan
+from . import capture_plan, card_owner
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
@@ -34,6 +34,7 @@ STATIC['/work.js']=('work.js','text/javascript; charset=utf-8')
 STATIC['/lineage.js']=('lineage.js','text/javascript; charset=utf-8')
 STATIC['/visibility.js']=('visibility.js','text/javascript; charset=utf-8')
 STATIC['/board-delivery.js']=('board-delivery.js','text/javascript; charset=utf-8')
+STATIC['/card-owner.js']=('card-owner.js','text/javascript; charset=utf-8')
 STATIC['/knowledge.js']=('knowledge.js','text/javascript; charset=utf-8')
 STATIC['/research.js']=('research.js','text/javascript; charset=utf-8')
 STATIC['/story.js']=('story.js','text/javascript; charset=utf-8')
@@ -182,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -205,6 +206,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/card-runs/prepare':result=app.prepare_card_run(body,key)
                 elif path=='/v1/dreamer/board-delivery/prepare':result=board_delivery.prepare(app,body,key)
                 elif path=='/v1/dreamer/board-delivery/advance':result=board_delivery.advance(app,body,key)
+                elif path=='/v1/dreamer/card-owner/prepare':result=card_owner.prepare(self.server.app,body,key)
+                elif path=='/v1/dreamer/card-owner/advance':result=card_owner.advance(self.server.app,body,key)
                 elif path=='/v1/dreamer/knowledge/prepare':result=knowledge.prepare(app,body,key)
                 elif path=='/v1/dreamer/knowledge/advance':result=knowledge.advance(app,body,key)
                 elif path=='/v1/dreamer/research/prepare':result=research.prepare(app,body,key)

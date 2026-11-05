@@ -1,0 +1,90 @@
+# Reviewed Card designs → Builder → Dreamer queue
+
+Status: first-pass integration. Dreamer owns reviewed designs, exact sets,
+comparison runs and dated readback. Builder owns the existing Hell Week artwork
+engine, external originals, Item registration and Card custody. Native paid
+execution and artistic/human acceptance remain separate from design intake.
+
+From Cards, inspect an illustration run and choose **Prepare Builder handoff**.
+Select quality and attribution. This freezes all six design fields, source
+editions, exact image prompts, model and settings. Inspect the packet, then
+**Check Builder progress & receipts**. When the native run does not yet exist,
+**Import reviewed designs into Builder** saves it without provider calls.
+Check again to acknowledge every design. The native Hell Week workflow handles
+explicit artwork execution. Later checks project saved image digests and
+registration receipts into the same Dreamer queue, with observation dates.
+
+This route requires an explicit model identifier, exactly 1024×1536 dimensions,
+and no seed or unsupported settings. Prepare another model comparison to change
+these choices; previous attempts and artifacts remain attached to their original
+run. The route currently has no Avatar-reference import. Unsupported inputs
+refuse instead of changing the reviewed design or dropping settings.
+
+## Shared interfaces and native contract
+
+- API: explicit POST `/v1/dreamer/card-owner/prepare` and `/advance`.
+- CLI: `card-owner-prepare FILE --request-key KEY` and
+  `card-owner-advance FILE --request-key KEY`; `--dry-run` describes effects
+  without dispatch. Shared run/queue readers expose saved outcomes.
+- Prepare: `{illustration_run, author, quality}`. Advance:
+  `{run_id, action: "check" | "apply"}`.
+- Native owner: `cli/hell-week-designs.cjs`, documented in Builder’s
+  `docs/REVIEWED_DESIGN_IMPORT.md`. Its constructor refuses credential reads,
+  provider fetches and Card registration; it can only prepare designs/read state.
+- Packet `hapa.dreamer.builder-designs.v1`: 1–128 designs, at most 512 KiB.
+  Each exact encoded record is verified by its original SHA-256, avoiding
+  cross-language number/canonicalization changes. Raw UTF-8 prompt SHA-256 is
+  separate from Dreamer’s JSON-string digest. No new discovery quota is imposed.
+
+Ignored `data/card-owner.json` pins the resolved native source modules, Node
+identity, existing Builder profile identity and registered storage configuration.
+A changed route requires explicit configuration reconciliation. No arbitrary
+shell, user-provided program or general URL dispatcher exists.
+
+## Existing journal and process bounds
+
+The shared owner-delivery journal stores intent before dispatch. One handoff per
+illustration run retains three import attempts and twelve checks within its
+original 24-hour write deadline. An uncertain write requires a new readback;
+replaying its request key never repeats dispatch. A fresh check is required
+before importing. Acknowledged means exact design intake readback, not artwork
+completion, custody proof, canon or publication.
+
+One owned Node child per action; maximum concurrent children one at the Dreamer
+boundary. Native storage identity may add one sequential `diskutil` descendant,
+maximum depth two. Arguments and environment are explicit (PATH, actual HOME,
+role only); parent execution flags/loaders are not inherited. A worker cannot
+become an orchestrator. No shell, worker pool or schedule. The child window is
+60 seconds, cleanup has two two-second waits, and the saved lease is75 seconds.
+The entire owned process group is terminated/reaped on interruption; no automatic
+retry. Native import uses45 seconds with15 seconds reserved before admitting the
+next Card and saves each cursor. Complete designs and artwork stay reusable.
+
+Local packet/control metadata shares Dreamer’s128 MiB aggregate cap and8 MiB
+commit reserve, with2 MiB admission headroom. No images or original conversations
+are copied. Builder’s existing registered external store owns raw imports and
+artwork; unavailable external storage never falls back to SSD media. At most
+128 small design units are admitted, total input512 KiB; native per-unit cursor
+preserves work when the lease yields. Full-corpus/model-rate forecasts are not
+inferred from these small metadata fixtures. No restoration work is included.
+
+## Qualification
+
+The native source tests cover exact six-field import, no rediscovery, exact prompt
+use, a second-model run, two import interruptions, pause preservation, two
+image-before-registration interruptions, uncertain paid outcomes, missing storage
+and raw lineage through the real Item normalizer. All provider calls there are
+synthetic. Dreamer tests cover real native packet validation, journal replay,
+readback→queue mapping, changed bytes/config, source withdrawal, two lost
+acknowledgements and explicit child options/cleanup.
+
+Whole-app tests, live UI evidence and native import status are recorded in the
+current delivery receipt; a source test does not establish live external media,
+paid generation or human acceptance. Existing Builder broad Echo/Director
+failures remain separately documented by that owner. No clean fleet release or
+fully completed Dreamer application is claimed.
+
+Reuse/Lesson candidate: carry a reviewed artifact into its owner’s existing
+execution stage. Regenerating a new design from its original source would lose
+the very decision the user reviewed. This extends the delivered Lore→Cards→set
+workflow and reuses delivery.py; it does not rebuild visibility or restoration.

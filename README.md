@@ -6,8 +6,9 @@ Architecture design and the integrated overview are delivered (`9dd2efa`), as is
 the first selected review/handoff (`d4b7bdd`). Finite local cycle composition now connects stage outputs, Card queue preparation
 and cycle handoffs. Lore + Cards authoring now saves complete designs with the
 same evidence and queues the newly created set, including explicit zero-candidate
-and existing-concept reuse decisions. Native execution, illustration delivery and remaining shared
-dashboard scope are still open.
+and existing-concept reuse decisions. Builder handoff now imports exact reviewed designs and reads artwork/custody
+receipts into the queue. Paid execution and remaining shared dashboard scope
+remain open. See [Card owner handoff](docs/CARD_OWNER.md).
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.

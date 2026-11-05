@@ -47,6 +47,21 @@ class HttpTests(unittest.TestCase):
         with socket.socket() as sock:
             sock.settimeout(.3)
             if sock.connect_ex(('127.0.0.1',cls.port))==0:raise AssertionError('Owned server port remained open')
+    def setUp(self):
+        # Each test starts with its own empty logical fixture, while the single
+        # owned server is reused. Earlier cycle tests must not seed discovery.
+        with Store(self.data).connect(write=True) as db:
+            for table in ('requests','events','queue','units','runs','heads','records','evidence','sources'):
+                db.execute('DELETE FROM '+table)
+
+    def test_card_owner_routes_are_explicit_and_authenticated(self):
+        self.assertEqual(self.request('GET','/card-owner.js')[0],200)
+        for path in ('/v1/dreamer/card-owner/prepare','/v1/dreamer/card-owner/advance'):
+            self.assertEqual(self.request('POST',path,{'Content-Length':'2'},'{}')[0],401)
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-card-owner-invalid'}
+        self.assertEqual(self.request('POST','/v1/dreamer/card-owner/prepare',h,'{}')[0],400)
+        self.assertEqual(self.request('POST','/v1/dreamer/card-owner/advance',h,'{}')[0],400)
+
     def request(self,method,path,headers=None,body=None):
         c=http.client.HTTPConnection('127.0.0.1',self.port,timeout=3)
         try:

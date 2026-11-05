@@ -13,7 +13,7 @@ STAGES=[
  (7,'Photos backup, index and cultivation','read_only','Saved still/video coverage and holds; no backup/index resume, delta dispatch or media synthesis.','/v1/dreamer/evidence?kind=media_status'),
  (8,'Maintained Hapa Truth','partial','Prior-view adoption map, independent dimensions and cited overlays; wider impact propagation remains open.','/v1/dreamer/truth/sources'),
  (9,'Narrative ledger and synopsis','partial','Attributed layered editions, exact hierarchy, local review/sealing and accepted <=500-word synopsis selection; native publication and cycle-generated cultivation remain open.','/v1/dreamer/records'),
- (10,'Card design and illustration queue','partial','Six-field candidates, exact sets and model-run preparation; no model dispatch, artwork or native Card custody delivery.','/v1/dreamer/queue'),
+ (10,'Card design and illustration queue','partial','Six-field candidates, exact sets and model comparisons; explicit Builder design import and dated artwork/custody readback. Paid dispatch and live artwork qualification remain native/open.','/v1/dreamer/queue'),
  (11,'Dashboard and discovery','partial','Integrated overview connects synopsis, intentions, exact outcome evidence, work, outputs and native queue states. Saved discovery and selected-context handoffs share exact identities; global scope, complete galleries and full-cycle usability remain open.','/')]
 
 

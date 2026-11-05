@@ -35,13 +35,15 @@ async function runDetail(id){try{
  const run=await api('/v1/dreamer/runs/detail?id='+encodeURIComponent(id));const m=run.manifest;const nodes=[badge(run.effective_state||run.status),el('p','muted','Created '+date(run.created_at)+' · Last change '+date(run.updated_at)),el('p','prose',run.stop_reason||'')];
  nodes.push(...lineageNotice(run.lineage));
  if(m.kind==='board_delivery')nodes.push(...boardDeliveryRunNodes(run));
+ if(m.kind==='card_owner_delivery')nodes.push(...cardOwnerRunNodes(run));
  if(m.kind==='knowledge_delivery')nodes.push(...knowledgeRunNodes(run));
  if(m.kind==='research')nodes.push(...researchRunNodes(run));
  if(m.kind==='capture_preview')nodes.push(...capturePreviewNodes(run));
  if(m.kind==='dream_cycle')nodes.push(...cycleRunNodes(run));
  if(m.kind==='saved_evidence_review')nodes.push(...reviewRunDetail(run));
  if(m.kind==='illustration'){
-  nodes.push(el('p','','Planned model: '+m.model),el('p','muted','Design-only preparation · No model execution recorded'),button('Prepare another model comparison',()=>openRunEditor(run),true));
+  nodes.push(...cardOwnerIllustrationNodes(run));
+  nodes.push(el('p','','Planned model: '+m.model),el('p','muted',run.card_owner_delivery?'Owner receipts are available in the Builder handoff. Artwork execution remains in Builder.':'Design-only preparation · No model execution recorded'),button('Prepare another model comparison',()=>openRunEditor(run),true));
   if(m.parent_run)nodes.push(button('Open original comparison run',()=>runDetail(m.parent_run),true));
   for(const member of m.members){const p=panel(member.name);p.append(el('p','prose',member.prompt),button('Read frozen Card design',()=>recordDetail(member),true),el('p','muted','Design edition '+member.revision+' · Prompt fingerprint '+member.prompt_digest.slice(0,12)));nodes.push(p);}
  }
