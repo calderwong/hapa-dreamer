@@ -117,7 +117,7 @@ def exclusions(lane):
         ('iCloud server completeness', 'Only the library visible to PhotoKit on this Mac was enumerated.')]
     if lane == 'stills':
         rows += [('Movie resources', 'Handled by the separate video owner lane.'),
-                 ('Known-UUID revisions and metadata edits', 'Still v1 does not synchronize replacement originals, captions, keywords or album order.')]
+                 ('Known-UUID revisions and metadata edits', 'Outside this new-addition census. Selected known-item checks retain original-resource and available metadata editions in separate requests; captions, keywords and album order remain unavailable.')]
     return [{'resource': label, 'reason': why, 'count': None, 'count_state': 'not_measured',
              'rule_owner': OWNER, 'rule': 'original-resource lane contract', 'author': None, 'at': None} for label, why in rows]
 

@@ -23,7 +23,11 @@ def configuration(app,lane):
 
 def controls(db,cycle_id=None):
     sql='SELECT id,state,created,deadline,config_sha,error,updated FROM cycles'
-    r=db.execute(sql+(' WHERE id=?' if cycle_id else ' ORDER BY created DESC LIMIT 1'),(cycle_id,) if cycle_id else ()).fetchone()
+    # Known-item revision cycles own a separate item table. They must not
+    # replace the latest acquisition census with an apparently empty library.
+    has_slot=any(r[1]=='slot' for r in db.execute('PRAGMA table_info(cycles)'))
+    latest=" WHERE slot IS NULL OR slot NOT LIKE 'dreamer-revision:%'" if has_slot else ''
+    r=db.execute(sql+(' WHERE id=?' if cycle_id else latest+' ORDER BY created DESC LIMIT 1'),(cycle_id,) if cycle_id else ()).fetchone()
     if not r:raise Refusal('media_cycle_missing','No native media cycle is recorded.',404)
     value=dict(r);value['deadline_expired']=value['deadline']<=time.time();return value
 
@@ -51,7 +55,7 @@ def inventory(app,lane='stills',state='',after='',limit=30):
         counts=dict(db.execute('SELECT state,count(*) FROM items WHERE cycle=? GROUP BY state',(c['id'],)))
         event=db.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
     return {'lane':lane,'cycle':c,'counts':counts,'event_watermark':event,'items':items,'next_cursor':ids[limit-1] if len(ids)>limit else None,
-            'scope':'Current native journal page; capture date is separate from discovery. Selection freezes exact UUID/resource metadata, not this changing page.',
+            'scope':'Latest native acquisition cycle; selected known-item revision checks remain in their separate saved requests. Capture date is separate from discovery. Selection freezes exact UUID/resource metadata, not this changing page.',
             'dispatch':'No native start/resume or deadline renewal is available through this reader.'}
 
 

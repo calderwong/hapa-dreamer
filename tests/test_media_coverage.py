@@ -95,4 +95,17 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(main(),0)
         self.assertEqual(json.loads(output.getvalue())['revision'],coverage(self.app)['revision'])
 
+    def test_revision_check_does_not_replace_acquisition_census_or_selection(self):
+        from dreamer.media_delivery import inventory,controls
+        from dreamer.sources import readonly
+        with sqlite3.connect(self.journal) as db:
+            db.execute('ALTER TABLE cycles ADD COLUMN slot TEXT')
+            db.execute("INSERT INTO cycles(id,state,created,deadline,config_sha,updated,slot) VALUES('revision-cycle','complete',9999,99999,'pin',9999,'dreamer-revision:request')")
+        result=coverage(self.app)['lanes'][0]
+        self.assertEqual(result['cycle']['id'],'c1')
+        self.assertEqual(result['current_cycle_items'],4)
+        self.assertEqual(inventory(self.app)['cycle']['id'],'c1')
+        with readonly(self.journal) as db:
+            self.assertEqual(controls(db,'revision-cycle')['id'],'revision-cycle')
+
 if __name__=='__main__': unittest.main()

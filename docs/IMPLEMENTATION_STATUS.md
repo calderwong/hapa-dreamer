@@ -4,15 +4,18 @@
 
 ## Current delivery boundary
 
-Real finite Photos acquisition is now deployed and qualified through saved
-citation → attributed Lore → six-field Card/prompt → visible queue → context.
-One corrected request indexed a5.44MB original in59.3s. The first real request
-exposed a stale evidence-store device binding; native same-volume reconciliation
-corrected it, preserving that failed request and all historical jobs/controls.
-Both native jobs exited and were released. Exact original hash, native search,
-API/CLI/domain and context readback passed. See MEDIA.md for source commits,
-measurements and scope. DRM33/34/49 remain open for videos, known-ID revisions,
-broader cultivation and complete owner acceptance. No artwork or restoration ran.
+Real new-photo and new-video acquisition each reached native search, cited Lore,
+six-field Card/prompt, visible prepared queue and context. Known-item revision
+checks are now deployed too: one unchanged photo was freshly verified in22.707s,
+reused its existing5,443,977-byte original and analysis, retained zero duplicate
+media and reached exact edition-linked context. Historical rows/controls remained
+intact; launcher released. See MEDIA.md for scope and proof.382 full app checks
+passed before live acceptance;47 targeted media checks passed after fixing the
+revision cycle's effect on acquisition coverage. Narrow-screen and keyboard checks
+passed after correcting long-ID wrapping. Changed-resource/video revisions remain
+fixture-qualified; automatic change discovery, broader cultivation, artwork/native
+custody, combined quotas and complete0–11 acceptance remain open. No restoration
+work ran. Continue from the single current handoff, not the older dated entries.
 
 The two-Card/two-model comparison journey now has connected browser acceptance
 with four distinct synthetic image receipts, unchanged original outputs/prompts,

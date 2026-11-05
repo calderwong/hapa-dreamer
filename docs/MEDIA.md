@@ -473,6 +473,38 @@ Native identity, payload reuse, process/commit ordering and resource bounds:
 Source qualification:382 full app checks passed, including five new exact-edition
 integration cases;37 native request checks passed, including eight revision
 cases. The real synthetic one-shot launcher proof passed in0.711s,239,071temporary
-bytes, exact job released and process/temp baseline restored. These establish
-source/fixture behavior; actual Photos revision deployment and browser acceptance
-remain pending until their separate recorded result.
+bytes, exact job released and process/temp baseline restored. The native source is bd7a1a9; Dreamer integration is 9fcba45.
+Live qualification follows below.
+
+Live qualification: one known, already-indexed photo completed in **22.707 seconds**.
+The current Photos original was transferred and freshly hashed against its existing
+external catalog file: **5,443,977 bytes**, unchanged metadata and encoded bytes.
+The existing asset and searchable observation were reused. The request retained
+**zero new media payload bytes** and made exactly two accepted native calls
+(observe and backup); no indexing or inference was repeated. Its external staging
+payload is empty after verified reuse. A new occurrence edition preserves the
+current metadata/resource receipt while legacy mappings and analysis remain intact.
+
+The browser completed prepare → start → refresh → release → exact edition/evidence
+→ saved cycle/context. Both the earlier citation and new edition-linked citation
+remain in the context. Historical native cycle/item/call/allocation prefixes,
+configuration and controls matched the preflight. Exact leaf processes exited;
+the one-shot launcher was released. API/CLI/domain and context readback agreed.
+Proof: `outputs/hapa-dreamer/revision-live-acceptance.json` in the parent workspace.
+Request `dreamer-0be871257c71174f955c8fb10e61651b`, native cycle
+`c27c1029688af55bfb8041a79289a1a6`, occurrence edition
+`7177049e731f79f76d96c0b1fb2988d62b71b8c4f5a5a1a17fba5a72fe7f4e42`.
+
+This real trial proves unchanged-item reconciliation and reuse. Changed-byte,
+metadata-edit, missing-item and interrupted-commit cases remain fixture-qualified;
+it does not prove automatic whole-library revision discovery, complete resource
+bundles, broad retrieval quality, native Card custody or a full 0–11 cycle.
+
+The acquisition coverage/selection reader keeps the latest acquisition cycle;
+known-item revision requests have their own item table and do not replace that
+census with an empty count. Exact revision outcomes stay visible in saved request
+history and cycle stage7. A regression test covers census, item selection and exact
+revision lookup; all47 targeted media checks passed after the integration fix.
+The run detail reuses the existing wrapping style for long source IDs: at390px
+viewport its343px dialog has no horizontal overflow, and Escape dismisses it.
+The saved receipt screenshot is `outputs/hapa-dreamer/revision-live-receipt.png`.
