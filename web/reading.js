@@ -21,8 +21,29 @@ async function loadCaptureStatus(container){
   if(bulk){p.append(badge(bulk.status),el('p','',`${bulk.processed_bytes.toLocaleString()} / ${bulk.captured_bytes.toLocaleString()} captured bytes committed · ${bulk.consumed_file_attempts} consumed file attempts.`),el('p','muted','Last committed batch: '+date(bulk.last_committed_batch?.recorded_at)),el('p','muted',bulk.rate_basis),button('Inspect native capture history',()=>openCaptureEvents(r.source_id,bulk.run_id),true),jsonDetails('Frozen scope, gaps and pause state',bulk));}
   for(const source of refresh.sources||[])p.append(el('p','',source.source_id+' · '+source.status+(source.error_code?' · '+source.error_code:'')));
   if(r.unavailable_tables.length)p.append(el('p','', 'Unavailable telemetry: '+r.unavailable_tables.join(', ')));
-  p.append(el('p','muted','This reader performs no capture. Native execution integration and recovery admission remain in progress.'),jsonDetails('Exact capture receipts and coverage',r));
+  p.append(el('p','muted','Opening this view reads saved receipts. Preview new scope explicitly checks the native planner; it does not start capture.'),jsonDetails('Exact capture receipts and coverage',r));
+  await loadCapturePreview(p);
  }catch(e){p.replaceChildren(el('h2','','Native capture telemetry unavailable'),el('p','',e.message));}
+}
+function capturePreviewNodes(run){
+ const m=run.manifest,rows=[badge(run.status),el('p','muted','Preview observed '+date(m.observed_at)+' · '+m.duration_seconds+' seconds')];
+ if(m.inventory){const i=m.inventory;rows.push(el('p','',`${i.files.toLocaleString()} registered files · ${i.pending_bytes.toLocaleString()} bytes beyond saved cursors · ${i.previous_cursor_bytes.toLocaleString()} prior cursor bytes.`),el('p','muted',i.basis),el('p','muted','Inventory fingerprint: '+i.inventory_digest));}
+ if(m.error)rows.push(el('p','attention',m.error.code+' · '+m.error.message));
+ rows.push(el('p','',m.scope),el('h3','','Why capture has not started'));
+ for(const hold of m.execution_holds)rows.push(el('p','attention',hold));
+ return rows;
+}
+async function loadCapturePreview(container){
+ const p=panel('New capture scope'),result=el('div'),state=el('p','muted','Reading the last saved preview…');let pendingKey=null;
+ const inspect=button('Preview new Codex scope',async()=>{
+  inspect.disabled=true;state.className='loading';state.textContent='Inspecting registered native files and prior cursors…';pendingKey=pendingKey||crypto.randomUUID();
+  try{const r=await api('/v1/dreamer/capture/preview',{source:'turns-ledger'},pendingKey);pendingKey=null;show({id:r.run_id,status:r.status,manifest:r.manifest});state.textContent='Preview saved. Native capture was not started.';}
+  catch(e){state.textContent=e.message+' Retry reuses this preview request key.';}finally{state.className='muted';inspect.disabled=false;}
+ });
+ function show(r){result.replaceChildren(...capturePreviewNodes(r),button('Inspect saved preview history',()=>runDetail(r.id),true));}
+ p.append(el('p','muted','Metadata preview only. New growth can change the next inventory; saved previews retain their exact observations.'),inspect,state,result);container.append(p);
+ try{const r=await api('/v1/dreamer/capture/preview');if(r.latest)show(r.latest);state.textContent=r.latest?'Last saved scope shown below.':'No preview saved yet.';}
+ catch(e){state.textContent=e.message;}
 }
 async function openCaptureEvents(source,run){
  const list=el('div'),state=el('p','loading','Reading native event history…');let after=0,watermark=null;

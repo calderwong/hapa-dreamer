@@ -37,6 +37,7 @@ async function runDetail(id){try{
  if(m.kind==='board_delivery')nodes.push(...boardDeliveryRunNodes(run));
  if(m.kind==='knowledge_delivery')nodes.push(...knowledgeRunNodes(run));
  if(m.kind==='research')nodes.push(...researchRunNodes(run));
+ if(m.kind==='capture_preview')nodes.push(...capturePreviewNodes(run));
  if(m.kind==='saved_evidence_review')nodes.push(...reviewRunDetail(run));
  if(m.kind==='illustration'){
   nodes.push(el('p','','Planned model: '+m.model),el('p','muted','Design-only preparation · No model execution recorded'),button('Prepare another model comparison',()=>openRunEditor(run),true));

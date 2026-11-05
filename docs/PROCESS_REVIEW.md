@@ -184,3 +184,51 @@ transport cases passed. A newly added test initially misplaced withdrawal checks
 into another test; moving them back restored the intended coverage. No runtime
 or native data failure resulted. The prior suite result was unavailable after
 output truncation; this recorded run followed confirmed process cleanup.
+
+## Native capture preview — November 4
+
+Static-reviewed process path: explicit UI/API/CLI preview → one Python native
+Ledger CLI → read-only bulk.plan. No native capture, worker, model, schedule,
+thread or descendant. Maximum fan-out one/depth one per synchronous request;
+no retries. Exact executable is the running Python; arguments are fixed to
+`-E -s -B -m turn_ledger bulk-plan --dry-run --preserve-pause` with the registered
+state/source and a fixed Dreamer preview actor. Cwd is the registered native
+owner; environment contains only PATH, no-bytecode and a worker-role marker.
+A worker cannot enter the dispatcher. All native package Python files (maximum
+512 /16 MiB) are hash-pinned, as are database path/device/inode. Recheck after
+the observation; changed owner rejects the result.
+
+Parent owns Popen in try/finally, closes both pipes, and waits on every child.
+Selector reads enforce 64 KiB combined stdout/stderr, 20 seconds including exit,
+then at most two seconds TERM and two seconds KILL cleanup. SIGTERM/KeyboardInterrupt
+unwind through cleanup. This path does not spawn a shell. Native bulk-plan's
+reviewed read path does not spawn children; unrelated owner commands are absent
+from the argument builder. Unknown CLI error text never enters preview history.
+
+File-based proof: tests/test_capture_plan.py and capture_preview_fixture.py.
+Fake owner has zero descendants; five sequential cases exercise success, pause,
+private error, timeout and output overflow. Direct process handles must be reaped,
+pipes closed and PIDs absent; temporary fixture roots clean up after each case.
+One existing HTTP fixture child is used for API verification separately.
+
+Workload is metadata for the native planner's registered Codex file inventory,
+maximum 100,000 files, not a corpus import or content hash scan. A timeout saves
+an explicit failed observation; no automatic rescan or reset. One read-only
+inventory is the replay unit. Lost acknowledgment of the atomic Dreamer save
+returns the same dated receipt with its request key and performs no second scan.
+Interruption before local commit may lose that cheap read-only observation; it
+cannot lose native capture progress. New preview keys intentionally observe growth.
+Private preview records share Dreamer's existing 128 MiB allocation and reserve;
+no new cache, source snapshot or media copy. Runtime config and history remain
+ignored. Source rollback baseline: 27c29ab; prior immutable event prefixes remain.
+This does not qualify live ingestion/recovery/publication, which remain open.
+
+Verification: 137 application tests passed in 5.479 seconds, including actual
+owned-child success, native pause/error, timeout and overflow cleanup, durable
+replay, owner drift and authenticated HTTP failure readback. Six transport
+contract cases passed. Matching fixture processes and temporary roots returned
+to baseline. Initial restricted HTTP bind failed before child launch; the
+separate allowed loopback check and final suite passed. No native capture test
+or worker was started. Live owner preview returned in 0.429 seconds: 243 files,
+2,266,788,225 captured bytes, zero prior cursor bytes. This is a dated metadata
+observation, not a throughput estimate for ingest or a complete recovery proof.

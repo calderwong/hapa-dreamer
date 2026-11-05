@@ -18,6 +18,7 @@ from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
 from . import research, knowledge, discovery, narrative, capture
+from . import capture_plan
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
@@ -137,6 +138,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/discovery/detail':result=discovery.detail(app,param('id'))
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
                 elif path=='/v1/dreamer/capture':result=capture.status(app.sources,param('source','turns-ledger'))
+                elif path=='/v1/dreamer/capture/preview':result=capture_plan.latest(app)
                 elif path=='/v1/dreamer/capture/events':result=capture.events(app.sources,param('source','turns-ledger'),param('run'),int(param('after','0')),int(param('watermark')) if param('watermark') else None)
                 elif path=='/v1/dreamer/lineage':result=lineage.audit(app,int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('affected','true')!='false')
                 elif path=='/v1/dreamer/lineage/detail':result=lineage.detail(app,{'kind':param('kind'),'id':param('id'),'revision':int(param('revision')) if param('revision') else None})
@@ -185,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
                 body=self.body();key=self.headers.get('Idempotency-Key','')
                 if not 8<=len(key)<=200:raise Refusal('request_key_required','A stable request key is required.',400)
                 if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
+                elif path=='/v1/dreamer/capture/preview':result=capture_plan.preview(app,body,key)
                 elif path=='/v1/dreamer/narrative/review':result=narrative.review(app,body,key)
                 elif path=='/v1/dreamer/narrative/export':result=narrative.export(app,body)
                 elif path=='/v1/dreamer/discovery/save':result=discovery.save(app,body,key)

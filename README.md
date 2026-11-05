@@ -129,3 +129,9 @@ living synopsis keeps the last accepted edition while replacements are drafted;
 its plain text body is limited to 500 Unicode-whitespace words. Compare versions,
 inspect omissions, follow exact citations and prepare a private selected export.
 See [narrative contracts and limits](docs/NARRATIVE.md).
+
+**Native capture preview** is available in Dreaming and Discussions. Preview new
+Codex scope reads the registered owner's planner, shows bytes beyond saved
+cursors and saves the dated inventory/failures in run history. It displays the
+remaining execution holds. CLI `capture-preview --request-key KEY` and
+`capture-preview-latest` share the same contract; see [capture](docs/CAPTURE.md).

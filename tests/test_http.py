@@ -57,6 +57,19 @@ class HttpTests(unittest.TestCase):
         status,_,body=self.request('GET','/health');self.assertEqual(status,200);self.assertNotIn(self.token.encode(),body)
         status,_,body=self.request('GET','/v1/dreamer/overview');self.assertEqual(status,401);self.assertTrue(json.loads(body)['pre_dispatch_auth_rejection'])
         status,_,_=self.request('GET','/v1/dreamer/overview',{'Authorization':'Bearer '+self.token});self.assertEqual(status,200)
+
+    def test_capture_preview_failure_is_saved_and_replayable_without_owner_dispatch(self):
+        route='/v1/dreamer/capture/preview'
+        self.assertEqual(self.request('GET',route)[0],401)
+        headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-capture-preview'}
+        status,_,body=self.request('POST',route,headers,json.dumps({'source':'turns-ledger'}))
+        self.assertEqual(status,200);saved=json.loads(body)
+        self.assertFalse(saved['ok']);self.assertEqual(saved['status'],'preview_failed')
+        self.assertEqual(saved['manifest']['native_dispatch'],'none')
+        status,_,body=self.request('POST',route,headers,json.dumps({'source':'turns-ledger'}))
+        self.assertEqual(json.loads(body),saved)
+        status,_,body=self.request('GET',route,{'Authorization':'Bearer '+self.token})
+        self.assertEqual(status,200);self.assertEqual(json.loads(body)['latest']['id'],saved['run_id'])
     def test_session_host_origin_intent_and_httponly_contract(self):
         status,_,_=self.request('POST','/v1/session',{'Content-Length':'0'});self.assertEqual(status,403)
         h=self.first_party();h['Origin']='https://example.invalid'

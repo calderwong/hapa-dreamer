@@ -81,3 +81,49 @@ Live readback shows the latest recorded cycle completed with gaps on September
 25: 84 messages added, seven source dispositions and 39 Codex file quarantines.
 The old 117 consumed attempts are retained. This dated receipt does not claim
 that newer chats are captured or that a paused schedule is running.
+
+## Explicit preview of new local capture scope
+
+Dreaming and Discussions now offer **Preview new Codex scope**. The exact native
+owner `bulk-plan --dry-run --preserve-pause` reports registered file count,
+captured bytes, prior cursor bytes and an inventory fingerprint. Dreamer derives
+pending bytes and records the dated observation in its run/event history. It
+also lists the outstanding recovery, storage and publication/dispatch work.
+This is a metadata preview, not reserved input, new capture or source hashing.
+Other harnesses remain in the source coverage inventory and require their own
+native acquisition paths. A Codex preview never implies all-window coverage.
+
+| Surface | Explicit observation | Last saved observation |
+|---|---|---|
+| UI | Dreaming/Discussions → Preview new Codex scope | New capture scope panel / saved run history |
+| API | POST `/v1/dreamer/capture/preview` with `{ "source": "turns-ledger" }` and idempotency key | GET same route |
+| CLI | `capture-preview --request-key KEY` | `capture-preview-latest` |
+
+CLI `--dry-run` describes these effects without scanning or saving. Actual preview
+failures exit nonzero and persist a `preview_failed` record when the local store
+is available. Native pause, configuration drift, timeout and invalid receipts
+are visible failures. Errors do not manufacture an empty or complete inventory.
+A lost acknowledgment can be reconciled by replaying the same key; it returns the
+original dated result without rescanning. A new key intentionally inspects again.
+The existing authenticated run reader exposes the exact manifest and event.
+
+Register the inspected route once with `python3 -B scripts/configure_capture.py`.
+It pins the registered native database identity and source package; it refuses to
+replace a changed registration. No arbitrary executable, source path or command
+can be supplied through UI/API. There is no native apply argument in this route.
+No source permissions, pauses or consumed attempts are changed. Preview failures
+retain safe typed error codes; raw CLI text and source file paths are not copied.
+
+The process/byte/time/recovery contract is in PROCESS_REVIEW.md. Twenty-second
+preview window, 64 KiB combined output, one owned child, no automatic retry;
+code verification reads at most 16 MiB across 512 source files. These bounds
+apply to preview, not future native ingestion. Execution remains unqualified
+until native recovery, storage admission and publication are completed.
+
+Live preview at 2026-11-05T02:16:08Z: 243 files, 2,266,788,225 bytes beyond prior
+cursors, 0.429 seconds. Saved Dreamer run:
+`capture-preview:ff61ab172f22c8d531c85bab`. Inventory fingerprint:
+`0825afc6546cb7e5a46ba4ddf47da75eaefd8a235d231a832943b087fd8b3524`.
+These are observed file bytes, not newly unique messages. 137 application cases
+and six transport cases pass; process cleanup and parity evidence are described
+in PROCESS_REVIEW.md. Native capture and recovery acceptance remain open.
