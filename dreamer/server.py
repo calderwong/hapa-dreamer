@@ -17,7 +17,7 @@ from . import truth
 from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
-from . import research, knowledge, discovery, native_discovery, discussions, narrative, capture
+from . import research, knowledge, knowledge_withdrawal, discovery, native_discovery, discussions, narrative, capture
 from . import capture_plan, card_owner, native_cards, artwork, comparison, card_control, card_execution, capture_execution
 
 APP_ROOT=Path(__file__).resolve().parents[1]
@@ -276,6 +276,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/card-owner/control':result=card_control.operate(app,body,key)
                 elif path=='/v1/dreamer/card-owner/prepare':result=card_owner.prepare(self.server.app,body,key)
                 elif path=='/v1/dreamer/card-owner/advance':result=card_owner.advance(self.server.app,body,key)
+                elif path=='/v1/dreamer/knowledge/withdrawal/prepare':result=knowledge_withdrawal.prepare(app,body,key)
+                elif path=='/v1/dreamer/knowledge/withdrawal/advance':result=knowledge_withdrawal.advance(app,body,key)
                 elif path=='/v1/dreamer/knowledge/prepare':result=knowledge.prepare(app,body,key)
                 elif path=='/v1/dreamer/knowledge/advance':result=knowledge.advance(app,body,key)
                 elif path=='/v1/dreamer/research/prepare':result=research.prepare(app,body,key)

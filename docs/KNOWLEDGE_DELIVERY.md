@@ -29,9 +29,9 @@ No scheduler or automatic retry exists. Source/configuration/file drift refuses.
 Visibility: summaries retain counts, errors, leases and receipts; restricted
 source payloads receive a reason and visibility-audit link. Exact local Markdown,
 destination, cited source dossier and each attempt are inspectable. A later source
-withdrawal stops new delivery and flags the existing run. Retraction of a previously
-delivered native article is not implemented; its original private projection and
-receipt remain at the native owner. Do not claim fleet-wide withdrawal enforcement.
+withdrawal stops new delivery and flags the existing run. An explicit owner withdrawal now replaces a previously delivered current article
+and search projection with an attributed notice while retaining prior history.
+It does not automatically withdraw mirrors or erase private source history. See below.
 
 ## Process and durable-work review
 
@@ -91,4 +91,46 @@ cover exact child configuration/timeout cleanup and concurrent lease refusal.
 Lost-acknowledgement tests raise at the post-owner/pre-local-receipt seam twice;
 they prove journal reconciliation, not an actual OS kill of the delivery parent.
 All real owner CLI fixture children exited and temporary fixture roots were removed.
-Native retraction, independent restore and general full-cycle acceptance remain open.
+Independent restore and general full-cycle acceptance remain open. The later
+withdrawal qualification below supersedes the original retraction gap.
+
+
+## Explicit withdrawal — November 5
+
+Dreaming run history → **Prepare withdrawal of delivered research** remains
+available when the original cited source is restricted. Supply attribution and a
+reason without restricted text; inspect the notice, check the owner, explicitly
+apply, then check again. Only separate exact readback establishes acknowledgement.
+The original delivery stays a historical receipt and links to its withdrawal.
+
+API `/v1/dreamer/knowledge/withdrawal/{prepare,advance}` and CLI
+`knowledge-withdrawal-{prepare,advance} FILE --request-key KEY` use the same
+journal. Prepare accepts `delivery_run`, `author`, `reason`; advance accepts
+`run_id` and `action` (`check` or `apply`). CLI dry-run has no owner effects.
+Separate `knowledge-withdrawal-owner.json` pins the native
+`research_withdrawal.py` module and the original database identity; ordinary
+knowledge delivery configuration and frozen packets are unchanged.
+
+Second Brain compares the exact original article, source binding and retained
+revision. One transaction replaces its current article/FTS with the notice and
+appends one immutable notice revision. Old research remains owner-held history;
+this is not erasure. The changed manager prevents the ordinary indexer from
+silently republishing the original packet. Changed revisions/destinations and
+conflicting withdrawal decisions refuse. No automatic reinstatement exists.
+
+The existing bounded child, three total writes, twelve checks and fixed 24-hour
+write deadline apply. The request and notice are each at most 8 KiB, admitted
+inside Dreamer's shared storage reservation. No media, corpus copy, schema
+migration, worker resumption or restoration is introduced. Whole-owner aggregate
+quota qualification remains open.
+
+Qualification: 351 complete Dreamer tests passed in 13.971 seconds, including four
+withdrawal integration cases; four focused native tests passed. Cases cover
+restricted sources, exact revision/database conflicts, transaction rollback,
+identical replay and two lost acknowledgements after owner execution. These are
+injected interruption seams, not a claim of every operating-system failure.
+The actual browser completed prepare → check → apply → independent readback on
+an isolated synthetic owner: one write, two checks, two retained history revisions,
+and original prose absent from current full-text search. Narrow layout stayed
+within 390px; sampled console warnings/errors were empty. The fixture was stopped
+and removed. No real research dossier was withdrawn to manufacture acceptance.

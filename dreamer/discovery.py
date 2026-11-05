@@ -127,6 +127,9 @@ def _permit(app, db, typ, row):
     else:
         m = row['manifest'];kind = m.get('kind')
         if kind == 'illustration':app.permitted_record(db, m['set_id'], m['set_revision'])
+        elif kind == 'knowledge_withdrawal':
+            from .knowledge_withdrawal import permission
+            permission(app,db,m)
         elif kind in {'capture_preview','capture_execution'}:
             from .capture import read_permission
             read_permission(app.sources,m)

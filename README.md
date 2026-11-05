@@ -82,6 +82,11 @@ Media's **Photo & video coverage** distinguishes the original selections from
 the expanded frozen video census, with native membership verification, exclusions,
 outcome counts and expired controls. See [census scope](docs/MEDIA.md#frozen-census-and-native-controls).
 
+**Knowledge withdrawal** adds an explicit prepare/check/apply/readback action to
+acknowledged research delivery history, including when the source is restricted.
+It replaces the current Second Brain article/search projection with an attributed
+notice and retains prior revisions. See [knowledge delivery](docs/KNOWLEDGE_DELIVERY.md).
+
 ## Use the current local prototype
 
 Python standard library only; no package installation. Core source supports 3.9+, but the registered native delivery journals require the qualified existing Python 3.12 runtime described in [media integration](docs/MEDIA.md#exact-native-delivery-selections-and-cycle-outcomes). The Desktop launcher uses that runtime. For a core-only installation, from this repository:

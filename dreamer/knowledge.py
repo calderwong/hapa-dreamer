@@ -15,8 +15,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def configuration(app):
-    path = app.store.root / 'knowledge-owner.json'
+def configuration(app, filename='knowledge-owner.json'):
+    path = app.store.root / filename
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 8192:
         raise Refusal('knowledge_owner_unconfigured', 'The exact Second Brain owner route is not configured; no delivery was attempted.')
     config = json.loads(path.read_text())

@@ -305,3 +305,17 @@ not assumed. Prefix verification is cooperative and may reread a file prefix on
 resume; source records are never copied to per-window stores. Native tests cover
 two interruption seams; application and real-owner integration evidence follows
 in CAPTURE.md. Restoration work remains explicitly deferred.
+
+Knowledge withdrawal reuses the reviewed knowledge child/journal path: one exact
+Python owner module, no shell/network/children,20s command +2s terminate/+2s kill
+inside30s saved lease. Three applies/twelve checks/fixed24h admission survive
+interruptions. A withdrawal bypasses only source-content readability/currentness;
+exact parent commitments, owner identity, fresh check, prepared hashes and quotas
+still apply. The owner changes one existing article/FTS projection and appends one
+notice; old immutable history remains, and old ordinary sync refuses its changed
+manager. Prepared request+notice under16KiB share Dreamer's existing128MiB local
+cap,2MiB prepared reservation and8MiB commit reserve. No native corpus copy or
+media access. Full native DB quota enforcement remains a separate open gap.
+Synthetic fixtures use the existing one-child test route and retain cleanup;
+owner code rollback is Git, prior article is already native immutable history.
+No live withdrawal, restoration, worker resumption or deletion is qualification.

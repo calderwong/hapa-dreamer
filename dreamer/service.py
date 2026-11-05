@@ -540,8 +540,10 @@ class Dreamer:
                 item['stop_reason']=None
                 item['visibility']={**reason(exc),'rule':'research_source_guard','audit_route':'/v1/dreamer/visibility'}
             item.pop('units')
-        if item['manifest'].get('kind') in {'knowledge_delivery','board_delivery','card_owner_delivery'}:
-            if item['manifest']['kind']=='card_owner_delivery':
+        if item['manifest'].get('kind') in {'knowledge_delivery','knowledge_withdrawal','board_delivery','card_owner_delivery'}:
+            if item['manifest']['kind']=='knowledge_withdrawal':
+                from .knowledge_withdrawal import permission,describe
+            elif item['manifest']['kind']=='card_owner_delivery':
                 from .card_owner import permission,describe
             elif item['manifest']['kind']=='board_delivery':
                 from .board_delivery import permission,describe
@@ -570,6 +572,9 @@ class Dreamer:
                 item['purpose']='Dreaming cycle with unavailable source details';item['stop_reason']=None
                 item['visibility']={**reason(exc),'rule':'cycle_source_guard','audit_route':'/v1/dreamer/visibility'}
             item.pop('units')
+        if item['kind']=='knowledge_delivery':
+            from .knowledge_withdrawal import linked
+            item['knowledge_withdrawal']=linked(db,item['id'])
         item.pop('manifest',None)
         return item
 
@@ -595,8 +600,10 @@ class Dreamer:
                 from .capture_execution import native_read
                 try:run['native_progress']=native_read(m,self)
                 except (Refusal,OSError,ValueError) as exc:run['native_progress']={'unavailable':str(exc) if isinstance(exc,Refusal) else 'Native progress is unavailable.'}
-            if m.get('kind') in {'knowledge_delivery','board_delivery','card_owner_delivery'}:
-                if m['kind']=='card_owner_delivery':
+            if m.get('kind') in {'knowledge_delivery','knowledge_withdrawal','board_delivery','card_owner_delivery'}:
+                if m['kind']=='knowledge_withdrawal':
+                    from .knowledge_withdrawal import permission as delivery_permission
+                elif m['kind']=='card_owner_delivery':
                     from .card_owner import permission as delivery_permission
                 elif m['kind']=='board_delivery':
                     from .board_delivery import permission as delivery_permission
@@ -631,7 +638,7 @@ class Dreamer:
                 run['history']=[{'at':h['at'],'type':h['type'],'payload':{'withheld':run['visibility']['reason']}} for h in run['history']]
             self.run_state(run)
             if m.get('kind')=='research':describe(run)
-            if m.get('kind') in {'knowledge_delivery','board_delivery','card_owner_delivery'}:
+            if m.get('kind') in {'knowledge_delivery','knowledge_withdrawal','board_delivery','card_owner_delivery'}:
                 from .knowledge import describe as describe_delivery
                 describe_delivery(run)
                 try:
@@ -646,6 +653,9 @@ class Dreamer:
                         verify_files(m);run['prepared_document']=(Path(m['folder'])/'dossier.md').read_text()
                 except (Refusal,OSError,ValueError) as exc:
                     run['payload_visibility']={'reason':str(exc),'audit_route':'/v1/dreamer/visibility'}
+            if m.get('kind')=='knowledge_delivery':
+                from .knowledge_withdrawal import linked
+                run['knowledge_withdrawal']=linked(db,run_id)
             from .lineage import attach
             attach(self,db,[run],'run')
         return run

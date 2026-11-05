@@ -54,3 +54,9 @@ metadata, Photos occurrence mappings and their review history. Dreamer owns the
 bounded query-only adapter and Search presentation, not a new chronology index.
 The exact local owner is `../hapa-raw-library-intelligence`; no original media,
 full index or upstream benchmark is copied.
+
+Knowledge withdrawal is **Integrated** with Second Brain's native
+`research_withdrawal.py` exact-revision owner transaction. Dreamer **Owns** its
+explicit orchestration, journal and UI/API/CLI controls. Second Brain retains
+article/FTS and immutable revision custody; neither the adapter nor its synthetic
+qualification grants automatic withdrawal, erasure or mirror authority.

@@ -4,6 +4,13 @@
 
 ## Current delivery boundary
 
+Explicit knowledge withdrawal now has source and synthetic browser qualification:
+prepare → check → apply → independent readback replaces a current research/search
+projection with an attributed notice while retaining original history. One write,
+two checks, native revision/search readback, narrow layout and 351 app tests passed.
+Live owner registration/deployment is tracked in the current handoff; no real user
+dossier was withdrawn. See [knowledge delivery](KNOWLEDGE_DELIVERY.md).
+
 Search now connects the same phrase to native discussions, media analysis,
 Library Volumes and captured conversation titles alongside saved work, Lore and
 Cards. Each owner group opens its existing exact source reader and preserves

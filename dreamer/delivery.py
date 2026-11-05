@@ -23,7 +23,8 @@ def advance(app,p,key,adapter):
         if u['lease_until']>clock:raise Refusal('delivery_in_flight','An owner action may still be active; inspect its saved lease before reconciliation.')
         if mode=='apply':
             from .lineage import require_current
-            require_current(app,db,{'kind':'record',**m['record']})
+            if getattr(adapter,'SOURCE_CONTENT_REQUIRED',True):
+                require_current(app,db,{'kind':'record',**m['record']})
             if r['status']!='ready' or clock-u.get('checked_at',0)>60:raise Refusal('fresh_check_required','Run a fresh owner check before applying; ambiguous writes require reconciliation first.')
             if len(u['attempts'])>=m['max_apply_attempts'] or clock>=m['deadline']:raise Refusal('delivery_budget_exhausted','Delivery attempt/deadline allowance is exhausted; receipts remain visible.')
             u['attempts'].append({'request_key':key,'at':now(),'status':'intent_recorded'})
