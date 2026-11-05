@@ -62,6 +62,12 @@ an immutable edition, and continue accepted concepts into Lore, six-field Card
 designs, the queue and context. Existing designs are reused with their new source
 occurrences. This is agent-assisted execution; see [mining](docs/MINING.md).
 
+**Media** now searches existing native photo/video analysis, reads exact source
+and interval provenance, and pins evidence into the shared mining → Lore/Card →
+queue/context workflow. New-analysis watermarks include late-arriving source
+content; native backup/index holds remain visible. See [media integration and
+remaining execution scope](docs/MEDIA.md).
+
 ## Use the current local prototype
 
 Python 3.9+ standard library only; no package installation. From this repository:

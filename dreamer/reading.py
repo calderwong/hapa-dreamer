@@ -54,6 +54,13 @@ def expand(sources,ev,offset=0,limit=12000):
     cfg=sources.config.get(ev['source_id'])
     if not cfg:raise Refusal('source_unregistered','This source is no longer registered.',403)
     loc=ev['locator'];kind=cfg['kind']
+    if ev['kind']=='media_observation':
+        from .media import read
+        from .store import encoded
+        native=read(sources,loc['observation_id'])
+        if native['path']!=loc['path'] or native['digest']!=loc['content_digest']:
+            raise Refusal('source_revision_changed','Media observation, source revision or review history changed. The saved citation remains dated evidence; inspect the current owner record separately.')
+        return {**page(encoded(native['body']),offset,limit),'evidence_id':ev['id'],'verification':'Exact native analysis/provenance/review snapshot; original media bytes are not fetched or freshly verified.'}
     if ev['kind']=='native_card':
         return {**page(json.dumps(loc['raw'],ensure_ascii=False,indent=2),offset,limit),'evidence_id':ev['id'],'verification':'Exact pinned structured native output; later owner changes are checked at explicit review, not rewritten into this edition.'}
     if ev['kind']=='semantic_node':

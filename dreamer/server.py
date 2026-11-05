@@ -25,6 +25,7 @@ STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/
 STATIC['/narrative.js']=('narrative.js','text/javascript; charset=utf-8')
 STATIC['/discovery.js']=('discovery.js','text/javascript; charset=utf-8')
 STATIC['/cycles.js']=('cycles.js','text/javascript; charset=utf-8')
+STATIC['/media.js']=('media.js','text/javascript; charset=utf-8')
 STATIC['/mining.js']=('mining.js','text/javascript; charset=utf-8')
 STATIC['/cultivation.js']=('cultivation.js','text/javascript; charset=utf-8')
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
@@ -195,6 +196,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/runs/detail':result=app.run(param('id'))
                 elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','24000')),param('selection_id') or None,param('next_action') or None)
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
+                elif path=='/v1/dreamer/media/search':
+                    from .media import search
+                    result=search(app.sources,param('q'),param('kind'),int(param('after','0')),int(param('watermark')) if param('watermark') else None,int(param('since','0')),int(param('limit','24')))
+                elif path=='/v1/dreamer/media/observation':
+                    from .media import read
+                    result=read(app.sources,param('id'))
                 elif path=='/v1/dreamer/ledger/message':result=app.sources.ledger_message(param('source','turns-ledger'),param('id'))
                 elif path=='/v1/dreamer/ledger/reader':result=reading.message(app.sources,param('source','turns-ledger'),param('id'),int(param('offset','0')),int(param('limit','12000')),param('conversation'),param('edition'))
                 elif path=='/v1/dreamer/history/editions':result=reading.editions(app.sources,param('source','turns-ledger'),int(param('after','0')),int(param('limit','20')))
@@ -225,6 +232,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/visibility/observe':result=visibility.observe(app,key)
                 elif path=='/v1/dreamer/visibility/library':result=visibility.inspect_library(app,body,key)
                 elif path=='/v1/dreamer/records':result=app.save_record(body,key)
+                elif path=='/v1/dreamer/media/pin':result=app.pin_media(body,key)
                 elif path=='/v1/dreamer/evidence/pin':result=app.pin_message(body,key)
                 elif path=='/v1/dreamer/library/pin':result=app.pin_volume(body,key)
                 elif path=='/v1/dreamer/semantic/pin':result=app.pin_semantic(body,key)

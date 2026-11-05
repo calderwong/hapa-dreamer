@@ -32,7 +32,13 @@ Selected candidate mining is now implemented and live-qualified in
 accepted concepts into Lore/Card reuse, queue and context. Reuse this route;
 agent-assisted execution is distinct from unattended model scheduling.
 
-**Next deliverable: finite incremental Photos integration (DRM-32/33/34).**
+Media discovery and selected cultivation are now delivered in [MEDIA.md](docs/MEDIA.md):
+query-only native catalog, exact revision/interval/review evidence, shared Search,
+and a real media-plus-turn cycle producing Frame Witness, Lore, queue and context.
+Reuse these paths. Do not rebuild the reader or count it as native backup/index
+execution. Search pages are bounded candidates, not frozen full-corpus results.
+
+**Next deliverable: native media delta execution/results integration (DRM-32/33/34).**
 Read the existing Raw Library owner's current source, controls and storage
 contract. Connect its qualified delta selection and owner execution/results to
 Dreamer's cycle and media evidence, preserving held work. Acceptance follows the

@@ -4,6 +4,14 @@
 
 ## Current delivery boundary
 
+Media now connects the registered native catalog to bounded discovery, exact
+analysis/provenance/review inspection, saved source citations and the existing
+mining/Lore/Card workflow. The live Frame Witness cycle combines selected video
+OCR with a captured user requirement, preserving OCR limitations and agent-review
+attribution. See [MEDIA.md](MEDIA.md). This is usable integration of saved results;
+native media backup/index execution and whole-application acceptance remain open.
+
+
 Selected agent-assisted mining now saves all required candidate categories with
 exact quotations, transforming cycle, confidence basis, limitations, duplicate
 links and intended owner. Immutable reviews accept/reject/defer candidates;

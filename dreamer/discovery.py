@@ -151,7 +151,7 @@ def _catalog(app, db):
             if count > cap:raise Refusal('discovery_limit', 'The local catalog exceeds its declared row bound.', 413)
             consumed += len(encoded(dict(raw)).encode())
             if consumed > MAX_BYTES:raise Refusal('discovery_limit', 'The local catalog exceeds its 8 MiB read bound.', 413)
-            if typ == 'evidence' and raw['id'] not in current and raw['kind'] not in {'turn_message', 'library_volume', 'semantic_node'}:
+            if typ == 'evidence' and raw['id'] not in current and raw['kind'] not in {'turn_message', 'library_volume', 'semantic_node', 'media_observation'}:
                 older += 1;continue
             rows.append((typ, unpack(raw)))
     commitments = [[typ, row['id'], digest(row)] for typ, row in rows]

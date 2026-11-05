@@ -34,7 +34,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['capture-execute','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
+    for command in ['capture-execute','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -42,6 +42,8 @@ def main():
     p=sub.add_parser('record');p.add_argument('id');p.add_argument('--revision',type=int)
     p=sub.add_parser('expand-evidence');p.add_argument('id');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=12000)
     p=sub.add_parser('read-message');p.add_argument('id');p.add_argument('--source',default='turns-ledger');p.add_argument('--offset',type=int,default=0);p.add_argument('--conversation',default='');p.add_argument('--edition',default='')
+    p=sub.add_parser('media-search');p.add_argument('--query',default='');p.add_argument('--kind',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--since',type=int,default=0);p.add_argument('--watermark',type=int)
+    p=sub.add_parser('media-observation');p.add_argument('id')
     p=sub.add_parser('history-editions');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('history-units');p.add_argument('--owner',default='turns-ledger');p.add_argument('--edition',default='latest');p.add_argument('--kind',default='');p.add_argument('--source',default='');p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('history-unit');p.add_argument('edition');p.add_argument('ordinal',type=int);p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
@@ -203,6 +205,12 @@ def main():
         elif cmd=='read-message':
             from .reading import message
             result=message(app.sources,args.source,args.id,args.offset,12000,args.conversation,args.edition)
+        elif cmd=='media-search':
+            from .media import search
+            result=search(app.sources,args.query,args.kind,args.after,args.watermark,args.since)
+        elif cmd=='media-observation':
+            from .media import read
+            result=read(app.sources,args.id)
         elif cmd=='history-editions':
             from .reading import editions
             result=editions(app.sources,args.source,args.after)
@@ -283,11 +291,11 @@ def main():
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             result={'ok':True,'dry_run':True,'effects':'Local cycle records, units and existing domain actions only; no native dispatch','schema_validation':'not executed'} if args.dry_run else getattr(cycle,cmd.split('-')[1])(app,json.loads(p.read_text()),args.request_key)
-        elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic'}:
+        elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic'}:
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             payload=json.loads(p.read_text())
-            action={'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review,'pin-message':app.pin_message,'pin-volume':app.pin_volume,'pin-semantic':app.pin_semantic}[cmd]
+            action={'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review,'pin-media':app.pin_media,'pin-message':app.pin_message,'pin-volume':app.pin_volume,'pin-semantic':app.pin_semantic}[cmd]
             result={'ok':True,'dry_run':True,'schema_validation':'not executed','effects':'Write scoped Dreamer records only; no native dispatch'} if args.dry_run else action(payload,args.request_key)
         print(json.dumps(result,ensure_ascii=False))
         return 0 if result.get('ok',True) else 1

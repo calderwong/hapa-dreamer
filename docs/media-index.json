@@ -1,0 +1,11 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-media-v1",
+      "title": "Hapa Dreamer native media discovery and cultivation",
+      "path": "docs/MEDIA.md"
+    }
+  ]
+}

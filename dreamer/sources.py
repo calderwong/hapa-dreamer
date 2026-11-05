@@ -122,6 +122,13 @@ class Sources:
             sha = hashlib.sha256(raw).hexdigest()
             records.append(evidence(source_id, str(p), cfg.get('title', p.stem), 'document', raw.decode('utf8')[:12000], {'kind': kind, 'path': str(p), 'sha256': sha}, None, 'source_document'))
             summary = {'bytes': len(raw), 'scope': 'document source, not runtime proof', 'excerpt_truncated': len(raw.decode('utf8')) > 12000}
+        elif kind == 'media_catalog':
+            from .media import config,SCOPE
+            _,p=config(self)
+            with readonly(p) as db:
+                head=db.execute('SELECT COALESCE(MAX(rowid),0) FROM observations').fetchone()[0]
+            summary={'observation_watermark':head,'scope':SCOPE,'activity':'passive catalog lookup; no media fetch or pipeline dispatch'}
+            sha=digest(summary)
         elif kind == 'media_status':
             data, sha, p = read_json(cfg['path'], 256 * 1024)
             allowed = ['schema', 'state', 'counts', 'coverage_note', 'error', 'source_coverage', 'last_durable_advance', 'observed_at', 'index_recovery', 'semantic_progress', 'video_progress', 'queue_metrics', 'exceptions']
