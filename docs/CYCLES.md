@@ -93,7 +93,8 @@ held native stages do not prevent a truthful context handoff.
 Private control data stays within the existing aggregate 128 MiB ceiling and
 8 MiB reserve, including DB/journal/control files. No source/media copy, schema
 migration, child, worker, scheduler or external request is added. The complete
-admitted workload is at most 12 units, 8 records per authoring unit, 64 explicit
+admitted workload is at most 12 units, 8 records per ordinary authoring unit (up to130 records in one bounded
+Lore/Card bundle), 64 explicit
 evidence refs, 8 goals and 16 source watermarks. Request size is at most256KiB;
 manifest at most32KiB; context body at most24,000 UTF-8 bytes. Card sets retain
 the existing128-design bound. Shared store admission applies to every transaction.
@@ -167,3 +168,14 @@ zero-candidate decision, stable-concept reuse with separate occurrences, missing
 fields/source mismatch rollback, two transaction interruptions, lost-ack replay,
 source withdrawal and identity-preserving edits. Tests use synthetic inputs;
 separate real UI evidence is recorded in the delivery receipt.
+
+Live co-production on November4 at20:52PST used the saved DRM-39 requirements
+observation: one new Lore entry, The Sixfold Lens design, and an unchanged Source
+Lantern edition formed Workshop companions · lantern and lens. The next stage
+prepared both exact designs in one illustration queue, followed by dashboard and
+context. Cycle `65265131bcf5f5a63371686f` completed its four selected local actions
+in0.006–0.017seconds each; it makes no full-corpus or artwork completion claim.
+46 focused domain/CLI tests and2 HTTP checks passed. Browser qualification covered
+the full connected path, typed integer parameter, exact prompts, originating Lore,
+incoming set reference and390px overflow. The128-candidate fixture completed within
+the existing lease; it is synthetic throughput, not a native model estimate.

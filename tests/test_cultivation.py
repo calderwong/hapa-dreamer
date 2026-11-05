@@ -95,4 +95,18 @@ class CultivationTests(unittest.TestCase):
         for body in [{**record['body'],'concept_id':'another.concept'}, {k:v for k,v in record['body'].items() if k!='schema'}]:
             with self.assertRaises(Refusal):self.app.save_record({'id':record['id'],'expected_revision':1,'title':record['title'],'kind':'card_design','source_refs':[self.ev],'body':body},'concept-edit-reject-'+str(len(body)))
 
+    def test_bounded_many_candidates_and_cli_zero_disposition(self):
+        import contextlib
+        import io
+        from dreamer.__main__ import main
+        rid=self.prepare(self.stages());bundle=self.bundle();design=bundle['cards'][0]['design']
+        bundle['cards']=[{'design':{**design,'concept_id':'fixture.concept-'+str(n)}} for n in range(128)]
+        result=cycle.advance(self.app,{'run_id':rid,'bundle':bundle},'bounded-many-candidates')
+        self.assertEqual(len(self.app.record(result['outputs'][1]['id'])['body']['members']),128)
+        other=self.prepare(self.stages(),'cli-zero-cultivation-cycle')
+        path=self.root/'bundle.json';path.write_text(json.dumps({'run_id':other,'bundle':self.bundle(False)}))
+        output=io.StringIO()
+        with patch('sys.argv',['dreamer','--data',str(self.data),'cycle-advance',str(path),'--request-key','cli-zero-cultivation']),contextlib.redirect_stdout(output):self.assertEqual(main(),0)
+        self.assertEqual(len(json.loads(output.getvalue())['outputs']),1)
+
 if __name__=='__main__':unittest.main()
