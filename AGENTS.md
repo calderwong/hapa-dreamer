@@ -74,12 +74,12 @@ no-progress transition. Reuse `cycle.py`/`cycle_owners.py` and the existing cont
 do not create a second monitor. Preserve accepted outputs, consumed observations,
 native holds and the absolute deadline. See [the contract](docs/CYCLES.md#changed-results-and-no-progress).
 
-**Next: complete remaining source acquisition and cultivation acceptance.**
-Use current board acceptance to select the next unfinished user journey. Extend
-existing capture/media/mining adapters; preserve paused/expired native workloads.
-For media, full automatic delta discovery and finite new native execution remain
-open. Existing receipt readback is not their substitute. Whole-app acceptance
-and all requirements 0–11 remain the goal; restoration stays deferred.
+**The current handoff owns the next action.** Keep changing task IDs, runtime
+handles and unfinished edits there, not in this durable entry guide. At pickup,
+reconcile its claims with the working tree and saved results before repeating an
+operation. A lost tool response or context reset does not mean a write failed.
+Preserve completed outputs and continue the unfinished acceptance step. Whole-app
+acceptance and all requirements 0–11 remain the goal; restoration stays deferred.
 
 Before adding a prerequisite, identify the requested operation it enables and
 its observed blocker. Verification should establish the changed user behavior;

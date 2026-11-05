@@ -4,7 +4,8 @@
 integrated overview, selected review, cycle composition, native Codex capture and
 selected passage → Lore/Card queue journey have since been delivered. Do not
 execute the numbered sequence below from its beginning. Use [agent entry](../AGENTS.md)
-for the next deliverable and [current status](IMPLEMENTATION_STATUS.md) for the
+for operating guidance, the [current handoff](../../outputs/hapa-dreamer/HANDOFF.md)
+for the next deliverable, and [current status](IMPLEMENTATION_STATUS.md) for the
 implementation boundary. The findings and original correction remain below as
 evidence; their task counts and runtime identifiers are dated observations.
 
