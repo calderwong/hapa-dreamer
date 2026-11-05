@@ -75,6 +75,18 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(json.loads(body)['cycle_telemetry']['accepted'],2)
         self.assertEqual(self.request('GET','/cycles.js')[0],200)
 
+    def test_declared_ui_scripts_are_served(self):
+        import re
+        status,_,html=self.request('GET','/')
+        self.assertEqual(status,200)
+        paths=re.findall(r'<script src="([^"]+)"',html.decode())
+        self.assertIn('/cultivation.js',paths)
+        for path in paths:
+            status,headers,body=self.request('GET',path)
+            self.assertEqual(status,200,path)
+            self.assertIn('javascript',headers['Content-Type'])
+            self.assertTrue(body)
+
     def test_context_uses_selected_cohort_through_http(self):
         from urllib.parse import urlencode
         h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-context-record'}
