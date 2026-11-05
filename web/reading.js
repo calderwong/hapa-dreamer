@@ -56,7 +56,7 @@ async function loadCapturePreview(container){
   catch(e){state.textContent=e.message+' Retry reuses this preview request key.';}finally{state.className='muted';inspect.disabled=false;}
  });
  function show(r){result.replaceChildren(...capturePreviewNodes(r),button('Inspect saved preview history',()=>runDetail(r.id),true));if(r.status==='preview_observed')result.append(button('Start capture · 10 minute window',()=>captureAction('execute',{preview_id:r.id,seconds:600})));}
- p.append(el('p','muted','Metadata preview only. New growth can change the next inventory; saved previews retain their exact observations.'),inspect,state,result);container.append(p);
+ p.append(el('p','muted','Start admits the same file identities and up to16MiB additional growth, then freezes the actual scope. New files or changed cursors require a new preview.'),inspect,state,result);container.append(p);
  try{const r=await api('/v1/dreamer/capture/preview');if(r.latest)show(r.latest);state.textContent=r.latest?'Last saved scope shown below.':'No preview saved yet.';}
  catch(e){state.textContent=e.message;}
 }
@@ -145,8 +145,11 @@ async function captureAction(action,payload){
  await send();
 }
 function captureExecutionNodes(run){
- const m=run.manifest,u=run.units.find(x=>x.id==='capture')?.result||{},r=u.receipt||{},native=r.latest||{};
- const rows=[el('p','',m.scope),el('p','muted',`Window ${u.attempts||0} of32 · ${u.state||run.status} · deadline ${date(new Date(u.deadline*1000).toISOString())}`),el('p','',`${(u.committed_bytes||0).toLocaleString()} / ${m.inventory.captured_bytes.toLocaleString()} bytes committed at last completed observation.`),el('p','muted','Native state: '+(native.status||'No terminal readback yet')+'. Reading publication is deferred; captured messages are searchable.'),button('Refresh capture run',()=>runDetail(run.id),true),button('Inspect native capture events',()=>openCaptureEvents(m.source,m.native_run),true)];
+ const m=run.manifest,u=run.units.find(x=>x.id==='capture')?.result||{},r=u.receipt||{},live=run.native_progress||{},native=live.latest||r.latest||{};
+ const rows=[el('p','',m.scope),el('p','muted',`Window ${u.attempts||0} of32 · ${u.state||run.status} · deadline ${date(new Date(u.deadline*1000).toISOString())}`),el('p','',`${(live.processed_bytes??u.committed_bytes??0).toLocaleString()} / ${(live.captured_bytes||u.admitted_scope?.captured_bytes||m.inventory.captured_bytes).toLocaleString()} bytes committed at this readback.`),el('p','muted','Native state: '+(native.status||'No terminal readback yet')+'. Reading publication is deferred; captured messages are searchable.'),button('Refresh capture run',()=>runDetail(run.id),true),button('Inspect native capture events',()=>openCaptureEvents(m.source,m.native_run),true)];
+ if(live.unavailable)rows.push(el('p','attention',live.unavailable));
+ if(u.reason)rows.push(el('p','attention',u.reason));
+ if(u.admitted_scope)rows.push(el('p','muted','Frozen admitted scope: '+u.admitted_scope.files+' files · '+u.admitted_scope.captured_bytes.toLocaleString()+' bytes.'));
  if(['starting','running'].includes(u.state))rows.push(button('Stop this capture window',()=>captureAction('stop',{run_id:run.id}),true));
  if(['awaiting_receipt','starting','running'].includes(u.state))rows.push(button('Read back after worker exit',()=>captureAction('reconcile',{run_id:run.id}),true));
  if(u.state==='observed'&&!['complete','complete_with_gaps'].includes(native.status))rows.push(button('Continue capture · 10 minute window',()=>captureAction('execute',{run_id:run.id,seconds:600})));

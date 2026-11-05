@@ -526,6 +526,10 @@ class Dreamer:
                 handoff=db.execute("SELECT id,status FROM runs WHERE json_extract(manifest,'$.kind')='card_owner_delivery' AND json_extract(manifest,'$.illustration_run')=?",(run_id,)).fetchone()
                 run['card_owner_delivery']=dict(handoff) if handoff else None
             run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
+            if m.get('kind')=='capture_execution':
+                from .capture_execution import native_read
+                try:run['native_progress']=native_read(m,self)
+                except (Refusal,OSError,ValueError) as exc:run['native_progress']={'unavailable':str(exc) if isinstance(exc,Refusal) else 'Native progress is unavailable.'}
             if m.get('kind') in {'knowledge_delivery','board_delivery','card_owner_delivery'}:
                 if m['kind']=='card_owner_delivery':
                     from .card_owner import permission as delivery_permission

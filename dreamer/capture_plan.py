@@ -108,6 +108,9 @@ def receipt(value, c):
         raise Refusal('capture_receipt_mismatch', 'Native inventory identity or bounds are invalid.')
     fields = ('source_id','files','captured_bytes','previous_cursor_bytes','inventory_digest')
     r = {k:value[k] for k in fields}
+    if value.get('source_set_digest') is not None:
+        if not re.fullmatch('[0-9a-f]{64}',str(value['source_set_digest'])):raise Refusal('capture_receipt_mismatch','Invalid native source-set identity.')
+        r['source_set_digest']=value['source_set_digest']
     r['pending_bytes'] = r['captured_bytes'] - r['previous_cursor_bytes']
     r['basis'] = 'Registered file metadata and prior byte cursors; content is verified during native staging. A preview is not a reserved capture.'
     return r

@@ -23,7 +23,8 @@ def main():
     signal.signal(signal.SIGTERM,stop)
     guard()
     plan=bulk.plan(database.parent,c['native_source'],'actor:hapa-dreamer',apply=True,
-        request_key=p['native_key'],expected_inventory_digest=p['inventory_digest'],preserve_pause=True)
+        request_key=p['native_key'],expected_source_set_digest=p['source_set_digest'],maximum_capture_bytes=p['maximum_capture_bytes'],preserve_pause=True)
+    print(json.dumps({'type':'admitted','native_run':plan['run_id'],'scope':{k:plan[k] for k in ('files','captured_bytes','previous_cursor_bytes','inventory_digest','source_set_digest')}}),flush=True)
     guard()
     result=bulk.run(database.parent,plan['run_id'],max_seconds=max(1,int(deadline-time.time()-5)),
         max_state_bytes=128*1024**3,max_growth_bytes=12*1024**3,preserve_pause=True,

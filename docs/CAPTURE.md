@@ -26,8 +26,10 @@ continue uses `run_id` instead. Stop/readback require only `run_id`. CLI forward
 to the foreground server, which owns cleanup; it never detaches another worker.
 All actions retain existing loopback authentication. Dry-run does not dispatch.
 
-A saved preview is not a reservation: changes before native admission refuse.
-Create a fresh preview for changed inventory. Once admitted, a stable native key
+A saved preview is not a reservation. The same paths, devices/inodes, permission
+decision and prior cursors may admit up to16MiB additional bytes at start. The
+actual admitted sizes and fingerprint are recorded separately, then remain frozen.
+New files, changed source identities/cursors or excess growth require a fresh preview. Once admitted, a stable native key
 recovers the exact plan after a lost acknowledgment. One owned child, no model,
 no schedule; responsive HTTP uses the existing event-loop execution lifecycle.
 Native source and global capture controls are checked before and during work.
@@ -36,7 +38,7 @@ native readback with both execution and bulk locks free before another window.
 At most32 explicit windows per capture; two windows without committed advancement
 refuse further continuation. Completed scopes require a new preview for new growth.
 
-Native commit `d1f5fab` adds a frozen128GiB whole-state /12GiB growth allocation,
+Native commits `d1f5fab` and `d41ae0a` add a frozen128GiB whole-state /12GiB growth allocation,
 including DB/WAL/SHM/logs and4GiB transaction reserve, with SQLite page ceilings
 on capture/projection writers. Source batches are at most512 records, normally
 16MiB with the existing64MiB single-record bound. Prefix/projection/verification
@@ -246,3 +248,10 @@ including partial coverage, wrong-owner refusal and preservation of unknown
 restore/liveness states. Native whole-owner restore, retained-generation promotion,
 reference-safe retirement and future capture growth admission remain open. Existing
 capture controls and the historical 39 quarantines /117 attempts remain unchanged.
+
+Live admission correction: the first real attempt refused `capture_inventory_changed`
+before creating a native plan because active chat grew between preview and start.
+Readback verified no native run; its failed attempt remains in history. Source-set
+admission now allows bounded growth before freezing.24 targeted native cases and
+the real-owner fixture passed after this repair. This is not an automatic retry
+or a change to an already frozen target.

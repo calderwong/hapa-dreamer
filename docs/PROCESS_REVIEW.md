@@ -276,7 +276,8 @@ Output is capped64KiB and only typed owner receipts/errors enter history. Stop
 retains native commits; ambiguous exit requires exact native readback after both
 lifetime and bulk locks are free. Two windows with no committed advancement stop
 continuation. Repeated readback does not consume another attempt or reset growth.
-The native plan uses the preview fingerprint and stable native key. Replay reuses
+The native plan uses the preview source-set identity, at most16MiB extra growth
+and a stable native key; its actual sizes/fingerprint freeze at admission. Replay reuses
 that exact scope; changes require a new preview, never moving the current target.
 
 Storage: Dreamer retains existing128MiB control budget, no raw conversations.

@@ -14,6 +14,7 @@ class CaptureExecutionTests(unittest.TestCase):
             CREATE TABLE bulk_files(run_id,ordinal,captured_bytes,done_bytes,status,attempts,error_code);
             CREATE TABLE bulk_events(seq INTEGER PRIMARY KEY,run_id,kind,recorded_at,payload_json);
             INSERT INTO refresh_events VALUES(1,'control','resume','2026-01-01','{}');''')
+        self.result['source_set_digest']='b'*64
         with patch.object(cp,'invoke',return_value=self.result):self.preview=cp.preview(self.app,{},'capture-execution-preview')
         self.worker=ce.Execution(self.app);self.addCleanup(self.worker.close);self.real_popen=subprocess.Popen
         self.p={'preview_id':self.preview['run_id'],'seconds':30}
