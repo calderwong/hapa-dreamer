@@ -188,7 +188,7 @@ the existing lease; it is synthetic throughput, not a native model estimate.
 
 ## Follow owner outcomes — November 4 integration
 
-Choose **Follow an existing owner outcome** in Research, Boards or Cards. The
+Choose **Follow an existing owner outcome** in Turns, Research, Boards or Cards. The
 picker names the first100 runs in creation order; the API/CLI accepts any exact
 existing supported run ID. Preparation freezes its manifest fingerprint:
 
@@ -198,6 +198,7 @@ existing supported run ID. Preparation freezes its manifest fingerprint:
 
 | Stage / run | Saved completion criterion |
 | --- | --- |
+|0 / capture_execution|Exact observed native `complete` receipt and all admitted bytes indexed; Turn derivation, mining and other harnesses remain separate.|
 |4 / research|Completed run plus exact cited dossier; answered/inconclusive retained. This does not deliver knowledge or close its gap.|
 |4 / knowledge_delivery|Exact article/revision/body fingerprint in an acknowledged check receipt. An apply response alone is insufficient.|
 |5 / board_delivery|Acknowledged check of the exact project/event/digest/proposal. No further board update occurs.|

@@ -261,3 +261,22 @@ The saved exact native receipt must be `complete`, match the admitted scope and
 show all its bytes processed. `complete_with_gaps` remains held. This criterion
 covers the selected Codex index only; Turn derivation, mining and other harness
 acquisition remain separate. Advancing a cycle never starts or resumes capture.
+
+## Live delivery — 2026-11-05
+
+Dreamer run `capture:4d8f35d5a83f8c4f27ae7707` completed native run
+`bulk:72c8de366c0bcf9e51e62bbc3ae40e85`: all257 frozen files and
+2,318,936,888 bytes processed,724 committed batches,11,340 newly indexed messages,
+zero consumed source attempts and zero issues. Native active time560.148seconds;
+terminal receipt at08:20:49Z. The600-second window completed without continuation.
+The helper PID57834 exited and was reaped; no capture descendants remained.
+HTTP readbacks took0.119–0.149seconds during/after capture. Desktop and390px UI
+showed current committed bytes, exact scope and controls, with no sampled console
+warnings/errors. The complete223-case app suite passed in10.997seconds after the
+capture-to-cycle addition. No restoration tests or runs were performed.
+
+The native reading-publication receipt is explicitly deferred at source watermark
+209482. This success establishes this registered Codex scope in the search index;
+it does not establish all-window coverage, accepted Hapa Turns, mining, Lore or
+new reading editions. Later chat growth belongs to a new preview. The prior failed
+preview remains separately recorded and was read back before this corrected run.
