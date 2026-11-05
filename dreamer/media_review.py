@@ -1,4 +1,5 @@
 """Saved incremental analysis review. References only; no native dispatch or media copies."""
+import time
 from . import media
 from .sources import readonly
 from .service import unpack, required_text
@@ -8,7 +9,7 @@ KIND = 'media_review'
 SCHEMA = 'hapa.dreamer.media-review.v1'
 MAX_ITEMS = 128
 SCOPE = ('Review of newly inserted catalog observations, in insertion order, including late/backdated analysis. '
-         'A selected citation still needs cultivation. This is not fresh Photos backup/indexing, '
+         'Selecting a citation and producing cultivation outputs are separate outcomes. This is not fresh Photos backup/indexing, '
          'complete scene understanding, or monitoring of edits to previously reviewed observations.')
 FIELDS = 'rowid AS cursor,id,asset,revision,analysis'
 
@@ -152,3 +153,57 @@ def decide(app,payload,key):
         app.store.event(db,'media.review_decided',{'run_id':rid,'unit':uid,'result':result,'remaining':remaining,'checkpoint':m['since'] if remaining else m['upper']},key)
         return {'ok':True,'run_id':rid,'state':state,'remaining':remaining,**result}
     return app.store.mutation(key,payload,save)
+
+
+def freeze_cultivation(app, db, rid, refs):
+    """Bind selected review citations without changing decisions or their checkpoint."""
+    if not isinstance(rid,str) or not 1 <= len(rid) <= 200:
+        raise Refusal('media_review_missing','Choose the originating saved review.',400)
+    r=row(db,rid);permission(app,r['manifest'])
+    selected={u['result'].get('evidence_id'):u for u in units(db,rid) if u['status']=='selected'}
+    matches=[{'unit':selected[e]['id'],'evidence_id':e} for e in refs if e in selected]
+    if not matches:
+        raise Refusal('review_citation_required','Keep at least one exact selected citation from this media review.',400)
+    return {'id':rid,'manifest_digest':digest(r['manifest']),'selections':matches}
+
+
+def cultivation_cycles(app, rid, after=0, watermark=None, limit=16):
+    """Paged exact-citation matches, including cycles predating explicit backlinks."""
+    from . import cycle
+    if type(after) is not int or after < 0 or type(limit) is not int or not 1 <= limit <= 16:
+        raise Refusal('invalid_page','Use a nonnegative cursor and 1–16 cycles per page.',400)
+    with app.store.connect() as db:
+        r=row(db,rid);permission(app,r['manifest'],db,rid)
+        refs=sorted({u['result']['evidence_id'] for u in units(db,rid) if u['status']=='selected'})
+        head=db.execute('SELECT coalesce(max(rowid),0) FROM runs').fetchone()[0]
+        upper=head if watermark is None else watermark
+        if type(upper) is not int or not 0 <= after <= upper <= head:
+            raise Refusal('invalid_page','The saved-cycle watermark or cursor is invalid.',400)
+        rows=db.execute("""SELECT r.rowid AS cursor,r.* FROM runs r
+          WHERE r.rowid>? AND r.rowid<=? AND json_extract(r.manifest,'$.kind')='dream_cycle'
+          AND (json_extract(r.manifest,'$.media_review.id')=? OR EXISTS
+            (SELECT 1 FROM json_each(r.manifest,'$.source_refs') e
+             JOIN json_each(?) selected ON selected.value=e.value))
+          ORDER BY r.rowid LIMIT ?""",(after,upper,rid,encoded(refs),limit+1)).fetchall()
+        items=[]
+        for raw in rows[:limit]:
+            c=unpack(raw);m=c['manifest'];us=cycle.units(db,c['id'])
+            item={'id':c['id'],'cursor':c['cursor'],'status':c['status'],'updated_at':c['updated_at'],
+                  'association':'originating_review' if m.get('media_review',{}).get('id')==rid else 'shared_exact_citation'}
+            try:cycle.permission(app,db,m,us)
+            except Refusal as exc:
+                item['visibility']={'reason':str(exc),'code':exc.code}
+            else:
+                item.update(purpose=c['purpose'],evidence_ids=sorted(set(refs)&set(m['source_refs'])),
+                    stages=[{'step':int(u['stage']),'state':u['status'],'action':u['result']['action'],
+                             'output_count':len(u['result'].get('outputs',[])),
+                             'no_candidate_reason':u['result'].get('no_candidate_reason')}
+                            for u in us if u['status']!='not_requested'])
+                item['effective_state']='deadline_expired' if c['status'] not in cycle.TERMINAL and cycle.parse_deadline(m['deadline'])<=time.time() else c['status']
+            items.append(item)
+        result={'run_id':rid,'items':items,'watermark':upper,
+                'next_cursor':items[-1]['cursor'] if len(rows)>limit else None,
+                'scope':'Exact selected citations in saved cycles. Shared citations do not prove every source was interpreted. Stage acceptance, Card queue preparation and native delivery remain separate. Review decisions and checkpoints are unchanged.'}
+        if len(encoded(result).encode())>128*1024:
+            raise Refusal('source_limit','Cultivation history exceeds 128 KiB; request fewer cycles.',413)
+        return result

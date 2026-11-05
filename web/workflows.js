@@ -44,7 +44,7 @@ async function runDetail(id,{returnTo=null,returnLabel='Back to comparison'}={})
  if(m.kind==='research')nodes.push(...researchRunNodes(run));
  if(m.kind==='capture_execution')nodes.push(...captureExecutionNodes(run));
  if(m.kind==='capture_preview')nodes.push(...capturePreviewNodes(run));
- if(m.kind==='dream_cycle')nodes.push(...cycleRunNodes(run));
+ if(m.kind==='dream_cycle')nodes.push(...cycleRunNodes(run,{returnTo,returnLabel}));
  if(m.kind==='saved_evidence_review')nodes.push(...reviewRunDetail(run));
  if(m.kind==='illustration'){
   nodes.push(...cardOwnerIllustrationNodes(run));

@@ -227,6 +227,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/media/review/inspect':
                     from .media_review import inspect
                     result=inspect(app,param('run_id'),param('id'))
+                elif path=='/v1/dreamer/media/review/cycles':
+                    from .media_review import cultivation_cycles
+                    result=cultivation_cycles(app,param('run_id'),int(param('after','0')),int(param('watermark')) if param('watermark') else None,int(param('limit','16')))
                 elif path=='/v1/dreamer/media/observation':
                     from .media import read
                     result=read(app.sources,param('id'))

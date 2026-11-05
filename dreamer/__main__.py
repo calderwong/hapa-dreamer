@@ -49,6 +49,7 @@ def main():
     p=sub.add_parser('message-structure');p.add_argument('id');p.add_argument('--source',default='turns-ledger');p.add_argument('--conversation',default='');p.add_argument('--edition',default='');p.add_argument('--after',default='');p.add_argument('--watermark',type=int);p.add_argument('--limit',type=int,default=20)
     p=sub.add_parser('execution-event');p.add_argument('id');p.add_argument('occurrence');p.add_argument('--source',default='turns-ledger');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=12000)
     sub.add_parser('media-review-latest')
+    p=sub.add_parser('media-review-cycles');p.add_argument('run_id');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark',type=int);p.add_argument('--limit',type=int,default=16)
     sub.add_parser('media-ingest-latest')
     for command in ['media-ingest-prepare','media-ingest-advance']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
@@ -240,6 +241,7 @@ def main():
         elif cmd.startswith('media-review-'):
             from . import media_review
             if cmd=='media-review-latest':result=media_review.latest(app)
+            elif cmd=='media-review-cycles':result=media_review.cultivation_cycles(app,args.run_id,args.after,args.watermark,args.limit)
             elif cmd=='media-review-inspect':result=media_review.inspect(app,args.run_id,args.id)
             else:
                 p=Path(args.file)

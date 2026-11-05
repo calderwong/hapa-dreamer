@@ -4,6 +4,16 @@
 
 ## Current delivery boundary
 
+Saved media reviews now reconnect to existing cultivation cycles and their current
+stages/outputs. New cycles and context preserve the exact originating review;
+older cycles are discovered by shared exact citations without rewriting history.
+Lore/source, queue/design and context round trips passed in the browser;392 full
+app tests passed. Synthetic acceptance reused one Card design in two preserved
+sets/queues. Review decisions/checkpoints stayed unchanged. See MEDIA.md. This
+closes a concrete integration gap; broader cultivation and0–11 acceptance remain
+open, and no restoration work ran.
+
+
 Interrupted revision/discovery requests now expose reconciliation and continuation
 from verified native checkpoints. A real launchd proof survived two coordinator
 exits with synthetic media; each media operation ran once, three attempts remained

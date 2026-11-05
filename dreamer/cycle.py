@@ -157,6 +157,9 @@ def prepare(app, payload, key):
             'execution_budget_seconds': 5, 'estimated_unit_seconds': .5, 'commit_reserve_seconds': 1,
             'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 8, 'native_dispatch': False,
             'scope': 'Finite local composition. Authored inputs require an agent/operator; no autonomous semantic model execution.'}
+        if payload.get('media_review') is not None:
+            from .media_review import freeze_cultivation
+            manifest['media_review']=freeze_cultivation(app,db,payload['media_review'],refs)
         if len(encoded(manifest).encode()) > 32768:raise Refusal('manifest_limit', 'Reduce the frozen cycle selection.', 413)
         rid = 'cycle:'+digest([key, payload])[:24];at = now()
         initial = 'waiting_for_owner' if all(p['action'] in {'native','not_requested'} for p in normalized) else 'prepared'
@@ -193,6 +196,7 @@ def context_record(app, db, run, current_units, event_key):
         'goals': run['manifest']['goals'], 'outputs': outputs, 'targets': targets,
         'text': 'Cycle handoff: '+run['purpose']+'. '+str(sum(u['status']=='accepted' for u in current_units))+' local actions committed; '+str(sum(u['status']=='held' for u in current_units))+' requested stages held. Follow exact output editions below. Reused outputs are not newly generated work.',
         'next_action': 'Resolve remaining stage work within current authority. Native holds require a qualified owner route; this packet does not resume them.'}
+    if run['manifest'].get('media_review'):packet['media_review']=run['manifest']['media_review']
     if len(encoded(packet).encode()) > 24000:raise Refusal('context_limit', 'Cycle context exceeds its 24,000-byte bound; split the cycle.', 413)
     return app.save_record({'kind': 'context', 'title': 'Cycle handoff · '+run['purpose'][:450],
         'source_refs': run['manifest']['source_refs'], 'body': packet}, event_key, _db=db)

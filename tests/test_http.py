@@ -74,6 +74,10 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status,200);self.assertIsNone(json.loads(body)['run'])
         status,_,body=self.request('GET','/v1/dreamer/media/review/inspect?run_id=missing&id=missing',{'Authorization':'Bearer '+self.token})
         self.assertEqual(status,404);self.assertIn('media_review_missing',body.decode())
+        route='/v1/dreamer/media/review/cycles?run_id=missing'
+        self.assertEqual(self.request('GET',route)[0],401)
+        status,_,body=self.request('GET',route,{'Authorization':'Bearer '+self.token})
+        self.assertEqual(status,404);self.assertIn('media_review_missing',body.decode())
 
     def test_discussion_suggestions_require_auth_and_visible_anchor(self):
         route='/v1/dreamer/discussions/related?anchor=missing'

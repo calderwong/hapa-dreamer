@@ -125,3 +125,78 @@ class MediaReviewTests(unittest.TestCase):
         with self.assertRaises(Refusal):self.decide(rid,'o1','no_candidate','different-decision')
         with self.assertRaises(Refusal):self.decide(rid,'o2','deferred','invalid-decision')
         self.assertEqual(review.latest(self.app)['run']['pending'],2)
+
+    def cultivation_payload(self, rid, ev, linked=True):
+        self.app.refresh(['photos-catalog'],'cultivation-source-refresh')
+        return {'purpose':'Follow selected media through Lore, Cards and context','sources':['photos-catalog'],
+                'source_refs':[ev],'deadline':(datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat(),
+                **({'media_review':rid} if linked else {}),
+                'stages':[{'step':9,'action':'lore_cards'},{'step':10,'action':'card_queue','set_from_stage':9,'model':'fixture-only'}, {'step':6,'action':'context'}]}
+
+    def test_cultivation_round_trip_retains_exact_review_and_partial_outputs(self):
+        rid=self.prepare();ev=self.decide(rid,'o1')['evidence_id'];p=self.cultivation_payload(rid,ev)
+        c=cycle.prepare(self.app,p,'linked-cultivation')['run_id']
+        before=self.app.run(rid)['units']
+        self.assertEqual(cycle.prepare(self.app,p,'linked-cultivation')['run_id'],c)
+        history=review.cultivation_cycles(self.app,rid)
+        self.assertEqual(history['items'][0]['association'],'originating_review')
+        self.assertEqual({s['state'] for s in history['items'][0]['stages']},{'pending'})
+        bundle={'actor':'Fixture author','narrative':{'kind':'narrative_entry','title':'The remembered path',
+            'source_refs':[ev],'body':{'text':'The traveler can return to the observation that started the journey.','layer':'lore'}},
+            'cards':[],'no_candidate_reason':'No distinct Card concept in this selected source.'}
+        a=cycle.advance(self.app,{'run_id':c,'step':9,'bundle':bundle},'linked-lore')
+        page=review.cultivation_cycles(self.app,rid)['items'][0]
+        self.assertEqual(page['stages'][0]['state'],'accepted');self.assertEqual(page['stages'][1]['state'],'pending')
+        cycle.advance(self.app,{'run_id':c,'step':10},'linked-no-card')
+        out=cycle.advance(self.app,{'run_id':c,'step':6},'linked-context')
+        context=self.app.record(out['outputs'][0]['id'])['body']
+        self.assertEqual(context['media_review']['id'],rid)
+        self.assertEqual(context['media_review']['selections'],[{'unit':'1','evidence_id':ev}])
+        self.assertEqual(context['outputs'][0]['id'],a['outputs'][0]['id'])
+        final=review.cultivation_cycles(self.app,rid)['items'][0]
+        self.assertEqual(final['status'],'completed_for_scope')
+        self.assertEqual(self.app.run(rid)['units'],before)
+        events=self.app.store.verify_history();review.cultivation_cycles(self.app,rid)
+        self.assertEqual(self.app.store.verify_history(),events)
+
+    def test_cultivation_matches_legacy_cycles_and_pages_without_rewriting_history(self):
+        rid=self.prepare();ev=self.decide(rid,'o1')['evidence_id']
+        a=cycle.prepare(self.app,self.cultivation_payload(rid,ev,False),'legacy-match')['run_id']
+        b=cycle.prepare(self.app,self.cultivation_payload(rid,ev),'explicit-match')['run_id']
+        page=review.cultivation_cycles(self.app,rid,limit=1)
+        self.assertEqual(page['items'][0]['id'],a);self.assertEqual(page['items'][0]['association'],'shared_exact_citation')
+        c=cycle.prepare(self.app,self.cultivation_payload(rid,ev),'later-match')['run_id']
+        tail=review.cultivation_cycles(self.app,rid,page['next_cursor'],page['watermark'],1)
+        self.assertEqual([x['id'] for x in tail['items']],[b]);self.assertIsNone(tail['next_cursor'])
+        self.assertEqual([x['id'] for x in review.cultivation_cycles(self.app,rid)['items']],[a,b,c])
+        self.assertNotIn('media_review',self.app.run(a)['manifest'])
+        with self.assertRaises(Refusal):review.cultivation_cycles(self.app,rid,limit=17)
+
+    def test_cultivation_binding_rejects_unselected_and_atomic_interruption(self):
+        rid=self.prepare();ev=self.decide(rid,'o1','no_candidate')['evidence_id'];p=self.cultivation_payload(rid,ev)
+        before=self.app.store.verify_history()
+        with self.assertRaises(Refusal):cycle.prepare(self.app,p,'unselected-binding')
+        self.assertEqual(self.app.store.verify_history(),before)
+        p=self.cultivation_payload(rid,self.decide(rid,'o2')['evidence_id'])
+        original=self.app.store.event
+        def interrupted(db,typ,payload,key):
+            if typ=='cycle.prepared':raise RuntimeError('interrupt before bound cycle commit')
+            return original(db,typ,payload,key)
+        for _ in range(2):
+            with patch.object(self.app.store,'event',side_effect=interrupted):
+                with self.assertRaises(RuntimeError):cycle.prepare(self.app,p,'bound-interrupted')
+            self.assertEqual(review.cultivation_cycles(self.app,rid)['items'],[])
+        saved=cycle.prepare(self.app,p,'bound-interrupted')
+        self.assertEqual(cycle.prepare(self.app,p,'bound-interrupted'),saved)
+        self.assertEqual(len(review.cultivation_cycles(self.app,rid)['items']),1)
+
+    def test_cultivation_restricted_related_output_reports_identity_without_content(self):
+        rid=self.prepare();ev=self.decide(rid,'o1')['evidence_id'];extra=self.decide(rid,'o2','no_candidate')['evidence_id']
+        p=self.cultivation_payload(rid,ev);p['source_refs'].append(extra)
+        c=cycle.prepare(self.app,p,'linked-with-other-source')['run_id']
+        # The review is readable; a different source in the cycle is now inaccessible.
+        with self.app.store.connect(write=True) as db:
+            db.execute("UPDATE units SET result=json_remove(result,'$.evidence_id') WHERE run_id=? AND id='2'",(rid,))
+            db.execute('UPDATE evidence SET restricted=1 WHERE id=?',(extra,))
+        item=review.cultivation_cycles(self.app,rid)['items'][0]
+        self.assertEqual(item['id'],c);self.assertIn('visibility',item);self.assertNotIn('purpose',item);self.assertNotIn('stages',item)

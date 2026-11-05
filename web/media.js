@@ -97,9 +97,10 @@ function mediaReviewRunNodes(run){
  if(t.baseline_excluded)nodes.push(el('p','attention',t.baseline_excluded.meaning+' Through boundary '+t.baseline_excluded.through_cursor+'.'));
  if(t.more_at_prepare)nodes.push(el('p','muted','Additional observations were already waiting outside this 128-item batch. Finish it, then prepare the next batch.'));
  if(m.prior_run)nodes.push(button('Open previous review',()=>runDetail(m.prior_run),true));
+ nodes.push(mediaCultivationHistory(run.id));
  const pending=run.units.find(u=>u.status==='pending');if(pending){const spec=m.items.find(x=>String(x.cursor)===pending.id);nodes.push(button('Inspect next unfinished observation',()=>openMediaObservation(spec.id,0,run.id)));}
  if(!run.units.length)nodes.push(empty('Starting checkpoint saved','No existing observations were marked reviewed by a from-now baseline. Return to Media to look for later analysis.'));
- const state=el('p','muted'),cultivate=button('Cultivate selected citations · 0',async()=>{cultivate.disabled=true;state.className='loading';state.textContent='Reading the exact saved citations…';try{const evidence=await Promise.all([...selected].map(id=>api('/v1/dreamer/evidence/detail?id='+encodeURIComponent(id))));await openCycleEditor({sources:['photos-catalog'],evidence,mine:true,cultivate:true,purpose:'Cultivate cited media from review '+run.id});}catch(e){state.className='feedback error';state.textContent=e.message;}finally{cultivate.disabled=!selected.size;}});cultivate.disabled=true;nodes.push(cultivate,state);
+ const state=el('p','muted'),cultivate=button('Cultivate selected citations · 0',async()=>{cultivate.disabled=true;state.className='loading';state.textContent='Reading the exact saved citations…';try{const evidence=await Promise.all([...selected].map(id=>api('/v1/dreamer/evidence/detail?id='+encodeURIComponent(id))));await openCycleEditor({sources:['photos-catalog'],evidence,mine:true,cultivate:true,mediaReview:run.id,purpose:'Cultivate cited media from review '+run.id});}catch(e){state.className='feedback error';state.textContent=e.message;}finally{cultivate.disabled=!selected.size;}});cultivate.disabled=true;nodes.push(cultivate,state);
  const list=el('div','card-grid'),paging=el('div','actions'),pageLabel=el('p','muted');let page=Math.max(0,Math.floor(run.units.findIndex(u=>u.status==='pending')/16));
  function draw(){list.replaceChildren();paging.replaceChildren();const start=page*16;
   for(const u of run.units.slice(start,start+16)){const spec=m.items.find(x=>String(x.cursor)===u.id),p=panel('Observation '+spec.cursor),r=u.result;p.append(badge(u.status.replaceAll('_',' ')),el('p','muted',spec.id+' · '+spec.asset+' · analysis '+spec.analysis));
@@ -111,6 +112,25 @@ function mediaReviewRunNodes(run){
   pageLabel.textContent=run.units.length?'Items '+(start+1)+'–'+Math.min(start+16,run.units.length)+' of '+run.units.length:'';
   if(page>0)paging.append(button('Previous review page',()=>{page--;draw();},true));if(start+16<run.units.length)paging.append(button('Next review page',()=>{page++;draw();},true));}
  draw();nodes.push(pageLabel,list,paging,button('Return to Media',()=>{document.querySelector('dialog[open]')?.close();render('media');},true));return nodes;
+}
+
+function mediaCultivationHistory(reviewId){
+ const box=panel('Cultivation from this review'),list=el('div'),status=el('p','loading','Looking for saved work using these selected citations…'),controls=el('div','actions');status.setAttribute('role','status');
+ let cursor=0,watermark=null,busy=false;
+ const more=button('Load more cultivation cycles',()=>load(false),true),refresh=button('Refresh saved cultivation',()=>load(true),true);more.hidden=true;controls.append(refresh,more);box.append(status,list,controls);
+ async function load(reset){if(busy)return;busy=true;more.disabled=refresh.disabled=true;status.className='loading';status.textContent='Reading saved cycles and their committed stages…';
+  try{if(reset){cursor=0;watermark=null;list.replaceChildren();}
+   const q=new URLSearchParams({run_id:reviewId,after:String(cursor),limit:'16'});if(watermark!==null)q.set('watermark',String(watermark));
+   const r=await api('/v1/dreamer/media/review/cycles?'+q);watermark=r.watermark;
+   for(const c of r.items){const p=panel(c.purpose||c.id);p.append(badge((c.effective_state||c.status).replaceAll('_',' ')),el('p','muted',c.association==='originating_review'?'Started from this review.':'Uses the same exact selected citation; original cycle history is unchanged.'));
+    if(c.visibility)p.append(el('p','attention',c.visibility.reason));
+    else{p.append(el('p','muted',c.evidence_ids.length+' selected citation(s) · updated '+date(c.updated_at)));
+     for(const s of c.stages)p.append(el('p','prose',cycleStageNames[s.step]+': '+s.state.replaceAll('_',' ')+' · '+s.output_count+' output link(s)'+(s.no_candidate_reason?' · '+s.no_candidate_reason:'')));
+     p.append(button('Open saved cultivation & outputs',()=>runDetail(c.id,{returnTo:()=>runDetail(reviewId),returnLabel:'Back to saved media review'}),true));}
+    list.append(p);}
+   cursor=r.next_cursor;more.hidden=cursor===null;status.className='muted';status.textContent=(list.children.length?'':'No saved cycle matches these exact selected citations yet. ')+r.scope;
+  }catch(e){status.className='feedback error';status.textContent=e.message;}finally{busy=false;more.disabled=refresh.disabled=false;}}
+ load(true);return box;
 }
 
 async function loadMedia(container){

@@ -87,7 +87,9 @@ the UI retains exact counts, candidates and cursor. See [incremental changes](do
 **Saved media reviews** remember unfinished batches and the last fully reviewed
 checkpoint. Select exact citations for the existing mining → Lore/Card → context
 workflow; new analysis waits for the next finite batch. Review completion and
-cultivation output remain separate. See [saved media review](docs/MEDIA.md#saved-incremental-review--november-5).
+cultivation output remain separate. Open **Cultivation from this review** to
+resume an existing cycle or inspect its Lore, Card queue and context; new cycles
+and their handoffs link back to the exact review. See [saved media review](docs/MEDIA.md#saved-incremental-review--november-5).
 
 **Media** now searches existing native photo/video analysis, reads exact source
 and interval provenance, and pins evidence into the shared mining → Lore/Card →

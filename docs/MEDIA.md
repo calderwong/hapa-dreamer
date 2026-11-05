@@ -570,3 +570,52 @@ revision lookup; all47 targeted media checks passed after the integration fix.
 The run detail reuses the existing wrapping style for long source IDs: at390px
 viewport its343px dialog has no horizontal overflow, and Escape dismisses it.
 The saved receipt screenshot is `outputs/hapa-dreamer/revision-live-receipt.png`.
+
+
+## Return from media review to cultivation — November 5
+
+Saved reviews now show **Cultivation from this review**: existing cycles using
+exact selected citations, their current stage states and output counts. Open a
+cycle to continue unfinished work or inspect its saved Lore, Card queue and
+context. Existing cycles are labeled as sharing exact citations; they are not
+rewritten to invent an originating review. New cycles started from the review
+freeze its ID, manifest digest and selected unit/citation pairs. Context retains
+that binding. Lore/evidence, queue/design and context navigation return to the
+cycle and originating review.
+
+This closes a previously disconnected round trip that could leave already
+cultivated selections looking unworked. Decisions, native observations and the
+review checkpoint are unchanged. A completed selected cycle is not full source
+interpretation, artwork generation, native Card custody or all-requirement
+acceptance. Independent cycles and deliberate repeated interpretations retain
+separate histories; matching a citation never silently merges outputs.
+
+UI/API/CLI use `media_review.cultivation_cycles`. GET
+`/v1/dreamer/media/review/cycles?run_id=…&after=0&limit=16` and CLI
+`media-review-cycles RUN_ID [--after N --watermark N --limit N]` expose the same
+saved projection. Preparation accepts optional `media_review: RUN_ID` through
+the existing cycle contract and validates at least one exact selected citation.
+Run membership is paged under a frozen high-water mark; stage states are current
+at each read. Refresh starts a new membership view. Later cycles are not silently
+inserted into an existing page sequence. Inaccessible cycles keep identity/reason
+without exposing purpose or outputs. Browsing appends no events.
+
+No new store, schema migration, native write, process, model or schedule. The
+existing128MiB aggregate Dreamer control cap and8MiB commit reserve apply.
+Per-cycle binding reuses at most64 citations inside the existing32KiB manifest;
+reads return1–16 cycles,12 stage summaries each and at most128KiB. SQL uses the
+existing bounded connection. Source rollback is Git10a2c87; accepted runtime
+records retain their immutable history. No media payload is copied.
+
+Qualification:392 full application tests passed15.338s with process baseline
+restored. Four added domain cases cover exact review binding, unchanged decisions,
+partial/completed stage visibility, legacy citation matches, frozen pagination,
+two interrupted saves, stable replay and restricted related sources. The browser
+created and completed a synthetic linked cycle, reused the original six-field
+Card in a second set/queue, inspected Lore/source/queue/design/context and returned
+to the same review. API/CLI/domain agree; passive reads add no history;390px
+layout and keyboard Enter/Escape passed with no sampled console errors.
+Temporary server stopped and its250,081-byte fixture was removed. Evidence:
+`../outputs/hapa-dreamer/review-cultivation-acceptance.json` (from the parent
+workspace) and `review-cultivation-ui.png`. This is fixture-qualified integration;
+real broader cultivation and full0–11 acceptance remain open.
