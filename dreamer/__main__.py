@@ -20,6 +20,7 @@ def main():
     for name in ['narrative-review','narrative-export','narrative-fidelity']:
         p=sub.add_parser(name);p.add_argument('file');p.add_argument('--request-key',required=name!='narrative-export');p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('discover');p.add_argument('file');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=30);p.add_argument('--watermark')
+    p=sub.add_parser('discover-native');p.add_argument('--source',required=True);p.add_argument('--query',default='');p.add_argument('--after',default='');p.add_argument('--watermark');p.add_argument('--limit',type=int,default=12);p.add_argument('--media-kind',default='')
     p=sub.add_parser('save-discovery');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('saved-discovery');p.add_argument('--before',type=int)
     p=sub.add_parser('discovery-detail');p.add_argument('id')
@@ -104,6 +105,9 @@ def main():
                 if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds256 KiB.',413)
                 payload=json.loads(p.read_text())
                 result={'ok':True,'dry_run':True,'effects':'Local narrative review or authorized selected export; no native publication'} if args.dry_run else (narrative.review_fidelity(app,payload,args.request_key) if cmd=='narrative-fidelity' else narrative.review(app,payload,args.request_key) if cmd=='narrative-review' else narrative.export(app,payload))
+        elif cmd=='discover-native':
+            from . import native_discovery
+            result=native_discovery.search(app,args.source,args.query,args.after,args.watermark,args.limit,args.media_kind)
         elif cmd in {'discover','save-discovery','saved-discovery','discovery-detail'}:
             from . import discovery
             if cmd in {'discover','save-discovery'}:

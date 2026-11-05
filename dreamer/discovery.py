@@ -132,27 +132,24 @@ def _item(typ, row):
 def _catalog(app, db):
     app = Access(app)
     started = time.monotonic();consumed = 0
-    current = set()
     versions = []
     for count, s in enumerate(db.execute('SELECT * FROM sources ORDER BY id LIMIT 129'), 1):
         if count > 128:raise Refusal('discovery_limit', 'Source inventory exceeds this discovery scope.', 413)
         consumed += len(encoded(dict(s)).encode())
         if consumed > MAX_BYTES:raise Refusal('discovery_limit', 'Source metadata exceeds its 8 MiB read bound.', 413)
-        current.update(json.loads(s['body']).get('record_ids', []))
         versions.append([s['id'], s['watermark'], s['status']])
     queries = [
-        ('evidence', 'SELECT * FROM evidence ORDER BY id LIMIT 4001', 4000),
+        ('evidence', "SELECT * FROM evidence WHERE id IN (SELECT j.value FROM sources s,json_each(s.body,'$.record_ids') j) OR kind IN ('turn_message','library_volume','semantic_node','media_observation','secondbrain_message') ORDER BY id LIMIT 4001", 4000),
         ('record', 'SELECT r.* FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision ORDER BY r.id LIMIT 1001', 1000),
         ('run', 'SELECT * FROM runs ORDER BY id LIMIT 1001', 1000),
         ('queue', 'SELECT * FROM queue ORDER BY id LIMIT 1001', 1000)]
-    rows = [];older = 0
+    rows = [];older = db.execute('SELECT count(*) FROM evidence').fetchone()[0]
     for typ, sql, cap in queries:
         for count, raw in enumerate(db.execute(sql), 1):
             if count > cap:raise Refusal('discovery_limit', 'The local catalog exceeds its declared row bound.', 413)
             consumed += len(encoded(dict(raw)).encode())
             if consumed > MAX_BYTES:raise Refusal('discovery_limit', 'The local catalog exceeds its 8 MiB read bound.', 413)
-            if typ == 'evidence' and raw['id'] not in current and raw['kind'] not in {'turn_message', 'library_volume', 'semantic_node', 'media_observation','secondbrain_message'}:
-                older += 1;continue
+            if typ == 'evidence':older -= 1
             rows.append((typ, unpack(raw)))
     commitments = [[typ, row['id'], digest(row)] for typ, row in rows]
     stamp = digest([versions, commitments, app.sources.config])
@@ -204,7 +201,7 @@ def _search(app, db, query, after=0, limit=30, watermark=None, collect=False):
     result = dict(schema='hapa.dreamer.discovery.v1', criteria=query, watermark=stamp,
                   items=page, total=len(matches), next_cursor=after+limit if after+limit < len(matches) else None,
                   facets=facets, unknown_dates_before_date_filter=unknown, coverage=coverage,
-                  scope='Current saved projections and pinned evidence, latest authored editions, run and queue metadata. Native full discussions and Library remain separate readers.',
+                  scope='Current saved projections and pinned evidence, latest authored editions, run and queue metadata. Native indexes are searched in separately scoped groups on this screen.',
                   ranking='Literal Unicode-casefolded title/saved-text match; explicit sort, identity tie-break, unknown dates last. Record/queue text includes serialized field names.',
                   date_meaning='Source time is only native evidence time. Saved time is evidence inspection, record creation, or latest run/queue update; all date filters use UTC days.')
     if len(encoded(result).encode()) > 240*1024:raise Refusal('discovery_response_limit', 'Visibility metadata exceeds the response budget; inspect the visibility audit.', 413)

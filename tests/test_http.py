@@ -54,6 +54,13 @@ class HttpTests(unittest.TestCase):
             for table in ('requests','events','queue','units','runs','heads','records','evidence','sources'):
                 db.execute('DELETE FROM '+table)
 
+    def test_native_discovery_requires_auth_and_distinguishes_source_gap(self):
+        path='/v1/dreamer/discovery/native?source=turns-ledger&q=Hapa'
+        self.assertEqual(self.request('GET',path)[0],401)
+        status,_,body=self.request('GET',path,{'Authorization':'Bearer '+self.token})
+        self.assertEqual(status,404,body)
+        self.assertIn('source_unavailable',body.decode() if isinstance(body,bytes) else body)
+
     def test_card_comparison_http_spine(self):
         from dreamer.store import now
         with Store(self.data).connect(write=True) as db:

@@ -4,6 +4,14 @@
 
 ## Current delivery boundary
 
+Search now connects the same phrase to native discussions, media analysis,
+Library Volumes and captured conversation titles alongside saved work, Lore and
+Cards. Each owner group opens its existing exact source reader and preserves
+scope, attribution and guarded pagination. Saved Search also now excludes obsolete
+revisions before charging its existing read limits, fixing a real-data failure.
+Broader facets, semantic mode and full DRM-43 acceptance remain open; see
+[native discovery](DISCOVERY.md#native-indexes-in-the-same-search--november-5).
+
 Truth now compares historical and latest published observations with exact
 correction overlays, original dates and unresolved review states. Single-source
 refresh preserves last good evidence, separates check/change times and records

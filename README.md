@@ -201,8 +201,10 @@ proposal-only. See [delivery contract](docs/BOARD_DELIVERY.md).
 **Search** now discovers saved evidence, authored records, runs and Card queue
 items together, with type/kind/source/state filters, explicit UTC date meanings
 and stable pagination. Save reusable criteria or freeze exact selected identities;
-reopen each with current access checks. Native full discussions and Library retain
-their dedicated readers. See [discovery contracts](docs/DISCOVERY.md).
+reopen each with current access checks. The same phrase also searches native discussion content, media analysis, Library
+Volumes and captured conversation titles in expandable source groups, opening
+the existing exact evidence readers. Each group declares its scope and order.
+See [discovery contracts](docs/DISCOVERY.md).
 
 **Narrative** now supports attributed entries, ordered and sealable Chapter →
 Book → Volume editions, preserved amendments and local curation reviews. The

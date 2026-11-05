@@ -123,4 +123,22 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(len(d.detail(self.app,v['id'])['items']),2)
 
 
+
+
+    def test_old_observations_do_not_consume_current_catalog_bounds(self):
+        baseline=self.query()
+        with self.app.store.connect(write=True) as db:
+            original=dict(db.execute('SELECT * FROM evidence WHERE id=?',(self.ref,)).fetchone())
+            # Historical payloads must not crowd out the actual current scope.
+            columns=','.join(original);sql='INSERT INTO evidence('+columns+') VALUES('+','.join('?' for _ in original)+')'
+            for n in range(4002):
+                row={**original,'id':'old:'+str(n),'excerpt':'x'*(d.MAX_BYTES+1) if n==0 else 'older'}
+                db.execute(sql,list(row.values()))
+        result=self.query()
+        self.assertEqual(result['total'],baseline['total'])
+        self.assertEqual(result['coverage']['older_observations_omitted'],4002)
+        self.assertEqual(result['coverage']['serialized_input_bytes'],baseline['coverage']['serialized_input_bytes'])
+        self.assertEqual(result['watermark'],baseline['watermark'])
+
+
 if __name__=='__main__':unittest.main()

@@ -2,8 +2,9 @@
 
 Status: scoped live dashboard, API and CLI discovery verified, November 4, 2026. Owner: Hapa Dreamer. Search covers current
 saved evidence and pinned passages, latest authored editions, runs and Card queue
-items. Native full discussion/Library indexes remain separate linked readers;
-this is not an account-wide or media-content search claim.
+items. The same phrase now also searches four native owner indexes in separately
+scoped result groups (November 5 integration below). This does not imply complete
+account or Photos acquisition.
 
 Queries use literal, Unicode-casefolded title and saved-text matching, explicit
 type/kind/source/state filters, and title or date ordering. Source time and saved
@@ -89,10 +90,10 @@ restored, sampled browser warnings/errors empty. Saved query and cohort are
 append-only private events with attributed author, current access and no provider
 or pipeline side effects. No blanket dashboard or full-cycle acceptance is claimed.
 
-Remaining DRM-43 scope includes broader native cross-source facets and media
-asset discovery; full native discussion/Library indexes remain linked readers.
-This scoped search does not imply complete ecosystem acquisition or independent
-source support. Filtered omissions and source restrictions have separate counts.
+Remaining DRM-43 scope includes broader cross-source facets and date ordering,
+semantic concept search and integrated graph/discussion discovery acceptance.
+Native message, media-analysis, Library and captured-title search are now
+integrated below. Filtered omissions and source restrictions remain distinct.
 ## Selected-context continuation
 
 An opened frozen selection offers **Prepare context from this selection**.
@@ -100,3 +101,80 @@ It passes the saved selection ID to the shared context compiler, retaining exact
 membership, original search/date criteria, source watermarks and current access
 notices. Saved queries must be executed and selected first. See [context](CONTEXT.md)
 for the bounded packet, purpose/next-action proposal and export contract.
+
+
+## Native indexes in the same Search — November 5
+
+One phrase now searches saved Dreamer items plus four expandable owner groups:
+
+- Turns Ledger: literal message-content FTS; exact message → attribution,
+  native placement, branches/revisions/execution and passage pinning.
+- Raw Library: native photo/video analysis FTS and media-type filter; exact
+  observation → asset revision, interval, recipe, review and Photos occurrences.
+- Native Volume Library: title/scope/summary/tags/categories; exact Volume →
+  cited Chapter inputs → original captured sources. Current owner policy and
+  the existing derived-Volume guard apply before matching.
+- Second Brain: captured NotebookLM, Antigravity and Gemini conversation titles,
+  across the supported families only; exact conversation → original messages.
+  This is title search, not a new full-text index. Task proxies and synthetic
+  times remain attributed in the existing reader.
+
+UI/API/CLI share `native_discovery.search`: authenticated GET
+`/v1/dreamer/discovery/native?source=turns-ledger&q=Hapa&limit=12`, or
+`discover-native --source turns-ledger --query Hapa --limit 12`.
+Other source IDs are `photos-catalog`, `turns-library`, `second-brain-chats`.
+Media accepts `media_kind=image|video` (CLI `--media-kind`). Continuation supplies
+both returned `after` and `watermark`. At most20 items,200 query characters and
+192KiB response per native page; existing owner query/time bounds remain.
+Nonempty media queries require at least three characters. No native write,
+new process/thread, model, index copy, raw-media read or schema migration.
+
+Each group displays its matching mode, native order, exact source IDs, page
+scope and omissions separately. There is no global cross-owner relevance/date
+order. The top form's additional filters apply to saved items only. Empty bounded
+pages can still have more candidates; unavailable sources are gaps, not zero
+matches. Native Library exclusions name affected editions, policy/owner and
+unknown actor/decision time. Media recorded time is analysis time; captured
+conversation recorded time is import time, neither invented source-event time.
+
+Pagination conservatively binds the criteria, registered configuration, DB/WAL
+identity/size/nanosecond change times and Library policy digest. It checks before
+and after the owner read and on continuation. Ordinary concurrent writes,
+replacement, policy or query changes discard/refuse the page and require a new
+search. This is a filesystem generation guard, not a cryptographic corpus digest
+or persistent native snapshot. Native exact readers retain their own checks.
+Open and pin exact evidence before adding it to a frozen cross-source cohort;
+native search hits are not silently treated as immutable saved selections.
+
+### Saved-search repair found during integration
+
+The current catalog query now selects current source evidence and explicitly
+pinned kinds in SQL **before** reading payloads or charging the row/byte limits.
+Obsolete observations remain in history and are counted separately. The8MiB
+selected-input cap is unchanged. The prior implementation loaded all revisions
+first, so11,057,438bytes of3,938 historical/current rows prevented a search whose
+854 eligible evidence rows occupy2,034,401bytes. These are dated November5
+measurements, not fixed corpus limits. A regression fixture exceeds both the old
+row and byte bounds with obsolete observations while preserving current matches,
+watermark and serialized-input accounting.
+
+Source baseline147b560; existing immutable Git/history and native owners retain
+custody. Additional persistent storage is source/tests/docs and compact private
+qualification metadata only; no cache or corpus snapshot. Read interruption loses
+at most one bounded page; it cannot lose captured or authored results. The UI
+keeps loading, source-error and retry states independent across owner groups.
+Full application and DRM-43 acceptance remain open.
+
+
+Qualification:311 application tests passed13.796s, including authenticated
+native-route failures, exact identity/paging, concurrent native changes, policy
+changes, unsupported families, media filters and obsolete-revision growth.
+Real read-only UI/API/CLI/domain checks returned matching first pages from all
+four owners; second pages retained watermarks and distinct IDs. Every selected
+result opened its exact native reader. Saved Hapa search returned863 matches
+from970 inspected current items and2,524,429 serialized bytes, with3,084 older
+observations counted separately. App event history was unchanged by these reads.
+Browser keyboard expansion and390px layout passed (body390, content379px;
+no horizontal overflow); sampled console warnings/errors were empty. Proof:
+`outputs/hapa-dreamer/native-discovery-acceptance.json` and the paired desktop/
+narrow screenshots in the task workspace. No broader DRM-43 closure is claimed.

@@ -21,10 +21,10 @@ def summary(sources):
     return {'families':rows,'scope':SCOPE,'counts':'Native thread declarations; not remote totals or independently recounted messages.'}
 
 def threads(sources,platform='notebooklm',query='',after='',limit=30):
-    if platform not in FAMILIES or not isinstance(query,str) or len(query)>200 or not isinstance(after,str) or len(after)>200 or type(limit) is not int or not 1<=limit<=50:raise Refusal('query_limit','Choose a supported family and bounded title search.',400)
+    if platform not in {'',*FAMILIES} or not isinstance(query,str) or len(query)>200 or not isinstance(after,str) or len(after)>200 or type(limit) is not int or not 1<=limit<=50:raise Refusal('query_limit','Choose a supported family and bounded title search.',400)
     _,p=configuration(sources)
     with readonly(p) as db:
-        rows=[dict(r) for r in db.execute('SELECT thread_id,platform,substr(title,1,500) AS title,message_count,turn_count,created_at_source,updated_at_source,updated_at FROM ai_chat_threads WHERE platform=? AND thread_id>? AND instr(lower(title),lower(?))>0 ORDER BY thread_id LIMIT ?',(platform,after,query,limit+1))]
+        rows=[dict(r) for r in db.execute('SELECT thread_id,platform,substr(title,1,500) AS title,message_count,turn_count,created_at_source,updated_at_source,updated_at FROM ai_chat_threads WHERE platform IN ("notebooklm","antigravity","gemini") AND (?="" OR platform=?) AND thread_id>? AND instr(lower(title),lower(?))>0 ORDER BY thread_id LIMIT ?',(platform,platform,after,query,limit+1))]
     return {'items':rows[:limit],'next_cursor':rows[limit-1]['thread_id'] if len(rows)>limit else None,'scope':SCOPE,'sort':'Native thread identity; title search, not content search or chronology.'}
 
 def _thread(db,tid):
