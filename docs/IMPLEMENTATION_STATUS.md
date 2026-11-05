@@ -4,6 +4,15 @@
 
 ## Current delivery boundary
 
+The two-Card/two-model comparison journey now has connected browser acceptance
+with four distinct synthetic image receipts, unchanged original outputs/prompts,
+an attributed preference and exact API/CLI readback. Fixed the discovered loss
+of comparison navigation through design/source, native receipt and run history;
+refresh and review retain the pair/page.357 full tests passed15.247s, with narrow
+and keyboard checks. DRM-41's own comparison behavior is qualified within its
+allowed fixture scope; DRM-40 remains its open board dependency. See
+[connected comparison acceptance](CARD_COMPARISON.md#connected-browser-acceptance--november-5).
+
 The saved Card gallery now searches six-field text, filters artwork/custody/native
 state, traverses native order both ways and continues through sparse results.
 Run choices are paginated. Native detail exposes A–F and returns to the same

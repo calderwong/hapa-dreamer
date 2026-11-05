@@ -338,3 +338,19 @@ route, control and plan/config revision bind the watermark; a change refuses.
 V2 Card files are independently read observations, not an immutable corpus
 snapshot. The frozen model comparison remains the exact historical mechanism.
 Repeated metadata reads are passive and consume no model/native allocation.
+# Synthetic comparison browser harness — November 5
+
+`tests/comparison_browser_fixture.py` runs one foreground single-thread HTTP
+server, no descendants; existing native invocation is replaced only inside the
+isolated fixture process with a refusal, and artwork bytes come from four tiny
+deterministic test PNGs. No credential/profile/media copying or provider request.
+Startup seeds two designs and one parent; the browser creates one child, an
+explicit fixture command attaches two outputs once, then the browser saves one
+review. Expected interactive duration5–20minutes; hard expiry1800seconds, HTTP
+socket timeout5seconds. The separate readback uses5second requests, no retries
+or subprocess. Each synthetic receipt attachment uses the existing atomic store
+mutation and owner report projection; prior receipts/manifests are checked.
+Whole test scope≤16MiB including DB/journals, four≤64KiB PNGs and controls;
+measured footprint is recorded in comparison-browser-acceptance.json. Signal,
+expiry or ordinary exit closes the server and owned temporary directory. This
+is disposable synthetic acceptance, not restoration or real owner execution.

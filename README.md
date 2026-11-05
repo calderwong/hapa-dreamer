@@ -22,6 +22,11 @@ receipts and attributed reviews. Open a run → Prepare another model comparison
 Use **Prepare selected Builder batch** to freeze membership and continue into
 the exact owner handoff. Imported batches expose native pause and execution
 control readback; see [Card controls](docs/CARD_CONTROLS.md).
+Comparison details now return from six-field designs, supporting evidence,
+native artwork and run history to the same pair/page. **Refresh comparison
+outputs** reads the latest saved receipts. The complete two-Card/two-model
+browser comparison has passed with four clearly synthetic preserved images;
+real paid execution remains a separate qualification.
 **Allocate artwork requests** starts an explicitly authorized, finite Builder run
 while Dreamer stays responsive. Native pause and separate execution reconciliation
 retain receipts and consumed permits; see [artwork execution](docs/CARD_EXECUTION.md).

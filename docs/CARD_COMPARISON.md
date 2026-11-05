@@ -98,3 +98,48 @@ execution dependency remains open. Native execution/custody qualification,
 full batch controls and remaining dashboard scope are not completed by this
 comparison. No provider request, spend, native write, restoration or paused-worker
 resumption occurred. Continue with the remaining connected execution/cycle path.
+
+## Connected browser acceptance — November 5
+
+The two-Card/two-model journey is now browser-qualified with four distinct,
+preserved synthetic PNG outputs. The browser created the child model run from
+the original frozen pair. Before child receipts existed, its side correctly
+showed no artwork. The isolated fixture then supplied two dated child receipts
+through the existing `card_owner.accept_report`; no provider ran. Both original
+receipts and the original manifest remained byte-equivalent after the browser
+saved its attributed preference. All four authenticated image responses matched
+their separate hashes. Comparison API, CLI and domain readback agree exactly.
+
+The journey exposed a navigation gap: opening a design, source or history lost
+the comparison. Optional return callbacks now preserve the comparison pair and
+page through six-field design → supporting evidence → design → comparison,
+native artwork receipt and run history. Review cancellation/saving preserves the
+page too. **Refresh comparison outputs** re-reads receipts without starting work.
+Existing gallery return behavior is retained; this is no new queue or reader.
+
+Browser checks covered A–F/source, both model receipts, the original history,
+four loaded images, keyboard activation, review readback and a390px viewport
+(body/scroll390; dialog/scroll343; single-column model panels). Sampled console
+had no warnings/errors.357 full application tests passed in15.247s; the existing
+seven JavaScript artwork-association checks and changed-script syntax checks
+passed. No broad test rerun is needed unless a later change warrants it.
+
+Reproducible isolated harness: `tests/comparison_browser_fixture.py --manifest
+/private/tmp/dreamer-comparison-browser.json`; open its printed loopback URL,
+prepare exactly one child named `fixture-model-cyan`, then run the same harness
+with `--outputs`. Reopen/refresh the comparison and save one review preferring
+cyan; `--check` verifies exact parent preservation, four image digests, review,
+API/CLI parity and event-chain integrity. Use the qualified Python from README.
+Its profile configuration, native receipts and image byte resolver are synthetic;
+real descriptor/revision/hash checks and UI/API/domain code remain in use. It
+does not qualify paid generation, real custody or real external-drive failure.
+This file-based server owns no children/threads, expires after1800seconds and
+closes its server and temporary root on exit. The actual working set was below
+1MiB, within the declared16MiB aggregate fixture ceiling. No user media was copied.
+
+Evidence: `../outputs/hapa-dreamer/comparison-browser-acceptance.json`,
+`comparison-browser-outputs.png`, `comparison-browser-pair.png` and
+`comparison-browser-narrow.png`. DRM-41's connected comparison acceptance is
+qualified for its explicitly allowed fixture boundary. Its board closure still
+depends on DRM-40; broader native-owner storage/queue execution qualification
+remains open. This proof does not close the complete six dashboard journeys.

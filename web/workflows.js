@@ -32,8 +32,8 @@ async function openRunEditor(parent=null){
  form.addEventListener('submit',async e=>{e.preventDefault();const set=sets.find(r=>r.id===setSelect.value);if(!set)return;save.disabled=true;status.textContent='Saving a frozen run manifest…';const settings={width:Number(width.querySelector('input').value),height:Number(height.querySelector('input').value)};if(seed.querySelector('input').value!=='')settings.seed=Number(seed.querySelector('input').value);
  try{const r=await api('/v1/dreamer/card-runs/prepare',{set_id:set.id,set_revision:set.revision,model:model.querySelector('input').value,purpose:purpose.querySelector('input').value,settings,...(parent?{parent_run:parent.id}:{})},crypto.randomUUID());$('#detail').close();note('Illustration run prepared. No generation or spend occurred.');await render('cards');await runDetail(r.run_id);}catch(err){status.textContent=err.message+' Inspect run history before retrying an uncertain save.';}finally{save.disabled=false;}});
 }
-async function runDetail(id){try{
- const run=await api('/v1/dreamer/runs/detail?id='+encodeURIComponent(id));const m=run.manifest;const nodes=[badge(run.effective_state||run.status),el('p','muted','Created '+date(run.created_at)+' · Last change '+date(run.updated_at)),el('p','prose',run.stop_reason||'')];
+async function runDetail(id,{returnTo=null,returnLabel='Back to comparison'}={}){try{
+ const run=await api('/v1/dreamer/runs/detail?id='+encodeURIComponent(id));const m=run.manifest;const nodes=[...(returnTo?[button(returnLabel,returnTo,true)]:[]),badge(run.effective_state||run.status),el('p','muted','Created '+date(run.created_at)+' · Last change '+date(run.updated_at)),el('p','prose',run.stop_reason||'')];
  nodes.push(...lineageNotice(run.lineage));
  if(m.kind==='media_delivery')nodes.push(...mediaDeliveryRunNodes(run));
  if(m.kind==='board_delivery')nodes.push(...boardDeliveryRunNodes(run));
@@ -48,7 +48,7 @@ async function runDetail(id){try{
   nodes.push(...cardOwnerIllustrationNodes(run));
   nodes.push(el('p','','Planned model: '+m.model),el('p','muted',run.card_owner_delivery?'Owner receipts are available in the Builder handoff. Artwork execution remains in Builder.':'Design-only preparation · No model execution recorded'),button('Prepare another model comparison',()=>openRunEditor(run),true));
   if(m.parent_run)nodes.push(button('Compare with parent · designs, settings & outputs',()=>showComparison(m.parent_run,run.id)),button('Open original comparison run',()=>runDetail(m.parent_run),true));
-  for(const member of m.members){const p=panel(member.name);p.append(el('p','prose',member.prompt),button('Read frozen Card design',()=>recordDetail(member),true),el('p','muted','Design edition '+member.revision+' · Prompt fingerprint '+member.prompt_digest.slice(0,12)));nodes.push(p);}
+  for(const member of m.members){const p=panel(member.name);p.append(el('p','prose',member.prompt),button('Read frozen Card design',()=>recordDetail(member,{returnTo:()=>runDetail(id,{returnTo,returnLabel}),returnLabel:'Back to run history'}),true),el('p','muted','Design edition '+member.revision+' · Prompt fingerprint '+member.prompt_digest.slice(0,12)));nodes.push(p);}
  }
  nodes.push(jsonDetails('Frozen manifest, settings and event history',run));showDetail(run.purpose,nodes,'Saved run history');
 }catch(e){note(e.message,true);}}
