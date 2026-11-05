@@ -2,17 +2,17 @@
 title: hapa-dreamer — Product and system requirements
 version: 0.2
 date: 2026-11-04
-status: proposed-requirements-not-implemented
+status: target-requirements-build-in-progress
 author: Codex /root for Calder
 project_id: hapa-app-hapa-dreamer
-visibility: local-private-planning
+visibility: local-private
 ---
 
 # hapa-dreamer
 
 **A purpose-driven review cycle that turns Hapa’s accumulated conversations, photos/videos, history, repositories and knowledge into an evidence-linked understanding of where Hapa is going, what it needs to learn, and what work deserves attention next.**
 
-This document expands Calder’s steps 0–11 into a buildable proposal. The current deliverable is this requirements packet and a dedicated Overwatch Kanban project. It does not claim that Dreamer runs today, that all chats have been captured, or that historical worker permissions have been renewed. Requirements marked **shall** are proposed acceptance obligations for the future product; numerical defaults below are initial design targets, not measured performance.
+This document defines the full target for Calder’s steps 0–11. Calder subsequently authorized building the application and draining its board; this is no longer a planning-only task. A local prototype exists, with incomplete integration and acceptance. Requirements marked **shall** remain delivery obligations, not claims of implementation. Numerical defaults are design targets until measured. Follow the current [delivery review](DELIVERY_REVIEW.md): architecture and integrated user journeys first; restoration is deferred. Existing native pauses and historical permission limits remain in force.
 
 ## 1. Product intention and success
 

@@ -2,6 +2,11 @@
 
 Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: implementation in progress; no general completion claim.**
 
+Current delivery order: complete the application architecture, then the integrated
+overview/review journey and cycle/output/Card queue. Restoration is deferred by
+Calder. Read the [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
+historical progress sections do not override that direction.
+
 **Turn Miner capture telemetry** in Dreaming and Discussions exposes native
 controls, dated capture receipts, byte progress, quarantine and paged event
 history. The native importer now honors frozen byte boundaries and keyed,

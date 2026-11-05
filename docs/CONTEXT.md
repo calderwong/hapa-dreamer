@@ -1,5 +1,26 @@
 # Context handoff v2
 
+## Current inception priority — November 4 correction
+
+Start with the latest user instruction and the concise current HANDOFF, then
+verify the exact owner state needed for the next deliverable. See
+[delivery review](DELIVERY_REVIEW.md) and Hapa's
+[delivery-focused inception](/Users/calderwong/Desktop/hapa/docs/AGENT_ONBOARDING.md#delivery-focused-context-inception--2026-11-04).
+The immediate sequence is application architecture → integrated overview/review
+journey → connected cycle/outputs/Card queue. Restoration is explicitly deferred.
+Preserve the full0–11 objective and existing native pauses. Reuse delivered
+visibility; do not reinterpret every new record integration as a new visibility
+feature. Older handoffs are historical evidence, not current dispatch direction.
+
+A useful continuation packet leads with what works, the consequential missing
+user behavior, current corrections/deferrals, next coherent deliverable and its
+completion evidence. Source counters, tests and progress notes support that
+decision; they do not replace application completion. This is the current
+authoring/consumption requirement, not a claim that the existing compiler already
+incorporates every future user correction automatically.
+
+## Existing compiler and evidence
+
 The UI's **Prepare context**, authenticated GET `/v1/dreamer/context` and CLI
 `context --purpose TEXT --max-bytes N` share one compiler. The default is
 24,000 UTF-8 bytes; admitted budgets are 1,024–48,000 bytes. Preparing context

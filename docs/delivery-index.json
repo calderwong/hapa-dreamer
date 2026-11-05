@@ -1,0 +1,11 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-delivery-focus-v1",
+      "title": "Hapa Dreamer delivery review and architecture-first execution",
+      "path": "docs/DELIVERY_REVIEW.md"
+    }
+  ]
+}

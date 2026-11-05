@@ -1,6 +1,12 @@
 # Hapa Dreamer dashboard design
 
-Version 0.2 · November 4, 2026 · Proposed design, not an implemented application.
+Version 0.2 · November 4, 2026 · Target design; local implementation is partial.
+
+Current delivery priority is the integrated bird's-eye overview and complete
+review journey. Reuse existing pages and domain services; close the gaps between
+them. See [the delivery review](DELIVERY_REVIEW.md) for current evidence and
+ordering. This design is an acceptance target, not a claim that every described
+surface exists or that the application remains planning-only.
 
 Dreamer is Calder's daily entry into Hapa: a readable view of what it is trying to become, what changed, what is working, what needs attention and what it has created. The first screen should make the ecosystem understandable before asking the user to navigate a graph or interpret operational counters. The [wireframe](/Users/calderwong/Documents/Codex/2026-06-29/can/outputs/hapa-dreamer/DASHBOARD_CONCEPT.html) illustrates this hierarchy using labeled examples. Full behavior and acceptance live in [REQUIREMENTS.md](REQUIREMENTS.md), especially MED, TRU, NAR, CRD and UI.
 
