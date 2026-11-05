@@ -93,6 +93,7 @@ async function readNativeMessage(id,offset=0,placement=null,back=null){
   const r=await api('/v1/dreamer/ledger/reader?'+new URLSearchParams(params));if(token!==readerRequest)return;
   const go=n=>readNativeMessage(id,n,r.selected_placement,back);
   const nodes=[attributionPanel(r.attribution_profile),badge(r.role),el('p','muted',[r.source,r.actor||'Actor unknown',r.model||'Model unknown',date(r.source_time)].join(' · ')),pageControls(r,go),el('div','prose',r.text),pageControls(r,go)];
+  nodes.push(button('Inspect branches, revisions & execution',()=>sourceStructure(id,r.selected_placement,()=>readNativeMessage(id,offset,r.selected_placement,back)),true));
   if(r.characters){const jump=el('form','toolbar'),label=el('label','','Jump to character offset (starts at zero)'),input=el('input');input.type='number';input.min='0';input.max=String(r.characters-1);input.value=String(r.offset);input.required=true;label.append(input);jump.append(label,button('Read from offset',()=>{if(jump.reportValidity())go(Number(input.value));},true));jump.addEventListener('submit',e=>{e.preventDefault();if(jump.reportValidity())go(Number(input.value));});nodes.push(jump);}
   const feedback=el('p','muted',r.text?'Pin this displayed page as evidence. The exact character range and native placement will be saved.':'This empty message has no text passage to pin.');feedback.setAttribute('role','status');
   const pin=button('Pin this passage as evidence',async()=>{pin.disabled=true;feedback.textContent='Saving this exact passage and source selector…';try{
@@ -167,4 +168,34 @@ function attributionPanel(a){
  const names={source_author:'Declared source author',human_identity:'Human identity',agent_identity:'Agent identity',agent_instance:'Agent instance',harness:'Source / harness label',provider:'Provider',model:'Model',native_role:'Native role'};
  for(const [key,label] of Object.entries(names))p.append(el('p','muted',label+': '+(a[key]??'Unknown')));
  p.append(el('p','muted','Observer: '+a.observer.software+'; observer agent identity and instance: unknown.'),el('p','muted','Transforming record owner: '+a.transforming_process.record_owner+'; exact process identity: unknown.'),el('p','prose',a.meaning),el('p','muted',a.time_basis),jsonDetails('Exact attribution declarations and unknowns',a));return p;
+}
+
+async function sourceStructure(id,placement,back,after='',watermark=null){
+ const token=++readerRequest;showDetail('Source structure',[el('p','loading','Reading native relationships and captured event types…')],'Exact source context');
+ try{
+  const args={id,after};if(placement){args.conversation=placement.conversation_key;args.edition=placement.edition;}if(watermark!==null)args.watermark=String(watermark);
+  const r=await api('/v1/dreamer/ledger/structure?'+new URLSearchParams(args));if(token!==readerRequest)return;
+  const nodes=[badge(r.event_type.replaceAll('_',' ')),el('p','prose',r.meaning),el('p','muted','Native role: '+r.native_role+' · Text: '+(r.empty_text?'empty':'present')+' · Completion status: '+(r.native_status??'unknown')+' · Finish reason: '+(r.finish_reason??'unknown'))];
+  const again=()=>sourceStructure(id,placement,back,after,r.execution.watermark??null);
+  for(const [name,group] of Object.entries(r.relations)){
+   const section=el('div','source-row');section.append(el('h3','',name==='siblings'?'Alternate responses / siblings':name==='children'?'Direct children':'Native parent'));
+   for(const m of group.items)section.append(button(m.role+' · '+(m.characters===0?'Empty message · ':'')+(m.current_path===0?'Alternate path · ':'')+m.native_id,()=>readNativeMessage(m.message_id,0,m,again),true));
+   if(!group.items.length)section.append(el('p','muted','No matching captured reference in this edition.'));if(group.truncated)section.append(el('p','attention','First 20 references shown.'));nodes.push(section);
+  }
+  const versions=el('div','source-row');versions.append(el('h3','','Saved revisions of this native identity'));
+  for(const m of r.revisions.items)versions.append(button((m.message_id===id?'Current selection · ':'')+m.role+' · Captured '+date(m.recorded_at)+' · '+m.message_id,()=>readNativeMessage(m.message_id,0,null,again),true));
+  if(r.revisions.truncated)versions.append(el('p','attention','First 20 revisions shown.'));nodes.push(versions);
+  const events=el('div','source-row');events.append(el('h3','','Captured execution events'));
+  if(r.execution.available){events.append(el('p','muted',r.execution.scope));for(const e of r.execution.items)events.append(button('Line '+e.first_line_number+' · '+e.event_type.replaceAll('_',' ')+' · '+(e.role||'No message role'),()=>readExecutionEvent(id,e.occurrence_id,0,again),true));
+   if(r.execution.next_cursor)events.append(button('Next captured events',()=>sourceStructure(id,placement,back,r.execution.next_cursor,r.execution.watermark),true));if(after)events.append(button('First captured events',()=>sourceStructure(id,placement,back,'',r.execution.watermark),true));
+  }else events.append(el('p','muted',r.execution.reason));
+  nodes.push(events,jsonDetails('Exact identities, declarations and inspected scope',r),button('Back to message',back,true));showDetail('Source structure',nodes,'Relationships · no inferred pairing');
+ }catch(e){if(token===readerRequest)showDetail('Source structure unavailable',[el('p','attention',e.message),button('Back to message',back,true)]);}
+}
+
+async function readExecutionEvent(id,occurrence,offset,back){
+ const token=++readerRequest;showDetail('Captured execution event',[el('p','loading','Reading the selected stored event…')],'Native event · inert evidence');
+ try{const r=await api('/v1/dreamer/ledger/execution-event?'+new URLSearchParams({id,occurrence,offset:String(offset)}));if(token!==readerRequest)return;
+  const go=n=>readExecutionEvent(id,occurrence,n,back),nodes=[badge(r.payload_type||r.record_type),el('p','muted','Captured line '+r.first_line_number+' · '+date(r.source_timestamp)),el('p','prose',r.scope),pageControls(r,go),el('pre','prose',r.text),pageControls(r,go),jsonDetails('Exact event reference',{occurrence:r.occurrence_id,source:r.source_id,session:r.native_session_id,line:r.first_line_number,capture_digest:r.line_sha}),button('Back to source structure',back,true)];showDetail('Captured execution event',nodes,'Native event · inert evidence');
+ }catch(e){if(token===readerRequest)showDetail('Event unavailable',[el('p','attention',e.message),button('Back to source structure',back,true)]);}
 }

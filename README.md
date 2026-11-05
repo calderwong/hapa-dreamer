@@ -117,6 +117,13 @@ Narrative → **Browse native reading history** opens captured Ledger editions w
 
 CLI readers: `history-editions`, `history-units --query Hapa`, `history-unit EDITION ORDINAL`, `read-message MESSAGE_ID --offset 12000`, and `expand-evidence EVIDENCE_ID`. `pin-message FILE --request-key KEY` accepts an exact message/source, offset/limit and optional native conversation/edition. The API exposes the same `/history/editions`, `/history/units`, `/history/unit`, `/ledger/reader`, `/evidence/expand` and `/evidence/pin` paths under `/v1/dreamer`.
 
+In a native message, **Inspect branches, revisions & execution** follows parents,
+alternate replies and saved versions. It also opens captured Codex tool calls,
+results and interruption/completion events as exact source pages. Declared human,
+delegated, injected and unresolved origins remain distinct; empty source material
+stays empty. CLI `message-structure` and `execution-event` share this
+[source structure contract](docs/SOURCE_READING.md#branches-revisions-and-execution--november-5).
+
 Discussions also exposes the **source coverage and acquisition gaps** inventory. `coverage` and authenticated `GET /v1/dreamer/coverage` return the same declared routes, saved counts, missing time/origin, observation watermarks and next actions. Twelve currently known source families are listed; seven have saved Ledger observations and two additional families have saved Second Brain observations. This is a scoped discovery inventory, not a complete account/window census.
 
 **Second Brain captured conversations**, in Discussions, reads NotebookLM exports and Antigravity task artifacts. Filter titles, inspect exact message/provenance, save a passage, then use the shared mining/Lore/context actions. Synthetic notebook times and task proxies remain explicit. See [the reader and API/CLI contract](docs/SOURCE_READING.md#captured-second-brain-conversations). This reads existing captures; it starts no import.

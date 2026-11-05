@@ -61,6 +61,62 @@ integrity, Unicode pages/roles/branches, restriction propagation and native
 fixture immutability. The existing sequential test harness left no test children;
 the intentional app process remained. No new process path or corpus copy.
 
+## Branches, revisions and execution — November 5
+
+Open a Ledger message → **Inspect branches, revisions & execution**. The reader
+now follows exact native parents, direct children and alternate siblings, opens
+saved revisions of the same source identity, and distinguishes declared human
+input, delegated input, injected context, harness instructions, assistant messages,
+tool results and unresolved origins. Classification uses native declarations and
+explicit wrapper markers, not a claim of authenticated authorship. Original roles,
+IDs, captured edition, parent links and current-path flags remain inspectable.
+Native T candidates and E execution segments keep their existing separate history
+filters; this view creates no new pairings or rewritten reading edition.
+
+Empty messages remain readable as empty source records. Retained non-text counts,
+OpenAI status/end-turn/finish declarations and missing values remain explicit.
+An unfinished reply or opaque payload is never filled with invented response text.
+The existing Second Brain reader continues to identify Antigravity task artifacts
+as proxies and NotebookLM synthetic times separately from discussion event time.
+
+For a message backed by a captured Codex occurrence, the same view opens its
+session's tool calls/results, interruption/completion and other captured event
+types, then exact stored JSON pages. These events were already held by the native
+owner but absent from the message-only projection. Mirrors and controls remain
+events; they do not increase Turn/message counts. A completion event does not prove
+every preceding message finished or that the human accepted its output. Stored
+content is displayed inertly and never executed.
+
+API: `GET /v1/dreamer/ledger/structure` accepts `id`, optional exact
+`conversation`/`edition`, `after`, `watermark`, and `limit` (1–40, default20).
+`GET /v1/dreamer/ledger/execution-event` accepts the anchor message `id`, exact
+`occurrence`, `offset` and `limit` (1–12,000 Unicode code points).
+CLI: `message-structure ID [--conversation KEY --edition EDITION]` and
+`execution-event MESSAGE_ID OCCURRENCE_ID [--offset N]`. All share the same
+query-only implementation; source registration/credentials stay unchanged.
+
+Each relationship/revision list shows at most20 entries with truncation explicit.
+Revision scope is the selected conversation across its captured editions; other
+placements are available from the existing message reader. Event pages freeze
+the append-only native row watermark and use line/occurrence cursors, preserving
+distinct records on the same line. An event must belong to the anchor's exact
+source/session. Source structure is capped at128KiB and uses the existing2s SQL
+deadline. Revision lookup uses the native conversation index, avoiding a slow
+source-wide body scan found during real-data qualification. No native schema,
+corpus import, persistent cache, worker or media copy is added. The raw-event page
+reports the owner's capture digest; it does not rehash an entire large event.
+
+Verification:293 full-suite tests passed11.424s. Six focused cases cover branches,
+edits, empty/opaque/incomplete records, declared versus injected/delegated origin,
+tool event types, tied native line numbers, frozen pages after append, Unicode
+expansion, immutable old message reads and cross-session refusal. A subsequent
+skill-wrapper classification case passed in the same six-case targeted suite.
+Real browser navigation verified source → structure → tool call → exact event,
+keyboard return, event pagination and390px layout without horizontal overflow.
+Evidence: `outputs/hapa-dreamer/source-structure.png` and
+`source-structure-narrow.png` beside this repository. Whole-source acquisition
+and native origin adjudication remain separate from this reader qualification.
+
 ## Attribution and observed corrections — November 5
 
 Native Ledger and captured Second Brain message detail now expose **Who said it ·

@@ -217,6 +217,10 @@ class Handler(BaseHTTPRequestHandler):
                     result=read(app.sources,param('id'))
                 elif path=='/v1/dreamer/ledger/message':result=app.sources.ledger_message(param('source','turns-ledger'),param('id'))
                 elif path=='/v1/dreamer/ledger/reader':result=reading.message(app.sources,param('source','turns-ledger'),param('id'),int(param('offset','0')),int(param('limit','12000')),param('conversation'),param('edition'))
+                elif path in {'/v1/dreamer/ledger/structure','/v1/dreamer/ledger/execution-event'}:
+                    from . import source_structure
+                    if path.endswith('/structure'):result=source_structure.structure(app.sources,param('source','turns-ledger'),param('id'),param('conversation'),param('edition'),param('after'),int(param('watermark')) if param('watermark') else None,int(param('limit','20')))
+                    else:result=source_structure.execution_event(app.sources,param('source','turns-ledger'),param('id'),param('occurrence'),int(param('offset','0')),int(param('limit','12000')))
                 elif path=='/v1/dreamer/history/editions':result=reading.editions(app.sources,param('source','turns-ledger'),int(param('after','0')),int(param('limit','20')))
                 elif path=='/v1/dreamer/history/units':result=reading.units(app.sources,param('owner','turns-ledger'),param('edition','latest'),param('kind'),param('source'),param('q'),int(param('after','0')),int(param('limit','30')))
                 elif path=='/v1/dreamer/history/unit':result=reading.unit(app.sources,param('source','turns-ledger'),param('edition'),int(param('ordinal','0')),int(param('after','0')),int(param('limit','32')))

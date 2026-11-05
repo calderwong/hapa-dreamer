@@ -42,6 +42,8 @@ def main():
     p=sub.add_parser('record');p.add_argument('id');p.add_argument('--revision',type=int)
     p=sub.add_parser('expand-evidence');p.add_argument('id');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=12000)
     p=sub.add_parser('read-message');p.add_argument('id');p.add_argument('--source',default='turns-ledger');p.add_argument('--offset',type=int,default=0);p.add_argument('--conversation',default='');p.add_argument('--edition',default='')
+    p=sub.add_parser('message-structure');p.add_argument('id');p.add_argument('--source',default='turns-ledger');p.add_argument('--conversation',default='');p.add_argument('--edition',default='');p.add_argument('--after',default='');p.add_argument('--watermark',type=int);p.add_argument('--limit',type=int,default=20)
+    p=sub.add_parser('execution-event');p.add_argument('id');p.add_argument('occurrence');p.add_argument('--source',default='turns-ledger');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=12000)
     sub.add_parser('media-coverage')
     p=sub.add_parser('media-delivery-items');p.add_argument('--lane',default='stills');p.add_argument('--state',default='');p.add_argument('--after',default='');p.add_argument('--limit',type=int,default=30)
     p=sub.add_parser('secondbrain-threads');p.add_argument('--platform',default='notebooklm');p.add_argument('--query',default='');p.add_argument('--after',default='')
@@ -210,6 +212,9 @@ def main():
         elif cmd=='read-message':
             from .reading import message
             result=message(app.sources,args.source,args.id,args.offset,12000,args.conversation,args.edition)
+        elif cmd in {'message-structure','execution-event'}:
+            from . import source_structure
+            result=source_structure.structure(app.sources,args.source,args.id,args.conversation,args.edition,args.after,args.watermark,args.limit) if cmd=='message-structure' else source_structure.execution_event(app.sources,args.source,args.id,args.occurrence,args.offset,args.limit)
         elif cmd=='media-coverage':
             from .media_coverage import coverage
             result=coverage(app)

@@ -4,6 +4,11 @@
 
 ## Current delivery boundary
 
+Native message detail now follows parents, alternate responses and saved revisions,
+distinguishes declared/injected/delegated origins, and opens captured Codex tool
+events as exact source pages. Empty and unfinished records remain explicit.
+293 tests and the real browser path passed; see [source structure](SOURCE_READING.md#branches-revisions-and-execution--november-5).
+
 Source attribution now distinguishes native author/role/harness/model declarations
 from unknown human, agent and instance identities. Exact citations bind provenance
 as well as text; observed corrections reach frozen descendants while preserving
