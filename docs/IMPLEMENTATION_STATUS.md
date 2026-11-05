@@ -4,23 +4,22 @@
 
 ## Current delivery boundary
 
-Native Codex capture is delivered through UI/API/CLI:257 files,11,340 new
-searchable messages. The new owner reading edition is now published and visible:
-16,252 provisional Turns,19,186 execution segments,264,077 placements at
-watermark209482. Old editions remain available. Native current-head selection
-avoids expanding discarded historical editions; publication took48.716s.
+Selected agent-assisted mining now saves all required candidate categories with
+exact quotations, transforming cycle, confidence basis, limitations, duplicate
+links and intended owner. Immutable reviews accept/reject/defer candidates;
+accepted concepts continue through existing Lore/Card authoring, design reuse,
+queue and context. A live three-candidate pass completed all five selected actions;
+its Tide Gardener occurrence reused the saved design. See [mining](MINING.md).
 
-A source passage now opens the existing Lore/Card cycle with its exact evidence
-preselected. The live browser journey saved the Tide Gardener’s Lore, complete
-six-field design, frozen illustration queue and context.223 application tests
-passed;18 native navigation/selection/crosswalk tests passed. See
-[source reading](SOURCE_READING.md) and [cycles](CYCLES.md).
+Previously delivered native capture added 11,340 messages from 257 files. The
+new reading edition has 16,252 provisional Turns and 19,186 execution segments,
+with prior editions intact. Reuse that publication and the connected authoring
+path; neither needs rebuilding. See [source reading](SOURCE_READING.md).
 
-This is explicit selected-source authoring. Autonomous mining and complete
-candidate-category coverage, other harness acquisition, Photos integration, live
-paid artwork qualification and whole-app acceptance remain open. Restoration
-remains deferred. Historical sections below are prior checkpoints, not current
-remaining-work lists or new acceptance claims.
+Unattended inference/full-corpus mining, other harness acquisition, incremental
+Photos integration, live paid artwork qualification and whole-app acceptance
+remain open. Restoration remains deferred. Historical sections below preserve
+prior checkpoints; they are not current instructions or new acceptance claims.
 
 ## Working first slice
 

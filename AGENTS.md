@@ -20,16 +20,21 @@ native reading edition and passage → Lore/Card queue → context journey are a
 verified. Reuse their existing modules and [reference routes](README.md).
 Do not rebuild the visibility feature, cycle store or owner outcome integration.
 
-**Next deliverable: mined candidates from a selected captured delta (DRM-07).**
-Extend the existing reading/cultivation path so the user can review useful Card,
-skill, decision and lesson candidates with exact source evidence and the producing
-run. Reuse existing concepts and retain an explicit zero-candidate outcome.
-Finish when a real selected delta reaches a visible review result, accepted Cards
-reach the existing queue with all six fields, and the same cycle/context records
-what was produced and what remains. The one manually authored Tide Gardener
-example proves the connected authoring path; it does not complete mining.
-Then finish incremental Photos integration and remaining source acquisition,
-followed by whole-application acceptance. Keep all requirements on the board.
+Selected candidate mining is now implemented and live-qualified in
+[MINING.md](docs/MINING.md): exact anchors, required categories, immutable review,
+accepted concepts into Lore/Card reuse, queue and context. Reuse this route;
+agent-assisted execution is distinct from unattended model scheduling.
+
+**Next deliverable: finite incremental Photos integration (DRM-32/33/34).**
+Read the existing Raw Library owner's current source, controls and storage
+contract. Connect its qualified delta selection and owner execution/results to
+Dreamer's cycle and media evidence, preserving held work. Acceptance follows the
+requirement's new still/video, late arrival, revision, duplicate-byte occurrence,
+unavailable item and missing-drive cases; committed outputs survive interruption
+without media mirrors or reset allowances. Cultivated results must open exact
+media evidence and link to the existing knowledge/Lore/Card path. Then complete
+remaining source acquisition and whole-application qualification. All requirements
+remain on the existing board; do not replace them with this next slice.
 
 Before adding a prerequisite, identify the requested operation it enables and
 its observed blocker. Verification should establish the changed user behavior;

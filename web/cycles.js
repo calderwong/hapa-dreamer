@@ -1,6 +1,6 @@
 const cycleStageNames=['Turns & mining','History & intentions','Repositories','Story & gaps','Research','Boards & priorities','Context handoff','Photos & cultivation','Ecosystem Truth','Narrative','Cards','Dashboard'];
 const cycleKinds={0:['narrative_entry','card_design','finding'],1:['history_review'],2:['finding','truth_review'],3:['story_frame','gap','watch'],4:['research'],5:['board_proposal'],7:['finding','narrative_entry','card_design'],8:['truth_review','finding'],9:['narrative_entry','chapter','book','volume','synopsis'],10:['card_design','card_set']};
-const cycleActionLabels={owner_run:'Follow an existing owner outcome',lore_cards:'Author Lore and consider Cards together',not_requested:'Outside this cycle',author:'Add outputs during this cycle',reuse:'Reuse selected editions',native:'Native execution requested · held',card_queue:'Prepare saved Card set for illustration',context:'Compile cycle handoff',dashboard:'Link cycle dashboard'};
+const cycleActionLabels={mine:'Mine useful candidates from selected evidence',owner_run:'Follow an existing owner outcome',lore_cards:'Author Lore and consider Cards together',not_requested:'Outside this cycle',author:'Add outputs during this cycle',reuse:'Reuse selected editions',native:'Native execution requested · held',card_queue:'Prepare saved Card set for illustration',context:'Compile cycle handoff',dashboard:'Link cycle dashboard'};
 const cycleOwnerKinds={0:['capture_execution'],4:['research','knowledge_delivery'],5:['board_delivery'],10:['card_owner_delivery']};
 async function openCycleEditor(seed={}){
  const form=el('form'),state=el('p','muted','Loading saved sources and editions…');state.setAttribute('role','status');
@@ -18,11 +18,12 @@ async function openCycleEditor(seed={}){
    const box=panel(step+' · '+cycleStageNames[step]),options=[['not_requested',cycleActionLabels.not_requested]];
    if(cycleKinds[step])options.push(['author',cycleActionLabels.author],['reuse',cycleActionLabels.reuse]);
    if([0,4,7,10].includes(step))options.push(['native',cycleActionLabels.native]);
+   if(step===0)options.push(['mine',cycleActionLabels.mine]);
    if(step===9)options.push(['lore_cards',cycleActionLabels.lore_cards]);
    if(step===10)options.push(['card_queue',cycleActionLabels.card_queue]);
    if(cycleOwnerKinds[step])options.push(['owner_run',cycleActionLabels.owner_run]);
    if(step===6)options.push(['context',cycleActionLabels.context]);if(step===11)options.push(['dashboard',cycleActionLabels.dashboard]);
-   const action=choiceField('action_'+step,'Action',options,step===6?'context':step===11?'dashboard':seed.cultivate&&step===9?'lore_cards':seed.cultivate&&step===10?'card_queue':'not_requested');box.append(action);
+   const action=choiceField('action_'+step,'Action',options,step===6?'context':step===11?'dashboard':seed.mine&&step===0?'mine':seed.cultivate&&step===9?'lore_cards':seed.cultivate&&step===10?'card_queue':'not_requested');box.append(action);
    const picker=el('div','ordered-picker'),items=records.items.filter(r=>(cycleKinds[step]||[]).includes(r.kind)&&!r.restricted_sources?.length);
    for(const r of items){const label=el('label','check-row'),input=el('input');input.type='checkbox';input.value=r.id;label.append(input,document.createTextNode(r.title+' · '+r.kind+' · edition '+r.revision));picker.append(label);}box.append(picker);
    const cardOptions=el('div');if(step===10){const sets=records.items.filter(r=>r.kind==='card_set'&&!r.restricted_sources?.length);cardOptions.append(choiceField('card_set','Saved Card set',[['from_narrative','New set from this cycle’s Lore'],...sets.map(r=>[r.id,r.title+' · edition '+r.revision])]),field('model','Planned image model','text','Not yet selected'),choiceField('card_completion','Stage completes when',[['prepared','The queue is prepared'],['owner_registered','Artwork and custody receipts are recorded']]),el('p','muted','Artwork execution remains an explicit action in the linked Builder run. Waiting for receipts does not authorize spending or resume a paused run.'));box.append(cardOptions);}
@@ -49,6 +50,7 @@ function cycleRunNodes(run){
  }
  nodes.push(controls,status);if(run.visibility){nodes.push(el('p','attention',run.visibility.reason),button('Inspect source visibility',()=>render('visibility'),true));return nodes;}
  for(const u of run.units){const plan=m.stages.find(p=>String(p.step)===u.stage),p=panel(plan.step+' · '+plan.name),result=u.result;p.append(badge(u.status),el('p','',cycleActionLabels[plan.action]||plan.action));
+  if(result.mined_candidates!==undefined)p.append(el('p','prose',result.mined_candidates+' mined candidates'+(result.no_candidate_reason?' · '+result.no_candidate_reason:'')));
   if(result.candidate_count!==undefined)p.append(el('p','prose',result.candidate_count+' Card candidates · '+result.new_designs+' new designs · '+result.reused_designs+' reused concepts'+(result.no_candidate_reason?' · '+result.no_candidate_reason:'')));
   if(result.reason&&!result.owner_progress)p.append(el('p','attention',result.reason));if(result.origin)p.append(el('p','muted',result.origin==='reused'?'Reused exact prior editions; no new synthesis claimed.':result.origin==='linked_owner'?'Existing owner outcome linked; observation saved.':'New local output committed.'));
   for(const o of result.outputs||[]){if(o.type==='record')p.append(button('Open '+o.kind+' · edition '+o.revision,()=>recordDetail(o),true));else if(o.type==='run')p.append(button(o.kind==='illustration'?'Open Card queue run & prompts':'Open linked owner run',()=>runDetail(o.id),true));else p.append(el('p','muted',o.scope));}
@@ -58,7 +60,8 @@ function cycleRunNodes(run){
   if(u.status==='held'&&result.owner_progress&&!['paused','cancelled','deadline_expired'].includes(run.effective_state))p.append(button('Record latest owner outcome',()=>action('advance',{step:plan.step})));
   if(plan.depends_on.length)p.append(el('p','muted','Depends on stages '+plan.depends_on.join(', ')));
   if(u.status==='pending'&&!['paused','cancelled','deadline_expired'].includes(run.effective_state)){
-   if(plan.action==='lore_cards')p.append(button('Author Lore + Cards',()=>openLoreCardsEditor(run,plan)));
+   if(plan.action==='mine')p.append(button('Submit mined candidates',()=>openMiningEditor(run,plan)));
+   else if(plan.action==='lore_cards')p.append(button('Author Lore + Cards',()=>openLoreCardsEditor(run,plan)));
    else if(plan.action==='author')p.append(button('Choose completed outputs',()=>linkCycleOutputs(run,plan)),el('p','muted','Author through the existing views or agent contract, then link exact editions.'));
    else p.append(button('Advance '+plan.name,()=>action('advance',{step:plan.step})));
   }

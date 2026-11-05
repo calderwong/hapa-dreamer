@@ -1,6 +1,6 @@
-async function openEvidenceCycle(id){
+async function openEvidenceCycle(id,mine=false){
  showDetail('Prepare Lore + Cards',[el('p','loading','Checking the selected evidence…')],'Selected source');
- try{const ev=await api('/v1/dreamer/evidence/detail?id='+encodeURIComponent(id));await openCycleEditor({purpose:'Cultivate '+ev.title.slice(0,450),sources:[ev.source_id],evidence:[ev],cultivate:true});}
+ try{const ev=await api('/v1/dreamer/evidence/detail?id='+encodeURIComponent(id));await openCycleEditor({purpose:'Cultivate '+ev.title.slice(0,450),sources:[ev.source_id],evidence:[ev],cultivate:true,mine});}
  catch(e){showDetail('Selected evidence unavailable',[empty('Cycle was not prepared',e.message)],'Selected source');}
 }
 
@@ -28,11 +28,15 @@ async function openLoreCardsEditor(run,plan){
  try{
   const data=await api('/v1/dreamer/records?kind=card_design&limit=100'),designs=data.items.filter(r=>!r.restricted_sources?.length);
   function counts(){const has=entries.length>0;setTitle.hidden=!has;setTitle.querySelector('input').required=has;emptyReason.hidden=has;emptyReason.querySelector('textarea').required=!has;status.textContent=entries.length+' candidates in this selection. Zero is valid; no model has been dispatched.';}
-  function add(){
+  let miningReview=null,mined=[];
+  if(run.manifest.stages.some(p=>p.action==='mine')){const ref=run.units.find(u=>u.stage==='0')?.result.outputs?.[0];if(!ref)throw new Error('Complete mining and review its candidates before authoring Lore.');const finding=await api('/v1/dreamer/records/detail?id='+encodeURIComponent(ref.id));if(!finding.body.review)throw new Error('Review the mined candidates before authoring Lore.');miningReview={id:finding.id,revision:finding.revision,digest:finding.digest};mined=finding.body.candidates.filter(c=>finding.body.review.decisions.some(d=>d.concept_id===c.concept_id&&d.disposition==='accepted'));form.prepend(el('p','prose','Using mined review edition '+finding.revision+' · '+mined.length+' accepted concepts.'),button('Read mined review',()=>recordDetail(miningReview),true));}
+  function add(seed=null){if(seed instanceof Event)seed=null;
    if(entries.length>=128){status.textContent='This selection has reached its 128-candidate bound. Split larger evidence selections explicitly.';return;}
    const box=el('fieldset'),entry={box};box.append(el('legend','','Card candidate'));
    const mode=choiceField('mode','Use a new or existing concept',[['new','New six-field design'],['reuse','Reuse an exact saved design']]),reuse=choiceField('reuse','Existing design',designs.map(r=>[r.id,r.title+' · '+(r.body.concept_id||r.id)+' · edition '+r.revision])),fresh=el('div');
    const inputs={};for(const [key,label,type] of [['concept_id','Stable concept key · e.g. memory.source-lantern'],['name','A · Card name'],['description','B · Description','textarea'],['flavor_text','C · Flavor text · authored lore','textarea'],['image_prompt','F · Image prompt · subject, composition, symbolism, palette, style, orientation and exclusions','textarea']]){const f=field(key,label,type);inputs[key]=f.querySelector('input,textarea');fresh.append(f);}
+   if(seed){inputs.concept_id.value=seed.concept_id;inputs.name.value=seed.title;inputs.description.value=seed.text;}
+   const existing=seed&&designs.find(r=>r.body.concept_id===seed.concept_id);if(existing){mode.querySelector('select').value='reuse';reuse.querySelector('select').value=existing.id;}
    const abilities=cultivationRows('Abilities',[['name','Name'],['purpose','Purpose'],['trigger','Trigger / preconditions'],['effect','Effect'],['limits','Limits'],['implementation_status','Implementation status · distinguish lore and executable work']]);
    const parameters=cultivationRows('Parameters',[['name','Name'],['type','Type','choice'],['value','Value'],['domain','Unit or domain'],['constraints','Constraints'],['purpose','Purpose']],()=>{reason.querySelector('input').required=parameters.read().length===0;});
    const reason=field('no_parameters_reason','E · Reason if no parameters apply','text','Narrative concept; no operational or game parameters.');fresh.append(abilities.box,parameters.box,reason);box.append(mode,reuse,fresh);
@@ -42,8 +46,8 @@ async function openLoreCardsEditor(run,plan){
     return {design:{...Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value])),abilities:abilities.read(),parameters:typed,no_parameters_reason:reason.querySelector('input').value}};};
    box.append(button('Remove candidate',()=>{box.remove();entries.splice(entries.indexOf(entry),1);counts();},true));entries.push(entry);candidates.append(box);counts();
   }
-  form.insertBefore(button('Add Card candidate',add,true),emptyReason);counts();
+  form.insertBefore(button('Add Card candidate',add,true),emptyReason);for(const c of mined.filter(c=>c.category==='card'))add(c);counts();
   if(!run.manifest.source_refs.length){status.textContent='This cycle has no frozen evidence. Prepare a new cycle with the selected evidence before authoring.';save.disabled=true;return;}
-  form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;status.textContent='Saving Lore, complete designs and exact set membership together…';try{const f=new FormData(form),bundle={actor:f.get('actor'),narrative:{kind:'narrative_entry',title:f.get('lore_title'),source_refs:run.manifest.source_refs,body:{text:f.get('lore_text'),layer:'lore',author:f.get('actor')}},cards:entries.map(e=>e.read()),set_title:f.get('set_title'),no_candidate_reason:f.get('no_candidate_reason')};await api('/v1/dreamer/cycles/advance',{run_id:run.id,step:plan.step,bundle},crypto.randomUUID());await runDetail(run.id);}catch(err){status.textContent=err.message+' Inspect the cycle before retrying an uncertain response.';}finally{save.disabled=false;}});
+  form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;status.textContent='Saving Lore, complete designs and exact set membership together…';try{const f=new FormData(form),bundle={...(miningReview?{mining_review:miningReview}:{}),actor:f.get('actor'),narrative:{kind:'narrative_entry',title:f.get('lore_title'),source_refs:run.manifest.source_refs,body:{text:f.get('lore_text'),layer:'lore',author:f.get('actor')}},cards:entries.map(e=>e.read()),set_title:f.get('set_title'),no_candidate_reason:f.get('no_candidate_reason')};await api('/v1/dreamer/cycles/advance',{run_id:run.id,step:plan.step,bundle},crypto.randomUUID());await runDetail(run.id);}catch(err){status.textContent=err.message+' Inspect the cycle before retrying an uncertain response.';}finally{save.disabled=false;}});
  }catch(e){status.textContent=e.message;save.disabled=true;}
 }

@@ -47,3 +47,9 @@ message was separately verified as an execution segment, not a human Turn.
 Publication covers the selected corpus; this authored example covers one passage.
 Unattended mining, full candidate-category coverage, remaining source acquisition,
 Photos cultivation and live paid artwork qualification remain open.
+
+The selected-evidence action **Mine candidates from this evidence** now carries
+that passage into the same cycle with stage 0 mining before reviewed Lore/Card
+co-production. See [MINING.md](MINING.md) for the delivered agent-assisted route.
+The earlier unattended-mining limitation remains: this does not dispatch a model
+or mine the corpus on page load.

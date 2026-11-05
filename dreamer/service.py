@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['explicit finite native Codex capture with preserved cursors, stop/readback, shared controls and paged telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'selected Builder batches and cooperative native pause with separate readback', 'explicit bounded native artwork execution with durable per-request permits and responsive HTTP', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff', 'exact owner outcome linkage with dated cycle observations and receipt completion criteria'],
+                'implemented': ['cited agent-assisted mining candidates with immutable output, attributed reviews and Lore/Card continuation', 'explicit finite native Codex capture with preserved cursors, stop/readback, shared controls and paged telemetry', 'unified saved discovery, typed dates/facets and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'selected Builder batches and cooperative native pause with separate readback', 'explicit bounded native artwork execution with durable per-request permits and responsive HTTP', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff', 'exact owner outcome linkage with dated cycle observations and receipt completion criteria'],
                 'not_qualified': ['live all-source capture coverage', 'live paid execution through Dreamer; synthetic integration qualified', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -232,6 +232,13 @@ class Dreamer:
         if body.get('schema') in {'hapa.dreamer.narrative.v1','hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1'}:
             for linked in body.get('targets',[]):
                 self.permitted_record(db,linked['id'],linked['revision'],seen)
+        if body.get('mining_review'):
+            linked = body['mining_review']
+            self.permitted_record(db, linked['id'], linked['revision'], seen)
+        if body.get('schema') == 'hapa.dreamer.mining.v1':
+            for candidate in body['candidates']:
+                for linked in candidate.get('related_records', []):
+                    self.permitted_record(db, linked['id'], linked['revision'], seen)
         if body.get('schema')=='hapa.dreamer.cycle-context.v1':
             for linked in body.get('targets',[]):
                 if linked.get('kind')=='run':
@@ -333,10 +340,23 @@ class Dreamer:
                 if old['kind']!=kind:raise Refusal('record_kind_changed','A record identity cannot change its kind.',400)
                 if kind=='truth_review' and any(json.loads(old['body']).get(k)!=body.get(k) for k in ['entity_id','evidence_id','dimension']):
                     raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
+            if head and json.loads(old['body']).get('mining_review'):
+                prior_body = json.loads(old['body'])
+                for field in ['mining_review', 'mining_concepts']:
+                    if body.get(field) != prior_body.get(field):
+                        raise Refusal('mining_lineage_required', 'A later Lore edition retains its originating mined review and concept references.', 400)
             if head and json.loads(old['body']).get('schema')=='hapa.dreamer.narrative.v1' and body.get('schema')!='hapa.dreamer.narrative.v1':
                 raise Refusal('narrative_schema_required','Keep the typed narrative contract on subsequent editions.',400)
             if head and json.loads(old['body']).get('schema') in {'hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1','hapa.dreamer.native-card-design.v1'} and body.get('schema')!=json.loads(old['body'])['schema']:
                 raise Refusal('card_schema_required','Keep the Card lineage contract on subsequent editions.',400)
+            old_schema = json.loads(old['body']).get('schema') if head else None
+            if old_schema == 'hapa.dreamer.mining.v1' and body.get('schema') != old_schema:
+                raise Refusal('mining_schema_required', 'Keep the mining lineage contract on later editions.', 400)
+            if body.get('schema') == 'hapa.dreamer.mining.v1':
+                if kind != 'finding' or (not head and _db is None):
+                    raise Refusal('mining_cycle_route', 'Produce mining findings through their cycle; append reviews through records.', 400)
+                from .mining import validate
+                validate(self, db, body, refs, json.loads(old['body']) if head else None)
             if kind in {'narrative_entry','chapter','book','volume','synopsis'} and body.get('schema')=='hapa.dreamer.narrative.v1':
                 from .narrative import validate
                 validate(self,db,kind,body,refs,unpack(old) if head else None)
@@ -402,6 +422,11 @@ class Dreamer:
                 body['custody']='design_candidate';body['acknowledgement']='not_delivered';body['canon']='not_promoted'
             if kind=='watch':
                 body['enabled']=False;body['execution']='proposal_only'
+            if kind == 'narrative_entry' and body.get('mining_review'):
+                from .cycle import record_ref
+                mining_ref = record_ref(self, db, body['mining_review'], {'finding'})
+                targets = body.get('targets', [])
+                body['targets'] = [t for t in targets if t.get('id') != mining_ref['id']] + [{**mining_ref, 'kind':'record'}]
             revision=(head[0] if head else 0)+1;at=now();dh=digest({'kind':kind,'title':title,'body':body,'source_refs':refs})
             db.execute('INSERT INTO records VALUES(?,?,?,?,?,?,?,?)',(rid,revision,kind,title,encoded(body),encoded(refs),at,dh))
             db.execute('INSERT OR REPLACE INTO heads VALUES(?,?)',(rid,revision))

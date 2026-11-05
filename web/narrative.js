@@ -25,6 +25,7 @@ async function narrativeDetail(ref){
  try{const r=await api('/v1/dreamer/narrative/detail?'+new URLSearchParams({id:ref.id,...(ref.revision?{revision:ref.revision}:{})})),b=r.body;
   const nodes=[badge(r.kind.replaceAll('_',' ')+' · '+(b.layer||'curated synthesis')),badge(r.curation.state),el('p','muted','Edition '+r.revision+' · Authored '+date(r.at)),...lineageNotice(r.lineage)];
   if(b.text)nodes.push(el('div','prose',b.text));if(r.curation.sealed)nodes.push(badge('This exact membership is sealed'));
+  if(b.mining_review)nodes.push(button('Read exact mined candidate review · edition '+b.mining_review.revision,()=>recordDetail(b.mining_review),true));
   if(b.card_consideration)nodes.push(el('h3','','Card consideration'),el('p','prose',b.card_consideration.candidate_count+' candidates · '+b.card_consideration.actor+(b.card_consideration.reason?' · '+b.card_consideration.reason:'')));
   if(b.word_count!==undefined)nodes.push(el('p','muted',b.word_count+' / 500 words · plain synopsis body · '+b.counter));
   if(b.period)nodes.push(el('p','muted','Declared period: '+date(b.period.start)+' → '+date(b.period.end)+' · '+b.period.uncertainty));
@@ -92,6 +93,7 @@ async function openNarrativeEditor(kind,previous=null){
  form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;status.textContent='Validating and saving an immutable proposed edition…';const body={schema:'hapa.dreamer.narrative.v1',...Object.fromEntries(narrativeCommon.map(([k])=>[k,inputs[k].value])),attribution:{author:inputs.author.value,...Object.fromEntries(['agent_instance','model','recipe','prompt_ref','narrator'].map(k=>[k,inputs[k].value||null]))},period:{start:inputs.period_start.value||null,end:inputs.period_end.value||null,uncertainty:inputs.time_uncertainty.value},links};
   if(inputs.text)body.text=inputs.text.value;if(layer){body.layer=layer.value;for(const [k] of narrativeEntryFields)body[k]=inputs[k].value;}else body.members=members;
   if(previous)body.change_reason=inputs.change_reason.value;
+  if(b.mining_review){body.mining_review=b.mining_review;body.mining_concepts=b.mining_concepts;body.targets=[...(body.targets||[]),{...b.mining_review,kind:'record'}];}
   try{const saved=await api('/v1/dreamer/records',{kind,title:inputs.title.value,body,source_refs:[...refs.keys()],...(previous?{id:previous.id,expected_revision:previous.revision}:{})},crypto.randomUUID());await render('narrative');await narrativeDetail(saved);}
   catch(err){status.textContent=err.message+' No automatic retry was made; inspect saved history after an uncertain response.';submit.disabled=false;}});
 }

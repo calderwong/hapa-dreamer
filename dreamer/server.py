@@ -25,6 +25,7 @@ STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/
 STATIC['/narrative.js']=('narrative.js','text/javascript; charset=utf-8')
 STATIC['/discovery.js']=('discovery.js','text/javascript; charset=utf-8')
 STATIC['/cycles.js']=('cycles.js','text/javascript; charset=utf-8')
+STATIC['/mining.js']=('mining.js','text/javascript; charset=utf-8')
 STATIC['/cultivation.js']=('cultivation.js','text/javascript; charset=utf-8')
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
 STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')

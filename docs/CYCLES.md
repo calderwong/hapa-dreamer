@@ -252,3 +252,13 @@ admitted scope. An import attempt, running state or `complete_with_gaps` cannot
 satisfy it. Source identity is rechecked for reads; controls are never changed.
 This is capture-index completion, not Turn derivation, Lore mining or all-harness
 coverage. Existing cycle/context receipts retain their dated observations.
+
+## Candidate mining — November 5
+
+Step 0 now supports `mine` through the same preparation/advance contracts.
+[Mining](MINING.md) defines exact quoted anchors, all nine candidate categories,
+attributed reviews and empty results. A co-production stage in the same cycle
+requires the accepted mining stage and an exact reviewed finding edition; only
+accepted concepts enter its Card set. The original mining output remains pinned
+in stage 0, while Lore retains the exact review used. Existing cycle histories
+are not rewritten to point at later reviews.

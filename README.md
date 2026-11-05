@@ -55,6 +55,13 @@ Preparation and import remain distinct from completed output receipts; saved
 handoffs retain their original dated state.
 Dreaming → Prepare dreaming cycle is the shared UI/API/CLI entry.
 
+**Mining** connects selected evidence to reviewable Card, decision, intention,
+task, skill, lesson, question, research-lead and Lore candidates. Open evidence →
+**Mine candidates from this evidence**; submit the agent/operator findings, review
+an immutable edition, and continue accepted concepts into Lore, six-field Card
+designs, the queue and context. Existing designs are reused with their new source
+occurrences. This is agent-assisted execution; see [mining](docs/MINING.md).
+
 ## Use the current local prototype
 
 Python 3.9+ standard library only; no package installation. From this repository:

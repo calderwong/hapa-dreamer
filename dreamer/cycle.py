@@ -103,16 +103,19 @@ def prepare(app, payload, key):
             action = p.get('action');plan = {'step': step, 'name': STAGES[step][1], 'action': action}
             allowed = {'not_requested', 'native'}
             if step in KINDS:allowed |= {'reuse', 'author'}
+            if step == 0:allowed.add('mine')
             if step == 9:allowed.add('lore_cards')
             if step == 10:allowed.add('card_queue')
             if step in {0, 4, 5, 10}:allowed.add('owner_run')
             if step == 6:allowed.add('context')
             if step == 11:allowed.add('dashboard')
             if action not in allowed:raise Refusal('invalid_action', 'Choose a supported typed stage action.', 400)
-            if action == 'lore_cards' and not refs:raise Refusal('evidence_required', 'Select saved evidence for Lore and Card co-production before freezing the cycle.', 400)
+            if action in {'mine', 'lore_cards'} and not refs:raise Refusal('evidence_required', 'Select saved evidence for Lore and Card co-production before freezing the cycle.', 400)
             dependencies = p.get('depends_on', [])
             if not isinstance(dependencies, list) or any(type(d) is not int or d not in ORDER[:ORDER.index(step)] for d in dependencies) or len(set(dependencies)) != len(dependencies):
                 raise Refusal('invalid_dependencies', 'Dependencies must be distinct earlier stages in cycle order.', 400)
+            if action == 'lore_cards' and selected.get(0, {}).get('action') == 'mine':
+                dependencies = sorted(set(dependencies+[0]))
             plan['depends_on'] = dependencies
             if action == 'owner_run':
                 from .cycle_owners import freeze, KINDS as OWNER_KINDS
@@ -231,9 +234,33 @@ def advance(app, payload, key):
                 if not set(record.get('source_refs', [])) <= set(m['source_refs']):raise Refusal('evidence_outside_scope', 'New authored citations must come from the frozen cycle evidence.', 400)
                 result = app.save_record(record, rid+':'+chosen['id']+':record:'+str(i), _db=db)
                 out.append(record_ref(app, db, result, KINDS[n]))
+        elif action == 'mine':
+            from .mining import produce
+            out, details = produce(app, db, run, payload.get('mining'), rid+':'+chosen['id']+':mining')
+            origin = 'agent_assisted'
         elif action == 'lore_cards':
             from .cultivation import produce
-            out, details = produce(app, db, payload.get('bundle'), m['source_refs'], rid+':'+chosen['id'])
+            bundle = payload.get('bundle')
+            if any(p['action'] == 'mine' for p in m['stages']):
+                from .mining import reviewed
+                if not isinstance(bundle, dict):raise Refusal('mining_review_required', 'Submit the reviewed mining result with Lore and Cards.', 400)
+                ref, accepted = reviewed(app, db, bundle.get('mining_review'), rid)
+                concepts = {c['concept_id'] for c in accepted}
+                cards = bundle.get('cards')
+                if not isinstance(cards, list) or any(not isinstance(c, dict) for c in cards):
+                    raise Refusal('invalid_candidate', 'Submit a structured list of considered Cards.', 400)
+                for candidate in cards:
+                    design = candidate.get('design')
+                    if design is None:
+                        linked = record_ref(app, db, candidate.get('record'), {'card_design'})
+                        design = unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?', (linked['id'], linked['revision'])).fetchone())['body']
+                    if not isinstance(design, dict):raise Refusal('invalid_design', 'Supply a structured Card design.', 400)
+                    if design.get('concept_id') not in concepts:raise Refusal('unreviewed_mining_concept', 'Only accepted mined concepts enter this cycle’s Card set.', 400)
+                narrative = bundle.get('narrative', {})
+                bundle = {**bundle, 'narrative': {**narrative, 'body': {**narrative.get('body', {}),
+                    'mining_review': ref, 'mining_concepts': sorted(concepts),
+                    'targets': [*narrative.get('body', {}).get('targets', []), {**ref, 'kind':'record'}]}}}
+            out, details = produce(app, db, bundle, m['source_refs'], rid+':'+chosen['id'])
             origin = 'authored'
         elif action == 'card_queue':
             queue_plan = dict(plan)
