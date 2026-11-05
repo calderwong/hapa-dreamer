@@ -20,7 +20,10 @@ are delivered in `docs/CARD_CONTROLS.md`; reuse these controls. Bounded nonblock
 in `docs/CARD_EXECUTION.md`; reuse its allocation, permit journal and process
 owner. Live paid qualification remains unperformed. Owner-outcome integration is now connected in `docs/CYCLES.md`: reuse typed
 owner links, completion criteria, passive projections and dated observations.
-Next finish native capture/media gaps and full application qualification. Do not
+Codex capture is now connected and live-verified in `docs/CAPTURE.md`:257 files,
+11,340 new searchable messages, exact cycle/context outcome. Reuse the importer,
+finite process owner and receipts. Next finish remaining harness/Turn-mining and
+media gaps, then full application qualification. Do not
 repeat the cycle control-store or owner outcome integration build.
 The full application remains incomplete. Restoration is not the next work item.
 

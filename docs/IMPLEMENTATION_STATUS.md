@@ -4,15 +4,17 @@
 
 ## Current delivery boundary
 
-Cycles now connect existing research dossiers, knowledge/board acknowledgements
-and artwork/custody readbacks to typed stage criteria and dated handoffs. A
-prepared queue or imported design does not satisfy an artwork completion stage.
-Owner controls remain in their existing run views; cycle reads and observations
-never dispatch or resume them.217 application tests pass. See [cycles](CYCLES.md)
-and the preceding [bounded artwork execution](CARD_EXECUTION.md) contract.
-Native capture/media execution and whole-application acceptance remain open.
-Historical sections below describe earlier checkpoints and are not current
-remaining-work lists.
+Explicit native Codex capture is delivered through UI/API/CLI, using the existing
+Ledger importer and Dreamer process lifecycle. Live scope:257 files,
+2,318,936,888 bytes,11,340 newly searchable messages, no source retries or gaps.
+The exact receipt was accepted by a dreaming cycle and saved in its context
+handoff.223 application tests pass. See [capture](CAPTURE.md) and [cycles](CYCLES.md).
+
+Cycles also retain their existing research, knowledge/board and artwork/custody
+criteria. Reading publication, Turn derivation/mining, remaining harness capture,
+Photos integration and complete application acceptance remain open. Restoration
+remains deferred. Historical sections below are prior checkpoints, not current
+remaining-work lists or new acceptance claims.
 
 ## Working first slice
 

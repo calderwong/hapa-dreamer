@@ -280,3 +280,9 @@ The native reading-publication receipt is explicitly deferred at source watermar
 it does not establish all-window coverage, accepted Hapa Turns, mining, Lore or
 new reading editions. Later chat growth belongs to a new preview. The prior failed
 preview remains separately recorded and was read back before this corrected run.
+
+Live cycle `cycle:cced5fe505182cd0e5dbabfd` then accepted the exact capture-index
+receipt, linked its dashboard and saved a context handoff: `completed_for_scope`,
+three requested stages accepted. Dreamer's exact message reader also resolved a
+newly indexed native message. This proves capture → searchable evidence → cycle
+outcome → context, without treating the full0–11 application as complete.
