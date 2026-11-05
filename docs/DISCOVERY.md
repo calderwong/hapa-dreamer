@@ -1,6 +1,6 @@
 # Unified discovery and frozen selections
 
-Status: source and shared API/CLI qualified; live dashboard verification pending. Owner: Hapa Dreamer. Search covers current
+Status: scoped live dashboard, API and CLI discovery verified, November 4, 2026. Owner: Hapa Dreamer. Search covers current
 saved evidence and pinned passages, latest authored editions, runs and Card queue
 items. Native full discussion/Library indexes remain separate linked readers;
 this is not an account-wide or media-content search claim.
@@ -70,3 +70,26 @@ Initial read of the actual private selection found 882 accessible items, omitted
 1,416 older snapshot observations, and completed in 0.506 seconds. This measures
 one local read, not full-account search or remote-source freshness. Native model
 interpretations remain interpretations and matching results are not votes.
+
+## Live dashboard qualification
+
+The actual UI searched Graphify authored outputs (11 matches), saved reusable
+criteria, reran them, and froze the exact research dossier and distinct-checkout
+finding as a two-member selection. Reopening retained original revisions and
+opened the research dossier with its current lineage warning and acknowledged
+knowledge-delivery state. The first form locator did not match its native select;
+a fresh DOM inspection and role-based locator succeeded. This was a verification
+selector issue, not failed application dispatch.
+
+Search previews were improved after inspection to show original prose fields
+instead of clipped serialized data; all eight discovery cases passed afterward.
+Keyboard Escape closed detail. At 390px viewport, body and main measured390px,
+detail356px; the screenshot showed readable content and controls. Default viewport
+restored, sampled browser warnings/errors empty. Saved query and cohort are
+append-only private events with attributed author, current access and no provider
+or pipeline side effects. No blanket dashboard or full-cycle acceptance is claimed.
+
+Remaining DRM-43 scope includes broader native cross-source facets and media
+asset discovery; full native discussion/Library indexes remain linked readers.
+This scoped search does not imply complete ecosystem acquisition or independent
+source support. Filtered omissions and source restrictions have separate counts.

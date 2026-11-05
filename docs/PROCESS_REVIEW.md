@@ -160,3 +160,12 @@ lease/journal in BOARD_DELIVERY.md. Native append paths share a cooperative lock
 no older Overwatch listener was observed at installation. All fixture children
 exited and temporary roots returned to baseline. Actual explicit UI apply and
 fresh readback preserved one event and existing unrelated task fields.
+
+Unified discovery adds no process, native write or schema migration. Recovery
+point b8c362e and retained immutable history remain shared. DISCOVERY.md declares
+row/byte/time limits, saved-view transactions and private storage bounds. Existing
+HTTP and sequential interruption harnesses returned children and temporary roots
+to baseline; full suite114 cases passed. Source preview follow-up passed all eight
+discovery cases. Prior foreground PID41648/session52020 and PID45138/session46071
+were identity-verified, terminated, reaped143 and their port closed before the
+current PID45563/session52818. No unrelated workers were changed.

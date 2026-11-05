@@ -274,3 +274,15 @@ See [LINEAGE.md](LINEAGE.md) for source scope, explicit omissions and qualificat
 The board has 52 tasks: 17 done, 11 in progress, 24 backlog after six native events;
 126 dependency edges remain valid. Full attribution, native retraction, independent
 recovery and complete 0–11 execution remain open.
+
+## Unified discovery and frozen selections — November 4, 2026
+
+Search now spans current saved evidence, authored record heads, run history and
+Card queue metadata. Typed filters, explicit UTC source/saved dates, stable
+watermarks, reusable criteria and frozen exact selections share UI/API/CLI.
+Access checks precede matching; every exclusion retains operational identity and
+reason. Native full indexes remain dedicated readers. Eight discovery cases and
+the new authenticated HTTP route are included in 114 passing source cases; six
+transport cases pass. The real UI saved a query and two-record frozen selection,
+reopened exact research with lineage/receipt states, and passed keyboard/narrow
+layout inspection. See DISCOVERY.md for scope, bounds and limitations.

@@ -79,7 +79,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "105 Python cases, six transport cases; native board owner 27 cases and scoped smoke; real board proposal check/apply/readback with one event and preserved unrelated fields; follow-up board/knowledge telemetry-label tests passed",
+    "scope": "114 Python cases and six transport cases; follow-up eight discovery cases; live unified search, saved query and exact two-member selection, research drill-down, keyboard and 390px layout; prior scoped native board/knowledge proofs retained",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [
