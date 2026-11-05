@@ -80,10 +80,10 @@ and all prior import attempts remained intact. No native worker was resumed.
 Selected-batch live delivery and final evidence are recorded in the sibling
 outputs/hapa-dreamer/control-delivery-receipt.json.
 
-Remaining: Dreamer does not yet start artwork execution, impose a monetary
-budget, qualify live model availability or finish full DRM-40/44. Implement the
-actual paid execution path with owner authority and nonblocking lifecycle before
-claiming completion; do not replace this requirement with another telemetry pass.
+The separate [execution route](CARD_EXECUTION.md) now connects explicit bounded
+artwork allocation to Builder without blocking Dreamer. These check/pause
+controls still never start work. Live paid qualification, monetary budgeting and
+full DRM-40/44 acceptance remain open.
 
 Live batch acceptance: Whispers of the Heart remained on its exact reviewed
 edition and prompt, became a separate frozen one-Card run, and was imported and

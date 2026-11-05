@@ -2,6 +2,16 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
+## Current artwork execution delta
+
+Explicit finite Builder execution is connected through UI/API/CLI. The server
+returns promptly, owns one native helper, checks source/configuration before each
+paid permit and registration, retains consumed permits and native receipts, and
+requires readback after interruption. Real Electron startup/cleanup and synthetic
+HTTP/native-engine tests qualify this boundary. No live paid request was made.
+See [the current contract](CARD_EXECUTION.md); historical sections below describe
+earlier checkpoints, not the latest remaining scope.
+
 ## Working first slice
 
 - Standalone Git repository, native manifest, README/AGENTS and shared UI/API/CLI service.

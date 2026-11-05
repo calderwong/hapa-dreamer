@@ -7,8 +7,8 @@ the first selected review/handoff (`d4b7bdd`). Finite local cycle composition no
 and cycle handoffs. Lore + Cards authoring now saves complete designs with the
 same evidence and queues the newly created set, including explicit zero-candidate
 and existing-concept reuse decisions. Builder handoff now imports exact reviewed designs and reads artwork/custody
-receipts into the queue. Paid execution and remaining shared dashboard scope
-remain open. See [Card owner handoff](docs/CARD_OWNER.md).
+receipts into the queue. Explicit bounded native artwork execution is connected and fixture-qualified;
+live paid acceptance and remaining shared dashboard scope remain open. See [Card owner handoff](docs/CARD_OWNER.md).
 Native Hell Week output now connects through explicit six-field review to the
 same design/set/queue workflow; original evidence and warnings stay attached.
 See [native Card review](docs/NATIVE_CARDS.md). Overview and Cards now open
@@ -20,6 +20,9 @@ receipts and attributed reviews. Open a run → Prepare another model comparison
 Use **Prepare selected Builder batch** to freeze membership and continue into
 the exact owner handoff. Imported batches expose native pause and execution
 control readback; see [Card controls](docs/CARD_CONTROLS.md).
+**Allocate artwork requests** starts an explicitly authorized, finite Builder run
+while Dreamer stays responsive. Native pause and separate execution reconciliation
+retain receipts and consumed permits; see [artwork execution](docs/CARD_EXECUTION.md).
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.

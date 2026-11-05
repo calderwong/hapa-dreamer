@@ -16,9 +16,10 @@ exact sets, concept reuse and queue preparation through the same cycle. The Buil
 Saved native artwork gallery and source/custody drill-down are delivered; reuse
 `docs/ARTWORK.md`. Frozen model/settings/subset comparison and attributed receipt reviews are delivered;
 reuse `docs/CARD_COMPARISON.md`. Selected-batch handoff and native pause/check
-are delivered in `docs/CARD_CONTROLS.md`; reuse these controls. Next implement
-the actual nonblocking owner artwork execution path with explicit allocation,
-then finish remaining cycle/dashboard integration. Do not repeat the cycle control-store build.
+are delivered in `docs/CARD_CONTROLS.md`; reuse these controls. Bounded nonblocking owner artwork execution is now implemented and fixture-qualified
+in `docs/CARD_EXECUTION.md`; reuse its allocation, permit journal and process
+owner. Live paid qualification remains unperformed. Next finish remaining
+cycle/dashboard integration and native capture/media gaps. Do not repeat the cycle control-store build.
 The full application remains incomplete. Restoration is not the next work item.
 
 Calder explicitly said: “Don't work on restoration things until you have a

@@ -86,7 +86,7 @@ class HttpTests(unittest.TestCase):
 
     def test_card_owner_routes_are_explicit_and_authenticated(self):
         self.assertEqual(self.request('GET','/card-owner.js')[0],200)
-        for path in ('/v1/dreamer/card-owner/prepare','/v1/dreamer/card-owner/advance','/v1/dreamer/card-owner/control'):
+        for path in ('/v1/dreamer/card-owner/prepare','/v1/dreamer/card-owner/advance','/v1/dreamer/card-owner/control','/v1/dreamer/card-owner/execute','/v1/dreamer/card-owner/execution-reconcile'):
             self.assertEqual(self.request('POST',path,{'Content-Length':'2'},'{}')[0],401)
         h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-card-owner-invalid'}
         self.assertEqual(self.request('POST','/v1/dreamer/card-owner/prepare',h,'{}')[0],400)

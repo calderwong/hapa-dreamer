@@ -18,7 +18,7 @@ from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
 from . import research, knowledge, discovery, narrative, capture
-from . import capture_plan, card_owner, native_cards, artwork, comparison, card_control
+from . import capture_plan, card_owner, native_cards, artwork, comparison, card_control, card_execution
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
@@ -60,9 +60,15 @@ class Server(HTTPServer):
         self.token=(self.app.store.root/'api-token').read_text().strip()
         if len(self.token)<32:raise Refusal('credential_missing','Initialize a valid local API credential.',503)
         self.sessions={}
+        self.execution=card_execution.Execution(self.app)
         super().__init__(address,Handler)
         self.authority='127.0.0.1:'+str(self.server_address[1])
         self.origin='http://'+self.authority
+    def service_actions(self):
+        self.execution.poll()
+    def server_close(self):
+        try:self.execution.close()
+        finally:super().server_close()
     def get_request(self):
         sock,addr=super().get_request();sock.settimeout(5);return sock,addr
 
@@ -191,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/CARD_CONTROLS.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -217,6 +223,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/board-delivery/advance':result=board_delivery.advance(app,body,key)
                 elif path=='/v1/dreamer/native-cards/pin':result=native_cards.pin(app,body,key)
                 elif path=='/v1/dreamer/native-cards/review':result=native_cards.review(app,body,key)
+                elif path=='/v1/dreamer/card-owner/execute':result=self.server.execution.start(body,key)
+                elif path=='/v1/dreamer/card-owner/execution-reconcile':result=self.server.execution.reconcile(body,key)
                 elif path=='/v1/dreamer/card-owner/control':result=card_control.operate(app,body,key)
                 elif path=='/v1/dreamer/card-owner/prepare':result=card_owner.prepare(self.server.app,body,key)
                 elif path=='/v1/dreamer/card-owner/advance':result=card_owner.advance(self.server.app,body,key)
@@ -244,6 +252,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(data,port):
     server=Server(('127.0.0.1',port),data)
+    import signal
+    prior=signal.signal(signal.SIGTERM,lambda signum,frame: (_ for _ in ()).throw(KeyboardInterrupt()))
     try:server.serve_forever(poll_interval=.25)
     except KeyboardInterrupt:pass
-    finally:server.server_close()
+    finally:
+        try:server.server_close()
+        finally:signal.signal(signal.SIGTERM,prior)

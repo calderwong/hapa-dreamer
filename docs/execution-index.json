@@ -1,0 +1,16 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-card-execution-v1",
+      "title": "Hapa Dreamer bounded native artwork execution",
+      "path": "docs/CARD_EXECUTION.md"
+    },
+    {
+      "slug": "hapa-dreamer-card-controls-v1",
+      "title": "Hapa Dreamer selected Builder batches and native pause controls",
+      "path": "docs/CARD_CONTROLS.md"
+    }
+  ]
+}
