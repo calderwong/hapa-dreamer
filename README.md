@@ -77,6 +77,10 @@ queue/context workflow. New-analysis watermarks include late-arriving source
 content; native backup/index holds remain visible. See [media integration and
 remaining execution scope](docs/MEDIA.md).
 
+Media's **Photo & video coverage** distinguishes the original selections from
+the expanded frozen video census, with native membership verification, exclusions,
+outcome counts and expired controls. See [census scope](docs/MEDIA.md#frozen-census-and-native-controls).
+
 ## Use the current local prototype
 
 Python standard library only; no package installation. Core source supports 3.9+, but the registered native delivery journals require the qualified existing Python 3.12 runtime described in [media integration](docs/MEDIA.md#exact-native-delivery-selections-and-cycle-outcomes). The Desktop launcher uses that runtime. For a core-only installation, from this repository:

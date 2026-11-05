@@ -271,4 +271,15 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request('POST','/v1/dreamer/records',h,'')[0],413)
         self.assertEqual(before,self.request('GET','/v1/dreamer/history/verify',auth)[2])
 
+    def test_media_coverage_auth_and_missing_routes_are_passive(self):
+        auth={'Authorization':'Bearer '+self.token}
+        before=self.request('GET','/v1/dreamer/history/verify',auth)[2]
+        self.assertEqual(self.request('GET','/v1/dreamer/media/coverage')[0],401)
+        status,_,body=self.request('GET','/v1/dreamer/media/coverage',auth)
+        self.assertEqual(status,200)
+        value=json.loads(body)
+        self.assertFalse(value['dispatch'])
+        self.assertEqual([v['state'] for v in value['lanes']],['unavailable','unavailable'])
+        self.assertEqual(before,self.request('GET','/v1/dreamer/history/verify',auth)[2])
+
 if __name__=='__main__':unittest.main()

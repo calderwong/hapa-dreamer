@@ -4,6 +4,13 @@
 
 ## Current delivery boundary
 
+Media now exposes the initial still/video selections and the later verified
+27,537-video frozen census, resource exclusions, current outcomes and dated
+native control/protection receipts. UI/API/CLI parity and passive readback were
+qualified against real journals, with original expired deadlines intact.
+See [census acceptance](MEDIA.md#frozen-census-and-native-controls). This completes
+the DRM-32 read-only scope; native media execution remains open under DRM-33/34.
+
 Shared storage admission now reserves the full rollback allowance and delivery
 files before writes and enforces remaining database growth inside SQLite.
 Overview exposes the resulting usable headroom. Source, full-suite and browser

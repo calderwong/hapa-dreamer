@@ -1,9 +1,66 @@
 # Native media discovery and cultivation
 
 November 5, 2026 · implemented selected-evidence integration. Native backup/index
-execution and automatic recurring media cultivation remain open (DRM-32/33/34).
+execution and automatic recurring media cultivation remain open (DRM-33/34).
 Raw Library owns originals, catalog, inference, reviews and delivery controls.
 Dreamer reads its registered catalog without importing or initializing Raw Library.
+
+## Frozen census and native controls
+
+Media → **Photo & video coverage** shows each native lane's initial frozen census,
+current cycle outcomes, exclusions, saved controls and original deadline. The
+video lane separately verifies its later whole-visible census against accepted
+native calls and exact journal membership. Admission, backup, analysis/search
+and independent protection are distinct outcomes. Historical protection receipts
+retain their cutoff; they do not establish protection of newer accepted work.
+
+Authenticated GET `/v1/dreamer/media/coverage` and CLI `media-coverage` share
+`media_coverage.py` with the UI. Reads use the existing device/inode-bound
+`photos-delivery` journals. No new configuration, store, cache, native import,
+PhotoKit access, worker, index run or restoration operation is introduced.
+
+| Native lane | Execution entry | Permission check | Status |
+| --- | --- | --- | --- |
+| Still originals | `scripts/get_current.py` | `scripts/get_current_photos.py:gates` | `data/get-current/status.json`; `scripts/get_current.py status` |
+| Video originals | `scripts/video_pipeline.py` | `video_current/photos.py:gates` | `data/video-current/status.json`; `scripts/video_dashboard.py status` |
+
+These are Raw Library source routes, not commands Dreamer invokes. The owner
+checks the current macOS PhotoKit grant at execution. Optional `access.json`
+is dated evidence, not current authorization; a missing receipt stays unknown.
+False pause flags do not override an expired deadline or a native error.
+Live Photo motion, edited renditions, full library-package protection and iCloud
+completeness remain outside these original-resource lanes. Counts for excluded
+resources are unmeasured, with unknown author/time rather than invented values.
+
+One sidecar is limited to 64 KiB; redirected/non-object/oversized receipts are
+unavailable. The frozen video membership is capped at 2 MiB and 50,000 unique
+identities, checked in SQL batches of 400, without returning or saving its full
+UUID list. At most ten accepted pages are checked. This adapter qualifies the
+owner's existing `whole-visible-20261029-N` receipt sequence; a new native census
+format needs explicit qualification. Wrong-cycle calls, mismatched page totals
+or journal membership yield reconciliation while retaining the initial census.
+Saved status for another cycle is excluded with a reason. A lane failure leaves
+the other lane readable. Journal reads are transactional; external sidecars are
+separately dated observations, not an atomic cross-file snapshot.
+
+Live acceptance: 3,749 admitted stills; initial 1,000 admitted videos; later
+27,537 frozen videos matched to the exact native cycle across three accepted
+pages. Both original deadlines remained expired. Domain, authenticated API and
+CLI produced the same projection revision; Dreamer event history, native journal
+counts/deadlines and control digests were unchanged across the read window.
+This establishes saved census correspondence, not fresh Photos enumeration or
+completed media processing. Source hashes and exact readback are recorded in
+`outputs/hapa-dreamer/media-census-acceptance.json` beside the repository.
+
+Qualification: 273 full-suite tests passed (11.194s), then six focused census
+cases passed after the permission-route clarification. Coverage includes wrong
+cycle, invalid/missing membership, stale status, missing controls, redirected or
+oversized receipts, schema drift, read-only fixture bytes and CLI parity; HTTP
+checks authentication and passive unavailable-source behavior. Desktop/keyboard
+details and 390px layout were inspected; screenshots are `media-census.png` and
+`media-census-narrow.png`. This fulfills DRM-32's read-only scope. New native
+backup/index execution, full source acquisition and whole-app acceptance remain
+open; restoration remains deferred.
 
 ## User journey
 

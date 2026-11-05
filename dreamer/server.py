@@ -203,6 +203,9 @@ class Handler(BaseHTTPRequestHandler):
                     elif path.endswith('/conversation'):result=chats.conversation(app.sources,param('id'),int(param('after','-1')),int(param('limit','30')))
                     elif path.endswith('/message'):result=chats.message(app.sources,param('id'),int(param('offset','0')),int(param('limit','10000')))
                     else:raise Refusal('not_found','Unknown chat reader route.',404)
+                elif path=='/v1/dreamer/media/coverage':
+                    from .media_coverage import coverage
+                    result=coverage(app)
                 elif path=='/v1/dreamer/media/delivery/items':
                     from .media_delivery import inventory
                     result=inventory(app,param('lane','stills'),param('state'),param('after'),int(param('limit','30')))

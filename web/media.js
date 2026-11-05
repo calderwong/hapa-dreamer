@@ -1,5 +1,6 @@
 'use strict';
 async function loadMedia(container){
+ await loadMediaCoverage(container);
  const delivery=panel('Native media selections & results');delivery.append(el('p','','Freeze exact Photos identities and follow their saved original, index and evidence receipts inside a dreaming cycle.'),button('Track native media delivery',openMediaDelivery));container.append(delivery);
  const p=panel('Explore indexed photos & videos');
  p.append(el('p','muted','Search saved analysis and inspect exact media references, then cultivate selected evidence with turns. Browsing does not start backup or indexing.'));
@@ -75,4 +76,31 @@ function mediaCoverageNodes(raw){
  let coverage;try{coverage=JSON.parse(raw);}catch{return [el('p','muted','Native coverage detail is incomplete in this bounded receipt. Open exact evidence for the full retained analysis.')];}
  if(!coverage||typeof coverage!=='object')return [el('p','muted','Coverage: '+String(coverage))];
  return Object.entries(coverage).map(([name,value])=>{const p=el('div','source-row');p.append(el('h3','',name.replaceAll('_',' ')));if(value&&typeof value==='object'){if(value.state)p.append(badge(value.state));if(value.limitations)p.append(el('p','prose',String(value.limitations)));if(value.quality_qualified===false)p.append(el('p','muted','Quality not yet qualified by the native owner.'));p.append(jsonDetails('Exact native coverage fields',value));}else p.append(el('p','muted',String(value)));return p;});
+}
+
+
+async function loadMediaCoverage(container){
+ const section=panel('Photo & video coverage');const state=el('p','loading','Reading saved native census and controls…');state.setAttribute('role','status');section.append(state);container.append(section);
+ try{const result=await api('/v1/dreamer/media/coverage');state.className='muted';state.textContent='Saved owner records checked '+date(result.observed_at)+'. '+result.scope;
+  for(const lane of result.lanes){const p=panel(lane.lane==='stills'?'Photos · original stills':'Videos · original movies');p.append(badge(lane.state));
+   if(lane.state==='unavailable'){p.append(el('p','feedback error',lane.reason),jsonDetails('Unavailable source reason',lane));section.append(p);continue;}
+   const c=lane.initial_census,suffix=lane.lane==='stills'?'photos':'videos',whole=lane.extended_census;
+   p.append(el('h3','','Initial frozen census'),el('p','prose',c['visible_'+suffix].toLocaleString()+' visible identities · '+c['admitted_'+suffix].toLocaleString()+' admitted additions · '+c['unadmitted_'+suffix].toLocaleString()+' additions left outside that selection'),el('p','muted','Frozen '+date(c.frozen_at)+'. '+c.count_basis));
+   if(lane.lane==='stills')p.append(el('p','muted',(c.legacy_verified_visible??'Unknown')+' previously verified visible · '+(c.legacy_unverified_visible??'Unknown')+' previously unverified visible. These are historical census categories, not this cycle’s new index results.'));
+   if(whole){p.append(el('h3','','Extended frozen video census'),badge(whole.state));
+    if(whole.summary){p.append(el('p','prose',whole.membership_count.toLocaleString()+' frozen identities · '+whole.journal_members_matched.toLocaleString()+' matched in this cycle · '+whole.summary.unadmitted_videos.toLocaleString()+' not yet admitted'),el('p','muted','Membership frozen '+date(whole.membership_frozen_at)+'; final accepted page '+date(whole.last_page_at)+'. '+whole.accepted_pages+' pages acknowledged. This is admission coverage, not completed backup or analysis.'));}
+    else p.append(el('p','muted',whole.reason||'No acknowledged extension receipt is available; the initial census is retained.'));
+    p.append(jsonDetails('Extended census receipts and reconciliation',whole));}
+   p.append(el('h3','','Current cycle outcomes'),el('p','prose',Object.entries(lane.current_cycle_counts).map(([k,v])=>v.toLocaleString()+' '+k.replaceAll('_',' ')).join(' · ')),el('p','muted',lane.current_cycle_items.toLocaleString()+' journal identities · event watermark '+lane.event_watermark+' · original deadline '+date(lane.cycle.deadline)));
+   for(const hold of lane.holds)p.append(el('p','feedback error',hold.reason));
+   p.append(el('h3','','Resource exclusions & unknown coverage'));
+   const list=el('ul');for(const x of lane.excluded_resources)list.append(el('li','prose',x.resource+': '+x.reason+' Excluded count: unknown.'));p.append(list);
+   p.append(el('h3','','Analysis and protection'));
+   for(const [key,label] of [['semantic_progress','Semantic analysis'],['video_progress','Legacy window analysis']]){const v=lane.progress[key];if(v)p.append(el('p','muted',label+': '+v.assets+' planned assets; '+(v.processed_us/3600000000).toFixed(2)+' / '+(v.planned_us/3600000000).toFixed(2)+' planned source hours processed. This does not establish full understanding.'));}
+   p.append(el('p','muted',lane.progress.index_recovery||'Independent index protection is not established by these journal counts.'));
+   const recovery=lane.receipts.recovery;p.append(el('p','muted',recovery.data?'Historical recovery receipt: '+recovery.data.state+' at '+date(recovery.data.verified_at)+'. Its recorded cutoff does not cover all current results.':'No readable historical recovery receipt at this route.'));
+   const control=lane.receipts.controls.data;p.append(el('p','muted','Native controls: '+(control?['pause','index_paused','stop_now'].map(k=>k.replaceAll('_',' ')+': '+(typeof control[k]==='boolean'?String(control[k]):'unknown')).join(' · '):'unknown')+'. No start or resume action is performed here.'));
+   p.append(jsonDetails('Exact census, controls, permission and recovery receipts',lane),jsonDetails('Native owner routes',lane.route));for(const gap of lane.gaps)p.append(el('p','muted',gap));section.append(p);
+  }
+ }catch(e){state.className='feedback error';state.textContent=e.message+' Other media discovery remains available.';}
 }
