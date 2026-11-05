@@ -94,6 +94,8 @@ def prepare(app, p, key):
              'owner':'hapa-second-brain', 'owner_config':config, 'author':author, 'source_refs':r['source_refs'],
              'max_apply_attempts':3, 'max_checks':12, 'deadline':time.time()+86400, 'visibility':'local-private', 'canon':'not_promoted'}
         permission(app, db, m)
+        from .lineage import require_current
+        require_current(app,db,{'kind':'record',**m['record']})
         if db.execute('SELECT status FROM runs WHERE id=?', (m['research_run'],)).fetchone()[0] != 'completed':
             raise Refusal('research_incomplete', 'Research must be completed before knowledge delivery.')
         evidence = [unpack(db.execute('SELECT * FROM evidence WHERE id=?', (ref,)).fetchone()) for ref in r['source_refs']]
@@ -184,6 +186,8 @@ def advance(app,p,key):
             raise Refusal('delivery_in_flight','An owner action has a live saved lease; at most one delivery child is admitted.')
         if u['lease_until']>clock:raise Refusal('delivery_in_flight','An owner action may still be active; inspect its saved lease before reconciliation.')
         if mode=='apply':
+            from .lineage import require_current
+            require_current(app,db,{'kind':'record',**m['record']})
             if r['status']!='ready' or clock-u.get('checked_at',0)>60:raise Refusal('fresh_check_required','Run a fresh owner check before applying; ambiguous writes require reconciliation first.')
             if len(u['attempts'])>=m['max_apply_attempts'] or clock>=m['deadline']:raise Refusal('delivery_budget_exhausted','Delivery attempt/deadline allowance is exhausted; receipts remain visible.')
             u['attempts'].append({'request_key':key,'at':now(),'status':'intent_recorded'})

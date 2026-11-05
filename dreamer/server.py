@@ -15,7 +15,7 @@ from . import reading
 from . import library
 from . import truth
 from . import work
-from . import visibility
+from . import visibility, lineage
 from . import semantic
 from . import research, knowledge
 
@@ -26,6 +26,7 @@ STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
 STATIC['/library.js']=('library.js','text/javascript; charset=utf-8')
 STATIC['/intentions.js']=('intentions.js','text/javascript; charset=utf-8')
 STATIC['/work.js']=('work.js','text/javascript; charset=utf-8')
+STATIC['/lineage.js']=('lineage.js','text/javascript; charset=utf-8')
 STATIC['/visibility.js']=('visibility.js','text/javascript; charset=utf-8')
 STATIC['/knowledge.js']=('knowledge.js','text/javascript; charset=utf-8')
 STATIC['/research.js']=('research.js','text/javascript; charset=utf-8')
@@ -125,6 +126,10 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/overview':result=app.overview()
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
+                elif path=='/v1/dreamer/lineage':result=lineage.audit(app,int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('affected','true')!='false')
+                elif path=='/v1/dreamer/lineage/detail':result=lineage.detail(app,{'kind':param('kind'),'id':param('id'),'revision':int(param('revision')) if param('revision') else None})
+                elif path=='/v1/dreamer/lineage/history':result=lineage.history(app,int(param('before')) if param('before') else None)
+                elif path=='/v1/dreamer/lineage/event':result=lineage.event_detail(app,int(param('seq')))
                 elif path=='/v1/dreamer/visibility':result=visibility.snapshot(app)
                 elif path=='/v1/dreamer/visibility/history':result=visibility.history(app,int(param('before')) if param('before') else None)
                 elif path=='/v1/dreamer/visibility/observation':result=visibility.history_detail(app,int(param('seq','0')))
@@ -160,7 +165,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md'}
+                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -168,6 +173,8 @@ class Handler(BaseHTTPRequestHandler):
                 body=self.body();key=self.headers.get('Idempotency-Key','')
                 if not 8<=len(key)<=200:raise Refusal('request_key_required','A stable request key is required.',400)
                 if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
+                elif path=='/v1/dreamer/lineage/review':result=lineage.review(app,body,key)
+                elif path=='/v1/dreamer/lineage/observe':result=lineage.observe(app,key)
                 elif path=='/v1/dreamer/visibility/observe':result=visibility.observe(app,key)
                 elif path=='/v1/dreamer/visibility/library':result=visibility.inspect_library(app,body,key)
                 elif path=='/v1/dreamer/records':result=app.save_record(body,key)

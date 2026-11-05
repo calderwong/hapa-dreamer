@@ -100,3 +100,8 @@ See [research execution and qualification](docs/RESEARCH_EXECUTION.md).
 write intent and owner receipts, and requires a separate readback before showing
 acknowledged. Inspect the payload, attempts and unresolved failures from the dossier
 or Dreaming history. See [delivery scope and recovery](docs/KNOWLEDGE_DELIVERY.md).
+
+**Changes & Lineage** traces observed changes into frozen outputs, preserves old
+citations and shows review/unknown states in records, runs, queues and context.
+Inspect both source versions, save an attributed review, and browse immutable
+observations and earlier assessments. See [lineage scope and limits](docs/LINEAGE.md).

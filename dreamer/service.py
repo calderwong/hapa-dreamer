@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -50,6 +50,8 @@ class Dreamer:
             sources = [unpack(r) for r in db.execute('SELECT * FROM sources ORDER BY id')]
             counts = {r[0]: r[1] for r in db.execute('SELECT r.kind,count(*) FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision GROUP BY r.kind')}
             runs = [self.run_summary(db,unpack(r)) for r in db.execute('SELECT * FROM runs ORDER BY updated_at DESC LIMIT 10')]
+            from .lineage import attach
+            attach(self,db,runs,'run')
             queue = {r[0]: r[1] for r in db.execute('SELECT state,count(*) FROM queue GROUP BY state')}
             last = db.execute('SELECT at FROM events ORDER BY seq DESC LIMIT 1').fetchone()
         for source in sources:
@@ -243,6 +245,8 @@ class Dreamer:
                 if unavailable:
                     item['title']='Restricted authored record' if item.get('visibility',{}).get('category','restriction')=='restriction' else 'Unavailable authored record'
                     item['body']={'withheld':item.get('visibility',{}).get('reason','Source restricted; inspect the owner policy.')}
+            from .lineage import attach
+            attach(self,db,items,'record')
         return {'items':items,'scope':'latest authored revisions; prior editions retained','visibility':{'excluded_count':sum(bool(i['restricted_sources']) for i in items),'audit_route':'/v1/dreamer/visibility','scope':'displayed page; prior editions remain separately readable'}}
 
     def record(self, record_id, revision=None):
@@ -275,6 +279,8 @@ class Dreamer:
                     except Refusal:
                         state['current_status']='restricted';state['current_revision']=None
                     row['objective_states'].append(state)
+            from .lineage import attach
+            attach(self,db,[row],'record')
             row['history']=[dict(r) for r in db.execute('SELECT revision,at,digest FROM records WHERE id=? ORDER BY revision',(record_id,))]
         return row
 
@@ -393,6 +399,8 @@ class Dreamer:
                     from .visibility import reason
                     issue=reason(exc);item['visibility']={'rule':'inherited_record_guard',**issue,'audit_route':'/v1/dreamer/visibility'}
                     item['body']={'name':'Restricted design' if issue['category']=='restriction' else 'Unavailable design','withheld':issue['reason']};item['state']='source_restricted' if issue['category']=='restriction' else 'source_unavailable'
+            from .lineage import attach
+            attach(self,db,items,'queue')
             return {'items':items,'scope':'design queue; no model dispatch installed'}
 
     def runs(self, after=0, limit=30):
@@ -400,6 +408,8 @@ class Dreamer:
         with self.store.connect() as db:
             rows=list(db.execute('SELECT rowid,* FROM runs WHERE rowid>? ORDER BY rowid LIMIT ?',(after,limit+1)))
             items=[self.run_summary(db,unpack(row)) for row in rows[:limit]]
+            from .lineage import attach
+            attach(self,db,items,'run')
         return {'items':items,'next_cursor':items[-1]['rowid'] if len(rows)>limit else None}
 
     def run_summary(self,db,item):
@@ -458,6 +468,8 @@ class Dreamer:
                     verify_files(m);run['prepared_document']=(Path(m['folder'])/'dossier.md').read_text()
                 except (Refusal,OSError,ValueError) as exc:
                     run['payload_visibility']={'reason':str(exc),'audit_route':'/v1/dreamer/visibility'}
+            from .lineage import attach
+            attach(self,db,[run],'run')
         return run
 
     @staticmethod

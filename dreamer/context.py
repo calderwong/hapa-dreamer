@@ -31,7 +31,7 @@ def compile_packet(app,purpose,max_bytes):
     # Record readers enforce inherited source restrictions before returning bodies.
     records=app.records(limit=100)['items'];visible=[r for r in records if not r.get('restricted_sources')]
     refs=[{'id':r['id'],'revision':r['revision'],'kind':r['kind'],'title':r['title'][:180],'digest':r['digest'],
-           'evidence_ids':r['source_refs'],'route':'/v1/dreamer/records/detail?id='+r['id']+'&revision='+str(r['revision'])} for r in visible]
+           'evidence_ids':r['source_refs'],'lineage':{'state':r.get('lineage',{}).get('state','unknown'),'impact_digest':r.get('lineage',{}).get('impact_digest')},'route':'/v1/dreamer/records/detail?id='+r['id']+'&revision='+str(r['revision'])} for r in visible]
     latest={}
     for r in visible:
         if r['kind'] not in latest:latest[r['kind']]={k:r[k] for k in ['id','revision','digest']}
@@ -43,14 +43,15 @@ def compile_packet(app,purpose,max_bytes):
                 'missing_families':[r['label'] for r in coverage['items'] if not r['observations']],
                 'limit':'Known source families and saved observations are not a complete account/window census.'},
             'record_counts':overview['record_counts'],'latest_synopsis':({'id':synopsis['id'],'revision':synopsis['revision'],'text':synopsis['body']['text'],
-                'word_count':synopsis['body']['word_count'],'evidence_ids':synopsis['source_refs']} if synopsis else None),
+                'word_count':synopsis['body']['word_count'],'lineage':synopsis.get('lineage',{'state':'unknown'}),'evidence_ids':synopsis['source_refs']} if synopsis else None),
             'media_controls':media,'card_queue':overview['card_queue'],
             'visibility':{'excluded_authored_records':len(records)-len(visible),'scope':'latest 100 authored records considered by this packet','audit_route':'/v1/dreamer/visibility','reason':'Restricted or unavailable lineage omitted from content; exact rules, causes and observed history are available in Hidden & Restricted.'},
-            'recent_runs':[{'id':r['id'],'state':r['effective_state'],'purpose':r['purpose'],'last_change':r['updated_at'],'route':'/v1/dreamer/runs/detail?id='+r['id']} for r in overview['runs']],
+            'recent_runs':[{'id':r['id'],'state':r['effective_state'],'purpose':r['purpose'],'last_change':r['updated_at'],'lineage_state':r.get('lineage',{}).get('state','unknown'),'route':'/v1/dreamer/runs/detail?id='+r['id']} for r in overview['runs']],
             'controls':['Native pauses, deadlines, privacy and owner delivery controls remain binding; this packet grants no new authority.',
                         'No model/capture/media dispatch or paid budget is supplied by this handoff.',
                         'Fresh-read current Hapa grounding and execution instructions before acting.',
                         'Local event integrity is verified separately from independent-device recovery.'],
+            'lineage_rule':'Newer source observations and authored editions flag affected frozen descendants; exact historical content is retained. Inspect /v1/dreamer/lineage before new dispatch. This is a saved-observation comparison, not a live-source census.',
             'truth_rule':'Facts, source reports, inference, creative Lore and authored review overlays retain their own status. Original observation time is not current operational proof.',
             'next_action':'Continue exact history/intent comparison and evidence-linked work prioritization using the three-owner review. Qualify passive Graphify reads and conflict-safe board apply before dispatch; preserve native holds.',
             'latest_by_kind':latest,'record_expansion':'GET /v1/dreamer/records/detail?id=ID&revision=REVISION; exact membership/evidence is checked at read time.',

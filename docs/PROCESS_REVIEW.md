@@ -149,3 +149,8 @@ Knowledge delivery adds one explicit owner CLI child. The complete bounded proce
 storage, timeout, recovery and visibility review is in [KNOWLEDGE_DELIVERY.md](KNOWLEDGE_DELIVERY.md).
 Source recovery baseline: Dreamer 726fbb1 and Second Brain d5ffaf5; native originals
 remain unchanged. This route is independent of paused capture/media dispatch.
+
+Observed lineage adds no process path or native write. Its metadata/response/event
+ceilings, current scope, replay and retained recovery boundaries are declared in
+[LINEAGE.md](LINEAGE.md). Fresh shared grounding, Agent Start, app standards,
+storage placement and durable/process protocols were read in this context.

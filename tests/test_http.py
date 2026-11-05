@@ -115,6 +115,17 @@ class HttpTests(unittest.TestCase):
         h=self.first_party();h['Content-Length']='2'
         self.assertEqual(self.request('POST','/v1/session',h,'{}')[0],403)
 
+    def test_lineage_observation_and_exact_event_are_authenticated_and_replayable(self):
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-lineage-observe'}
+        self.assertEqual(self.request('GET','/v1/dreamer/lineage')[0],401)
+        self.assertEqual(self.request('GET','/lineage.js')[0],200)
+        self.assertEqual(self.request('GET','/v1/dreamer/lineage',h)[0],200)
+        first=self.request('POST','/v1/dreamer/lineage/observe',h,'{}')
+        self.assertEqual(first[0],200);self.assertEqual(json.loads(first[2]),json.loads(self.request('POST','/v1/dreamer/lineage/observe',h,'{}')[2]))
+        event=json.loads(self.request('GET','/v1/dreamer/lineage/history',h)[2])['items'][0]
+        status,_,body=self.request('GET','/v1/dreamer/lineage/event?seq='+str(event['seq']),h)
+        self.assertEqual(status,200);self.assertEqual(json.loads(body)['payload']['affected'],[])
+
     def test_payload_bounds_and_invalid_json_leave_history_unchanged(self):
         auth={'Authorization':'Bearer '+self.token}
         before=self.request('GET','/v1/dreamer/history/verify',auth)[2]

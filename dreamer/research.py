@@ -43,6 +43,8 @@ def prepare(app,p,key):
         if not r or r['kind']!='research_brief':raise Refusal('brief_required','Select an exact frozen research brief.',400)
         b=json.loads(r['body']);app.permitted_record(db,r['id'],r['revision'])
         if parse_deadline(b['allowance']['deadline'])-time.time()<3:raise Refusal('deadline_expired','The frozen brief deadline cannot admit research.')
+        from .lineage import require_current
+        require_current(app,db,{'kind':'record','id':r['id'],'revision':r['revision']})
         prior=db.execute("SELECT id FROM runs WHERE json_extract(manifest,'$.kind')='research' AND json_extract(manifest,'$.brief.id')=? AND json_extract(manifest,'$.brief.revision')=?",(r['id'],r['revision'])).fetchone()
         if prior:raise Refusal('research_already_prepared','This exact brief already has a run: '+prior['id']+'. Reuse it; preparation cannot reset limits.')
         m={'kind':'research','brief':{'id':r['id'],'revision':r['revision'],'digest':r['digest']},'plan':b,'source_refs':json.loads(r['source_refs']),'source_config':{sid:digest(app.sources.config[sid]) for sid in b['source_policy']['local_sources']},'deadline':b['allowance']['deadline'],'seconds':b['allowance']['seconds'],'max_cost_usd':b['allowance']['max_cost_usd'],'provider_authority':'none; only no-additional-provider-dispatch research admitted','max_attempts_per_pass':3,'max_lease_seconds':300,'commit_reserve_seconds':2,'execution':'agent_assisted; no process or provider launch','protection':'local durable transaction; independent-device recovery not qualified'}
@@ -60,6 +62,8 @@ def claim(app,p,key):
     if p.get('additional_provider_cost_usd',0)!=0:raise Refusal('provider_not_authorized','A brief ceiling is not provider spending authority.',403)
     def admit(db):
         r=load(db,p.get('run_id'));m=r['manifest'];rows=units(db,r['id']);permission(app,db,m,rows)
+        from .lineage import require_current
+        require_current(app,db,{'kind':'record',**m['brief']})
         if r['status'] not in {'prepared','running'}:raise Refusal('research_not_active','Research is '+r['status']+'; no pass admitted.')
         if any(u['status']=='leased' for u in rows):raise Refusal('lease_in_flight','Inspect or reconcile the existing pass before another claim.')
         left=m['seconds']-charge(rows)

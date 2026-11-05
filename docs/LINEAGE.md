@@ -1,0 +1,94 @@
+# Changes, consequences and preserved history
+
+Status: implemented bounded projection; full ecosystem correction and recovery
+qualification remain open. Contract: `hapa.dreamer.lineage-impact.v1`.
+Owner: Dreamer for this audit and its reviews; originals retain native custody.
+
+The dashboard's **Changes & Lineage** view compares saved source observations and
+exact authored editions. It follows evidence into narrative members, intentions,
+story targets, research briefs/checkpoints/results, knowledge deliveries, Card
+sets, illustration preparations and queue entries. It never substitutes a newer
+edition into frozen history. Multiple paths to one changed source count as one
+cause, not independent supporting evidence.
+
+States distinguish no observed change, needs review, reviewed for frozen scope,
+unknown, unavailable and restricted. A newer observation or authored edition is
+an applicability question, not proof that an earlier statement was false. An
+identity absent from a bounded snapshot is unknown, not deleted. Unchanged task
+content with only a newer board receipt is equivalent for this audit. Native
+message/Library/semantic revision checks remain in their exact-source readers;
+this saved-observation comparison is not a live-source census.
+
+Each impact exposes its original identity, replacement references, exact frozen
+dependencies, affected descendants and coverage limits. Existing content/detail
+views and context packets carry impact status. The Overview counts current
+authored heads, runs and queue items separately from historical evidence. Current
+source-access checks can further refuse prose while retaining operational
+identities/reasons and a link to Hidden & Restricted. Graph counts do not claim to
+be a native privacy census.
+
+An attributed review binds to the target edition and exact impact digest. Choose
+needs revision, defer, or still valid for frozen historical scope. A later source
+change requires a new review. A review cannot clear unknown/unavailable/restricted
+coverage, override source policy, replace evidence or clear descendants. Reviews
+are authored assessments, not authenticated identity or canon acceptance.
+
+**Record impact observation** explicitly saves compact affected identities,
+states, counts, coverage and prior watermark. Repeated unchanged observations
+do not append duplicate events. Observation/review history is paged and each
+saved event is inspectable, including earlier review explanations after a newer
+impact. Current access applies to historical review prose; operational metadata
+remains visible. Reading a page does not write an event or start a worker.
+
+New research preparation/claims and knowledge preparation/writes require an
+observed-current or explicitly reviewed frozen input. Already accepted research
+results remain readable and can finish; exact owner readback can reconcile an
+earlier write despite later observed changes. Source withdrawal still applies.
+Native article retraction and automatic corrected-output regeneration are open.
+
+## UI, API and CLI
+
+Authenticated GET routes under `/v1/dreamer/lineage`: root (after, limit,
+watermark, affected), `/detail` (kind, id, revision), `/history` (before), `/event`
+(seq). POST `/review` takes target, impact_digest, author, decision, reason;
+POST `/observe` has an empty object. Writes require an idempotency key. Pagination
+refuses a changed audit watermark rather than combining inconsistent pages.
+
+CLI: `lineage [--after N --limit N --watermark HASH --all]`, `lineage-detail KIND ID
+[--revision N]`, `lineage-history [--before N]`, `lineage-event SEQ`,
+`lineage-review FILE --request-key KEY`, `observe-lineage --request-key KEY`.
+Write commands support `--dry-run`. All surfaces use the same domain functions.
+
+## Bounds, process and recovery
+
+No new child, thread, provider, network request or native writer. Saved metadata
+selection: 4,000 evidence rows; 1,000 each record editions/runs/queue items; 128
+sources; 64,000 research references. Each selected collection and their combined
+serialized representation are capped at 4 MiB; expanded graph is capped at 4 MiB
+and 100,000 edges. These are serialized metadata bounds, not an RSS limit. Python
+objects, combined checks and intermediate reference lists add transient memory.
+Depth 64 and 256 causes per target have explicit unknown/omission notices.
+Up to 1,000 most recent reviews resolve current assessments; older events remain
+paged history. More extensive graph/audit scope requires a separate bounded design.
+
+Page limit 100, default 40; result ceiling 240 KiB. A large impact may require a
+smaller page. Descendant details return at most 100 with total/omitted counts.
+Observations admit at most 1,000 affected outputs and 200 KiB per event. Events
+use existing transaction/idempotency and aggregate 128 MiB private storage cap
+with 8 MiB reserve; no media/corpus copies or new snapshots. Source rollback is
+bb6c47c and the retained immutable event/record prefix. This does not qualify
+independent-device recovery or complete runtime rollback.
+
+Initial real scope: 2,110 evidence observations, 29 authored editions, four runs,
+one queue item, 17 sources. Audit measured 0.064 seconds on this Mac; this is one
+bounded measurement. Nine current outputs needed review; one broad prior review
+hit the 256-cause limit and correctly remained unknown. No inference of lost work.
+
+Verification covers changed sources through the full hierarchy, immutable prior
+editions, shared-cause deduplication, review replay and later invalidation,
+restriction-safe historical review, audit pagination/observation replay, context
+qualifiers, unchanged-task receipt equivalence, held research claims and continued
+owner readback. The 99-case source suite had one new HTTP assertion fail solely
+on JSON key order; after correcting it, all nine HTTP cases passed. The other 98
+cases and six transport cases passed. This is scoped evidence, not full-board
+completion or a claim of ecosystem-wide monitoring.

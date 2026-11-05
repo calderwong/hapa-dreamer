@@ -121,3 +121,15 @@ class KnowledgeTests(unittest.TestCase):
         with patch('dreamer.knowledge.invoke') as invoke:
             with self.assertRaises(Refusal) as exc:self.action('check','knowledge-overlap-refused')
             self.assertEqual(exc.exception.code,'delivery_in_flight');invoke.assert_not_called()
+
+    def test_observed_change_holds_new_write_but_allows_prior_write_readback(self):
+        self.action('check','knowledge-lineage-precheck')
+        self.action('apply','knowledge-lineage-write')
+        self.source.write_text('New evidence changes the applicability of the earlier dossier.')
+        self.app.refresh(['source'],'knowledge-lineage-refresh')
+        with patch('dreamer.knowledge.invoke') as invoke:
+            with self.assertRaises(Refusal) as e:self.action('apply','knowledge-lineage-held')
+            self.assertEqual(e.exception.code,'lineage_review_required');invoke.assert_not_called()
+        self.assertEqual(self.action('check','knowledge-lineage-reconcile')['state'],'acknowledged')
+        run=self.app.run(self.rid);self.assertEqual(run['lineage']['state'],'needs_review')
+        self.assertEqual(run['delivery_telemetry']['apply_attempts'],1)
