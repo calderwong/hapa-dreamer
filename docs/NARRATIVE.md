@@ -76,3 +76,42 @@ Native flags remain at their owner; local curation cannot override them.
 Full native narrative publication, cycle-generated proposals and independent
 compression-quality acceptance remain separately tracked work. Authored local
 curation must not imply that every source or historical period was covered.
+
+## Selected live qualification — November 4, 2026 (Pacific)
+
+Source 97d6cdd introduced the shared contract. Eight real authored editions use
+three pinned human messages and one pinned Library Volume. The selected synopsis
+record:913620dcded5fc8db24c8f19 edition2 contains261 words; a Codex-attributed UI
+review selected it locally. Volume record:5321e2f8271ad5b60f7e51c1 edition1 was
+accepted and sealed through the UI. Its seven exact record editions cite four
+native identities. The prior Book edition still pins the prior Chapter edition;
+corrections did not rewrite earlier membership or sources.
+
+The Library comparison preserves its packet-scoped absence statement alongside
+the recovered original human Avatar request. It explicitly leaves implementation
+unverified and model interpretation non-independent. An undated creative entry
+links to its factual sibling. These are four selected origins, not an ecosystem
+history census or independent human quality acceptance.
+
+UI qualification covered selected synopsis acceptance, volume review/seal,
+readable private export, keyboard Escape and390px layout (body390, main379).
+Default viewport restored; no captured browser warnings/errors. The selected
+seven-edition export serialized37,233bytes. Context retained the accepted synopsis
+within23,568bytes of its24,000-byte budget before the later Card candidate.
+Evidence and private receipts remain in ignored data; screenshot is at the
+workspace outputs/hapa-dreamer/NARRATIVE_PREVIEW.png.
+
+Tests:123 cases passed in4.627s; nine narrative cases passed after exact-member
+input validation; six browser-transport cases passed. Coverage includes500/501
+non-ASCII-whitespace boundaries, accepted-old versus draft-new selection,
+optimistic review conflicts, malformed references, amendment/seal preservation,
+withdrawal visibility, private export and replay after reopening. Existing HTTP
+and sequential process-interruption fixtures ran; this adds no independent-disk
+restore or new process-kill claim. User-facing previews explicitly say when they
+are excerpts and route to the complete exact edition.
+
+Lore co-production also prepared The Source Lantern: six-field candidate
+record:cd613c96c24bacdeded77909 edition1, exact set record:bda98a4c171d1fecd5e05921,
+design-review run art:1ce6aa72747b830f69d4736f. It retains the image prompt and
+same-source narrative references. Model selection is visibly pending; no provider
+was called and no native durable Card, origin core or artwork is claimed.

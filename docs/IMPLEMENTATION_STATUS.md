@@ -286,3 +286,16 @@ the new authenticated HTTP route are included in 114 passing source cases; six
 transport cases pass. The real UI saved a query and two-record frozen selection,
 reopened exact research with lineage/receipt states, and passed keyboard/narrow
 layout inspection. See DISCOVERY.md for scope, bounds and limitations.
+
+## Narrative curation and maintained synopsis — November 4, 2026
+
+Typed entries, ordered Chapter/Book/Volume manifests, attributed local reviews,
+sealed editions, preserved amendments and last-accepted synopsis selection now
+share UI/API/CLI. Timeline/layer filtering, exact sources, explicit omissions,
+change cursor, backlinks and selected private export are available. Real Turn
+and Library evidence seeded eight editions and a261-word accepted local synopsis.
+The UI sealed a selected Volume; its earlier Book/Chapter history remains pinned.
+A six-field Source Lantern candidate and image prompt entered a design-review
+queue with model selection pending. See NARRATIVE.md for scoped qualification.
+Full-cycle proposals, media cultivation and complete narrative acceptance remain
+open; these local reviews do not claim user acceptance or native publication.
