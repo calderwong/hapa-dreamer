@@ -11,7 +11,9 @@ receipts into the queue. Paid execution and remaining shared dashboard scope
 remain open. See [Card owner handoff](docs/CARD_OWNER.md).
 Native Hell Week output now connects through explicit six-field review to the
 same design/set/queue workflow; original evidence and warnings stay attached.
-See [native Card review](docs/NATIVE_CARDS.md).
+See [native Card review](docs/NATIVE_CARDS.md). Overview and Cards now open
+a [saved artwork gallery](docs/ARTWORK.md), with original prompts, model settings
+and native custody receipts. Images are read from the existing external store.
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.
@@ -63,7 +65,7 @@ python3 -B -m dreamer context --purpose 'Continue the Dreamer build'
 python3 -B -m dreamer verify-history
 ```
 
-`save-record FILE --request-key KEY` and `prepare-card-run FILE --request-key KEY` use the same validation as the UI/API. Dry-run reports intended effects without applying writes; full domain validation occurs on apply. Native generation is not connected. Records remain drafts/candidates until their appropriate review and owner delivery.
+`save-record FILE --request-key KEY` and `prepare-card-run FILE --request-key KEY` use the same validation as the UI/API. Dry-run reports intended effects without applying writes; full domain validation occurs on apply. Native design intake and saved artwork reads are connected; paid execution remains with the native owner. Records remain drafts/candidates until their appropriate review and owner delivery.
 
 Authenticated API: `/capabilities`, `/v1/dreamer/overview`, `/sources`, `/evidence`, `/records`, `/queue`, `/context`, `/ledger/search`, `/ledger/message`; explicit POST actions are `/refresh`, `/records`, `/evidence/pin` and `/card-runs/prepare`. API clients read the private ignored credential from `data/api-token`; never paste it into the browser. The browser uses a bounded HttpOnly session through `/v1/session`.
 

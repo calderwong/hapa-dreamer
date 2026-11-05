@@ -25,12 +25,12 @@ async function nativeCardDetail(run_id,ordinal){
  showDetail('Native Card',[el('p','loading','Reading exact native output…')]);
  try{const d=await api('/v1/dreamer/native-cards/design?'+new URLSearchParams({run_id,ordinal})),form=el('form'),status=el('p','muted',d.missing_fields.length?'Needs completion: '+d.missing_fields.join('; '):'All fields still require explicit review.');status.setAttribute('role','status');
  const save=el('button','hapa-btn','Pin for six-field review');save.type='submit';form.append(field('author','Review attribution','text','Codex /root'),status,save);
- showDetail(d.draft.name,[el('p','prose',d.draft.description),...nativeOutputNodes(d.raw),d.existing_design?button('Open existing reviewed Dreamer design',()=>recordDetail(d.existing_design)):form],'Saved native output · '+d.native_state);
+ showDetail(d.draft.name,[el('p','prose',d.draft.description),...artworkNodes(d),...nativeOutputNodes(d.raw),d.existing_design?button('Open existing reviewed Dreamer design',()=>recordDetail(d.existing_design)):form],'Saved native output · '+d.native_state);
  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;status.textContent='Pinning this exact native edition…';try{const r=await api('/v1/dreamer/native-cards/pin',{run_id,ordinal,revision:d.revision,author:new FormData(form).get('author')},crypto.randomUUID());await recordDetail(r);}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
  }catch(e){showDetail('Native Card unavailable',[el('p','attention',e.message)]);}
 }
 function nativeCandidateDetail(r){
- const nodes=[el('p','prose',r.body.draft.description),...nativeOutputNodes(r.native_output),button('Complete six-field review',()=>nativeReviewEditor(r))];
+ const nodes=[button('Inspect native artwork and receipt',()=>nativeCardDetail(r.body.run_id,r.body.ordinal),true),el('p','prose',r.body.draft.description),...nativeOutputNodes(r.native_output),button('Complete six-field review',()=>nativeReviewEditor(r))];
  if(r.reviewed_design)nodes.push(button('Open reviewed design',()=>recordDetail(r.reviewed_design),true));
  showDetail(r.title,nodes,'Native candidate · original edition retained');
 }

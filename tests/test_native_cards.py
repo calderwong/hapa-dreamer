@@ -35,7 +35,7 @@ class NativeCardTests(unittest.TestCase):
         p=self.pin();r=self.app.record(p['id']);self.assertEqual(r['native_output']['design'],self.design)
         self.assertEqual(r['native_output']['source']['spans'],[{'start':3,'end':22}]);self.assertNotIn('image',r['native_output'])
         self.assertEqual(self.app.records(kind='card_design')['items'],[])
-        out=self.review(p);d=self.app.record(out['id']);self.assertEqual(d['body']['native_projection']['candidate']['id'],p['id'])
+        out=self.review(p);self.assertEqual(native.inspect(self.app,RID,0)['existing_design']['id'],out['id']);d=self.app.record(out['id']);self.assertEqual(d['body']['native_projection']['candidate']['id'],p['id'])
         self.assertEqual(d['body']['image_prompt'],self.design['image_prompt'])
         cardset=self.app.save_record({'kind':'card_set','title':'Native reviewed set','body':{'members':[{'id':out['id'],'revision':1}]}},'native-complete-set')
         run=self.app.prepare_card_run({'set_id':cardset['id'],'set_revision':1,'model':'fixture'},'native-complete-queue')

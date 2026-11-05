@@ -23,6 +23,7 @@ def main():
     p=sub.add_parser('save-discovery');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('saved-discovery');p.add_argument('--before',type=int)
     p=sub.add_parser('discovery-detail');p.add_argument('id')
+    p=sub.add_parser('native-card-artwork');p.add_argument('run_id');p.add_argument('ordinal',type=int);p.add_argument('--revision',required=True)
     p=sub.add_parser('native-card-runs');p.add_argument('--after',default='')
     p=sub.add_parser('native-card-designs');p.add_argument('run_id');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('native-card-design');p.add_argument('run_id');p.add_argument('ordinal',type=int)
@@ -217,9 +218,13 @@ def main():
         elif cmd=='refresh':
             selected=args.sources.split(',')
             result={'ok':True,'dry_run':True,'registered':all(s in app.sources.config for s in selected),'sources':selected,'effects':'Read selected native snapshots; write only Dreamer projections'} if args.dry_run else app.refresh(selected,args.request_key)
+        elif cmd=='native-card-artwork':
+            from . import artwork
+            raw=artwork.read(app,args.run_id,args.ordinal,args.revision)
+            result={'ok':True,'owner':'hapa-avatar-builder','bytes':len(raw),'sha256':__import__('hashlib').sha256(raw).hexdigest(),'mime_type':'image/png','scope':'Verified selected owner bytes; no media file saved'}
         elif cmd in {'native-card-runs','native-card-designs','native-card-design'}:
             from . import native_cards
-            result=native_cards.catalog(app.sources,args.after) if cmd=='native-card-runs' else (native_cards.designs(app.sources,args.run_id,args.after) if cmd=='native-card-designs' else native_cards.selected(app.sources,args.run_id,args.ordinal))
+            result=native_cards.catalog(app.sources,args.after) if cmd=='native-card-runs' else (native_cards.designs(app.sources,args.run_id,args.after) if cmd=='native-card-designs' else native_cards.inspect(app,args.run_id,args.ordinal))
         elif cmd in {'native-card-pin','native-card-review'}:
             from . import native_cards
             p=Path(args.file)

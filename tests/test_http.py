@@ -56,7 +56,7 @@ class HttpTests(unittest.TestCase):
 
     def test_native_card_routes_authentication_and_static(self):
         self.assertEqual(self.request('GET','/native-cards.js')[0],200)
-        for path in ('/runs','/designs','/design'):
+        for path in ('/runs','/designs','/design','/artwork'):
             self.assertEqual(self.request('GET','/v1/dreamer/native-cards'+path)[0],401)
         for path in ('/pin','/review'):
             self.assertEqual(self.request('POST','/v1/dreamer/native-cards'+path,{'Content-Length':'2'},'{}')[0],401)

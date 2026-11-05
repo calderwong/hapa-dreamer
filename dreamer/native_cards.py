@@ -78,20 +78,21 @@ def selected(sources,rid,ordinal,*,_run=None,_plan=None):
     missing=[k for k in ('name','description','flavor_text','image_prompt') if not draft[k]]
     if not draft['parameters'] and not draft['no_parameters_reason']:missing.append('parameters or explicit no-parameters reason')
     for i,a in enumerate(abilities):missing.extend('ability '+str(i+1)+' / '+k for k,v in a.items() if not v)
-    return {'owner':'hapa-avatar-builder','run_id':rid,'ordinal':ordinal,'card_id':card['id'],'revision':digest(raw),'raw':raw,'draft':draft,'missing_fields':missing,'existing_design':card.get('reviewedDesign',{}).get('source') if card.get('reviewedDesign',{}).get('sourceOwner')=='hapa-dreamer' else None,'state':'needs_design_review','native_state':card.get('state'),'native_registration':card.get('registration'),'observation':{'at':now(),'control_file_sha256':run_sha,'basis':'Exact saved owner fields; not independent factual validation or a live process check.'}}
+    return {'owner':'hapa-avatar-builder','run_id':rid,'ordinal':ordinal,'card_id':card['id'],'revision':digest(raw),'raw':raw,'draft':draft,'missing_fields':missing,'existing_design':card.get('reviewedDesign',{}).get('source') if card.get('reviewedDesign',{}).get('sourceOwner')=='hapa-dreamer' else None,'state':'needs_design_review','native_state':card.get('state'),'native_registration':card.get('registration'),'artwork':card.get('image'),'artwork_revision':digest(card.get('image')), 'observation':{'at':now(),'control_file_sha256':run_sha,'basis':'Exact saved owner fields; not independent factual validation or a live process check.'}}
 
 
-def designs(sources,rid,after=0):
+def designs(sources,rid,after=0,limit=12):
+    if type(limit) is not int or not 1<=limit<=12:raise Refusal('invalid_limit','Use a design page of 1–12 items.',400)
     if type(after) is not int or after<0:raise Refusal('invalid_ordinal','Use a nonnegative page offset.',400)
     snapshot=run(sources,rid);r=snapshot[0];plan=None
     if r['schema'].endswith('.v1') and r.get('cards'):
         _,root=config(sources);plan=read_file(root/rid/'source.json')
     count=len(r.get('cards',[])) if r['schema'].endswith('.v1') else r.get('totalCards',0);items=[]
-    for ordinal in range(after,min(after+12,count)):
+    for ordinal in range(after,min(after+limit,count)):
         try:
-            d=selected(sources,rid,ordinal,_run=snapshot,_plan=plan);items.append({k:d[k] for k in ('ordinal','card_id','revision','state','native_state','missing_fields','existing_design')}|{'title':d['draft']['name']})
+            d=selected(sources,rid,ordinal,_run=snapshot,_plan=plan);items.append({k:d[k] for k in ('ordinal','card_id','revision','state','native_state','missing_fields','existing_design','artwork','artwork_revision')}|{'title':d['draft']['name'],'models':d['raw']['models'],'native_registration':d['native_registration']})
         except (Refusal,OSError,ValueError) as e:items.append({'ordinal':ordinal,'title':'Unavailable native design','error':str(e)})
-    return {'run_id':rid,'name':r.get('name',rid),'items':items,'saved_designs':count,'next_offset':after+12 if after+12<count else None}
+    return {'run_id':rid,'name':r.get('name',rid),'items':items,'saved_designs':count,'next_offset':after+limit if after+limit<count else None}
 
 
 def pin(app,p,key):
@@ -100,14 +101,14 @@ def pin(app,p,key):
     author=required_text(p,'author',200)
     if d['revision']!=p.get('revision'):raise Refusal('native_design_changed','The native output changed. Inspect its new revision before pinning.')
     c,_=config(app.sources)
-    ev=evidence(SOURCE,d['run_id']+':'+d['card_id'],d['draft']['name'],'native_card',{'title':d['draft']['name'],'summary':d['draft']['description'],'scope':'Unreviewed native model output, not verified source facts.'},
+    ev=evidence(SOURCE,d['run_id']+':'+d['card_id'],d['draft']['name'],'native_card',{'title':d['draft']['name'],'models':d['raw']['models'],'native_registration':d['native_registration'],'summary':d['draft']['description'],'scope':'Unreviewed native model output, not verified source facts.'},
         {'kind':'native_card','path':c['path'],'run_id':d['run_id'],'ordinal':d['ordinal'],'native_revision':d['revision'],'raw':d['raw'],'adapter':ADAPTER},truth='native_model_output')
     rid='record:'+digest([ADAPTER,d['run_id'],d['card_id'],d['revision']])[:24]
     def save(db):
         if db.execute('SELECT 1 FROM records WHERE id=?',(rid,)).fetchone():return {'ok':True,'id':rid,'revision':1,'reused':True}
         db.execute('INSERT OR IGNORE INTO evidence(id,source_id,native_id,revision,kind,title,excerpt,locator,observed_at,source_time,truth) VALUES(?,?,?,?,?,?,?,?,?,?,?)',tuple(encoded(ev[k]) if k=='locator' else ev[k] for k in ['id','source_id','native_id','revision','kind','title','excerpt','locator','observed_at','source_time','truth']))
         body={'schema':CANDIDATE,'adapter':ADAPTER,'author':author,'native_revision':d['revision'],'run_id':d['run_id'],'ordinal':d['ordinal'],'card_id':d['card_id'],'draft':d['draft'],'missing_fields':d['missing_fields'],'state':'needs_design_review'}
-        return app.save_record({'id':rid,'kind':'card_candidate','title':d['draft']['name'] or 'Native Card candidate','body':body,'source_refs':[ev['id']]},key+':candidate',_db=db)
+        return app.save_record({'id':rid,'kind':'card_candidate','title':d['draft']['name'],'models':d['raw']['models'],'native_registration':d['native_registration'] or 'Native Card candidate','body':body,'source_refs':[ev['id']]},key+':candidate',_db=db)
     return app.store.mutation(key,p,save)
 
 
@@ -138,3 +139,18 @@ def candidate_detail(app,r):
         row=db.execute('SELECT revision FROM heads WHERE id=?',(rid,)).fetchone()
     r['reviewed_design']={'id':rid,'revision':row[0]} if row else None
     return r
+
+
+def inspect(app,rid,ordinal):
+    """Read native output and reconnect any exact, already-completed local review."""
+    d=selected(app.sources,rid,ordinal)
+    reviewed='record:'+digest([ADAPTER,d['run_id'],d['card_id']])[:24]
+    with app.store.connect() as db:
+        row=db.execute('SELECT r.id,r.revision,r.digest,r.body FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision WHERE r.id=?',(reviewed,)).fetchone()
+        if row:
+            import json
+            body=json.loads(row['body'])
+            if body.get('native_projection',{}).get('source_revision')==d['revision']:
+                app.permitted_record(db,row['id'],row['revision'])
+                d['existing_design']={k:row[k] for k in ('id','revision','digest')}
+    return d
