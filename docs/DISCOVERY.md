@@ -92,8 +92,9 @@ restored, sampled browser warnings/errors empty. Saved query and cohort are
 append-only private events with attributed author, current access and no provider
 or pipeline side effects. No blanket dashboard or full-cycle acceptance is claimed.
 
-Remaining DRM-43 scope includes related-discussion suggestion/review integration
-and final requirement-level search acceptance. Declared native metadata/date
+Related-discussion suggestion/review integration is qualified below. Remaining
+DRM-43 scope is final requirement-level search acceptance, including applicable
+capture-date and freshness ordering. Declared native metadata/date
 filtering now has an explicit bounded-window scope (below); capture dates remain
 in exact media detail rather than an invented single search timestamp.
 Saved-result facets and the concept → exact source → cohort/context journey are
@@ -339,3 +340,53 @@ pages retain their window digest, distinct identities and nonincreasing dates.
 Narrow body/form/coverage390/347/343px had no overflow; console sample empty.
 Proof: `native-order-acceptance.json`, `native-order-saved.png`, and
 `native-order-narrow.png`. Full DRM-43/application acceptance remains open.
+
+## Related discussions and attributed decisions — November 5
+
+Discussions → **Find related saved passages**, or any saved evidence detail →
+**Find related discussions**, finds other discussion/Library passages cited by
+the same current saved work. Each suggestion opens its exact passages and the
+supporting work edition, explains co-citation and preserves original attribution
+and dates. Native messages, captured export/task proxies and derived Library
+interpretations remain visibly distinct. This is an inferred navigation relation,
+not reconstruction of one conversation or evidence of agreement/causality.
+
+Suggestions group by the exact endpoint pair. Repeated citations are additional
+work references, not independent votes or fresh proposals. Existing decisions
+remain attached even when another work cites the pair. **Save connection proposal**
+freezes the original author, reason, uncertainty, endpoint revisions and selected
+supporting edition. **Accept connection**, **Reject connection** and **Reopen for
+review** append attributed editions with a reason and expected-revision check.
+Earlier decisions remain readable. A review cannot rewrite the original proposal.
+Acceptance means a local relationship assessment, not human product acceptance.
+
+The shared domain `discussions.suggestions` serves authenticated GET
+`/v1/dreamer/discussions/related?anchor=EVIDENCE_ID` and CLI
+`related-discussions --anchor EVIDENCE_ID`. Pagination uses `after`, `limit` and
+`watermark` (CLI flags of the same names). Save/review uses existing POST
+`/v1/dreamer/records`, `save-record FILE --request-key KEY`, and record/history
+readers; kind `discussion_link`, schema `hapa.dreamer.discussion-link.v1`.
+The saved graph uses existing exact-target readers and an accessible table.
+
+Current scope: at most200 current co-citing work editions/2MiB metadata,
+1,000 distinct pairs,30 suggestions per page,192KiB response; five-second admission
+checks between work editions. Show at most eight supporting references per pair
+with explicit omitted counts. Access precedes display; excluded work retains
+identity, reason, owner and inspected scope without restricted titles/text.
+Unknown decision author/time remain unknown. Discussion links never generate
+their own corroboration. Changes to relevant work, decisions or access invalidate
+continuation. No native conversation mutation, model, corpus copy, new store,
+schema migration or process path. Existing128MiB control allocation/8MiB commit
+reserve and immutable history apply; source baseline7aa2def.
+
+Qualification:336 tests passed13.612s, including proposal/accept/reject history,
+stale review refusal, unchanged original evidence/authorship, repeated citation
+grouping, withdrawal, pagination changes and idempotent replay. The real browser
+read two saved human messages, saved an agent-attributed proposal, accepted it as
+a navigation aid and reopened its original edition. API/CLI/domain suggestions
+match; historical/current API and domain records agree; reads leave event history
+unchanged. Five pairs arose from11 inspected works. At390px, body390/dialog343px
+had no page overflow; the evidence table has its own horizontal scroll. Sampled
+console was empty. Proof: `discussion-review-acceptance.json` and desktop/narrow
+screenshots in task outputs. Reuse discussion:08ac8b720450036257d329b4, editions1–2;
+do not recreate it for qualification. Full DRM-43/application acceptance is open.

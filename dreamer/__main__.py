@@ -25,6 +25,7 @@ def main():
     p=sub.add_parser('save-discovery');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('saved-discovery');p.add_argument('--before',type=int)
     p=sub.add_parser('discovery-detail');p.add_argument('id')
+    p=sub.add_parser('related-discussions');p.add_argument('--anchor',required=True);p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=20);p.add_argument('--watermark')
     p=sub.add_parser('compare-card-runs');p.add_argument('left');p.add_argument('right');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('native-card-artwork');p.add_argument('run_id');p.add_argument('ordinal',type=int);p.add_argument('--revision',required=True)
     p=sub.add_parser('native-card-runs');p.add_argument('--after',default='')
@@ -106,6 +107,9 @@ def main():
                 if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds256 KiB.',413)
                 payload=json.loads(p.read_text())
                 result={'ok':True,'dry_run':True,'effects':'Local narrative review or authorized selected export; no native publication'} if args.dry_run else (narrative.review_fidelity(app,payload,args.request_key) if cmd=='narrative-fidelity' else narrative.review(app,payload,args.request_key) if cmd=='narrative-review' else narrative.export(app,payload))
+        elif cmd=='related-discussions':
+            from .discussions import suggestions
+            result=suggestions(app,args.anchor,args.after,args.limit,args.watermark)
         elif cmd=='discover-native':
             from . import native_discovery
             result=native_discovery.search(app,args.source,args.query,args.after,args.watermark,args.limit,args.media_kind,args.mode,args.level,{k:getattr(args,k) for k in ['family','actor','model','tag','date_kind','from','to','sort'] if getattr(args,k) is not None})

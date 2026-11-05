@@ -391,6 +391,9 @@ class Dreamer:
             if kind in {'story_frame','gap','research_brief'}:
                 from .story import validate
                 validate(self,db,kind,body,refs,json.loads(old['body']) if head else None)
+            if kind=='discussion_link':
+                from .discussions import validate
+                validate(self,db,body,refs,json.loads(old['body']) if head else None)
             if kind in {'goal','history_review'}:
                 from .intentions import validate
                 validate(self,db,kind,body,refs,json.loads(old['body']) if head else None)

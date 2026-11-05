@@ -129,6 +129,11 @@ Discussions also exposes the **source coverage and acquisition gaps** inventory.
 
 **Second Brain captured conversations**, in Discussions, reads NotebookLM exports and Antigravity task artifacts. Filter titles, inspect exact message/provenance, save a passage, then use the shared mining/Lore/context actions. Synthetic notebook times and task proxies remain explicit. See [the reader and API/CLI contract](docs/SOURCE_READING.md#captured-second-brain-conversations). This reads existing captures; it starts no import.
 
+Discussions → **Find related saved passages** shows inferred connections from
+exact co-citations, with the supporting work and original sources. Save a proposal,
+accept/reject it with a reason, and reopen earlier decisions. Repeated citations
+stay one connection. See [related discussions](docs/DISCOVERY.md#related-discussions-and-attributed-decisions--november-5).
+
 **Library** opens the existing Ledger Volume campaign: search its saved catalog, inspect a Volume with its claims and caveats, follow a cited Chapter input, then open the original reading unit and messages. Current native restrictions apply to pinned Volumes and derived Dreamer records too. Model declarations and repeated interpretations remain distinct from independent evidence. CLI: `library --query Hapa`, `library-volume REF`, `library-chapter BATCH REF`, and `pin-volume FILE --request-key KEY`. The authenticated API has matching `/library`, `/library/volume`, `/library/chapter` and POST `/library/pin` routes. Existing local installations may add only this reviewed source using `python3 -B scripts/configure_local.py --add-library`; mismatched configurations refuse migration.
 
 **Ecosystem Truth** now separates declarations, source inspection, documentation, tests, deployment, runtime, work and acceptance. Open the prior-view adoption map, search exact root observations, inspect a dimension, and save a cited challenge, correction proposal or context review. Original observations and earlier review editions remain readable. Same-name checkouts stay separate. CLI: `truth-sources`, `truth --query NAME`, `truth-entity EVIDENCE_ID`. **As observed then → current corrected view** compares dated cells and

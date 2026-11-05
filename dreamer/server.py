@@ -17,13 +17,14 @@ from . import truth
 from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
-from . import research, knowledge, discovery, native_discovery, narrative, capture
+from . import research, knowledge, discovery, native_discovery, discussions, narrative, capture
 from . import capture_plan, card_owner, native_cards, artwork, comparison, card_control, card_execution, capture_execution
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
 STATIC['/narrative.js']=('narrative.js','text/javascript; charset=utf-8')
 STATIC['/discovery.js']=('discovery.js','text/javascript; charset=utf-8')
+STATIC['/discussions.js']=('discussions.js','text/javascript; charset=utf-8')
 STATIC['/cycles.js']=('cycles.js','text/javascript; charset=utf-8')
 STATIC['/secondbrain.js']=('secondbrain.js','text/javascript; charset=utf-8')
 STATIC['/media.js']=('media.js','text/javascript; charset=utf-8')
@@ -160,6 +161,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/discovery':result=discovery.search(app,{k:param(k) for k in discovery.FIELDS if k in q},int(param('after','0')),int(param('limit','30')),param('watermark') or None)
                 elif path=='/v1/dreamer/discovery/native':result=native_discovery.search(app,param('source'),param('q'),param('after'),param('watermark') or None,int(param('limit','12')),param('media_kind'),param('mode','exact'),param('level','topics'),{k:param(k) for k in discovery.NATIVE_FILTER_FIELDS if k in q})
                 elif path=='/v1/dreamer/discovery/saved':result=discovery.saved(app,int(param('before')) if param('before') else None)
+                elif path=='/v1/dreamer/discussions/related':result=discussions.suggestions(app,param('anchor'),int(param('after','0')),int(param('limit','20')),param('watermark') or None)
                 elif path=='/v1/dreamer/discovery/detail':result=discovery.detail(app,param('id'))
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
                 elif path=='/v1/dreamer/capture':result=capture.status(app.sources,param('source','turns-ledger'))

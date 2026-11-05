@@ -61,6 +61,14 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status,404,body)
         self.assertIn('source_unavailable',body.decode() if isinstance(body,bytes) else body)
 
+    def test_discussion_suggestions_require_auth_and_visible_anchor(self):
+        route='/v1/dreamer/discussions/related?anchor=missing'
+        self.assertEqual(self.request('GET',route)[0],401)
+        h={'Authorization':'Bearer '+self.token}
+        status,_,body=self.request('GET',route,h)
+        self.assertEqual(status,403);self.assertIn('source_restricted',body.decode())
+        self.assertEqual(self.request('GET','/discussions.js')[0],200)
+
     def test_card_comparison_http_spine(self):
         from dreamer.store import now
         with Store(self.data).connect(write=True) as db:
