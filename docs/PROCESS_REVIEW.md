@@ -243,3 +243,17 @@ new publication telemetry has no process boundary; 11 capture/preview tests
 passed0.823s including the prior owned-child cleanup proof. App rollbackc5be2f6;
 native rollback0857217. No production data backup, cleanup, worker resumption or
 hard-deadline/full-corpus acceptance is claimed.
+
+
+Rollback visibility extension: no new process, thread or worker in the app.
+Recovery metadata is read in a consistent bounded read-only SQLite transaction,
+with exact source/device checks, no symlink redirection, a 16 KiB scope limit,
+32 KiB response ceiling and ten recent attempts plus an explicit omitted count.
+The native backup executor was separately scoped and completed; it is not launched
+by any dashboard route. Twelve targeted capture/preview tests pass in0.819s;
+JavaScript syntax check passes. Existing fixture child handles are reaped and
+fixture temporary roots removed. Native a4e960f completed full candidate byte
+verification, while full-owner restore qualification remains open. App source
+rollback baseline dde4058; native baseline25c5acc. Preview registration was
+explicitly repinned after checking all four installed source/doc/test hashes;
+the old/new code digests are retained in the Dreamer append-only event history.

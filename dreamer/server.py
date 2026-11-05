@@ -138,6 +138,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/discovery/detail':result=discovery.detail(app,param('id'))
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
                 elif path=='/v1/dreamer/capture':result=capture.status(app.sources,param('source','turns-ledger'))
+                elif path=='/v1/dreamer/capture/recovery':result=capture.recovery_status(capture.configuration(app.sources,param('source','turns-ledger')))
                 elif path=='/v1/dreamer/capture/preview':result=capture_plan.latest(app)
                 elif path=='/v1/dreamer/capture/events':result=capture.events(app.sources,param('source','turns-ledger'),param('run'),int(param('after','0')),int(param('watermark')) if param('watermark') else None)
                 elif path=='/v1/dreamer/lineage':result=lineage.audit(app,int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('affected','true')!='false')

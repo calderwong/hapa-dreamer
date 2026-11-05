@@ -64,6 +64,26 @@ class CaptureTests(unittest.TestCase):
         event=capture.events(self.sources,'turns-ledger','bulk:1',after=3)['items'][0]
         self.assertEqual(event['data']['source_watermark'],10);self.assertEqual(event['omitted_payload_fields'],1)
 
+    def test_recovery_progress_keeps_full_restore_and_independent_backup_unproven(self):
+        native=Path(self.tmp.name).resolve()/'owner'/'state';native.mkdir(parents=True)
+        cfg={'path':str(native/'ledger.sqlite')};folder=native.parent/'dreamer-capture-rollback'
+        self.assertEqual(capture.recovery_status(cfg)['status'],'not_recorded')
+        folder.mkdir();scope={'schema':'hapa.turns.rollback.v1','source':str(native),'source_device':native.stat().st_dev,
+            'files':2,'bytes':512,'inventory_digest':'frozen','source_commit':'fixture','payload_ceiling_bytes':1024,'metadata_ceiling_bytes':1024,'block_bytes':128}
+        (folder/'scope.json').write_text(json.dumps(scope))
+        with sqlite3.connect(folder/'journal.sqlite') as db:
+            db.executescript("CREATE TABLE control(id,phase);INSERT INTO control VALUES(1,'hashing');CREATE TABLE files(size,cloned,verified_bytes,content_root);INSERT INTO files VALUES(256,1,256,'root'),(256,1,128,NULL);CREATE TABLE attempts(id,started,finished,status,units,error_type);INSERT INTO attempts VALUES(1,1,2,'checkpoint',4,NULL);")
+        r=capture.recovery_status(cfg);self.assertEqual(r['status'],'hashing');self.assertEqual(r['remaining_verification_bytes'],128)
+        self.assertFalse(r['recorded_content_verification_complete']);self.assertFalse(r['independent_backup'])
+        self.assertEqual(r['full_restore_proof'],'not_recorded');self.assertEqual(r['worker_liveness'],'unprobed')
+        with sqlite3.connect(folder/'journal.sqlite') as db:db.execute("UPDATE control SET phase='verified'")
+        self.assertEqual(capture.recovery_status(cfg)['error'],'recovery_scope_mismatch')
+        with sqlite3.connect(folder/'journal.sqlite') as db:
+            db.execute("UPDATE control SET phase='verified'");db.execute("UPDATE files SET verified_bytes=256,content_root='root'")
+        self.assertTrue(capture.recovery_status(cfg)['recorded_content_verification_complete'])
+        scope['source']='another-owner';(folder/'scope.json').write_text(json.dumps(scope))
+        self.assertEqual(capture.recovery_status(cfg)['error'],'recovery_scope_mismatch')
+
     def test_missing_telemetry_is_unknown_and_unfinished_receipt_is_not_liveness(self):
         with sqlite3.connect(self.path) as db:
             db.execute('DROP TABLE refresh_events');db.execute('DROP TABLE bulk_events')

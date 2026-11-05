@@ -89,7 +89,43 @@ def status(sources,source='turns-ledger'):
         result=inspect(db)
     return bounded({'contract':'hapa.dreamer.capture-status.v1','source_id':source,
                     'source_instance':{'owner':cfg.get('owner','unknown'),'database_path':str(Path(cfg['path']).resolve())},
-                    'observed_at':now(),**result},128*1024)
+                    'observed_at':now(),'recovery':recovery_status(cfg),**result},128*1024)
+
+
+def recovery_status(cfg):
+    """Read only the native owner's sibling candidate metadata, never payloads."""
+    native=Path(cfg['path']).resolve().parent
+    folder=native.parent/'dreamer-capture-rollback';scope_path=folder/'scope.json';journal=folder/'journal.sqlite'
+    base={'owner':'hapa-turns-ledger','observed_at':now(),'scope':'Complete related native state; same-volume rollback only.',
+          'independent_backup':False,'full_restore_proof':'not_recorded','worker_liveness':'unprobed',
+          'control':'Read-only telemetry; no clone, verification or restore starts here.'}
+    if not folder.exists():return {**base,'status':'not_recorded','reason':'No candidate metadata at the registered native recovery route.'}
+    try:
+        if folder.resolve()!=folder or scope_path.is_symlink() or journal.is_symlink() or not scope_path.is_file() or scope_path.stat().st_size>16384:
+            raise Refusal('recovery_identity_changed','Recovery metadata is incomplete, redirected or outside its bound.')
+        scope=json.loads(scope_path.read_text())
+        if scope.get('schema')!='hapa.turns.rollback.v1' or scope.get('source')!=str(native) or scope.get('source_device')!=native.stat().st_dev:
+            raise Refusal('recovery_scope_mismatch','Candidate does not match this registered native owner state.')
+        with readonly(journal) as db:
+            db.execute('BEGIN')
+            phase=db.execute('SELECT phase FROM control WHERE id=1').fetchone()[0]
+            counts=dict(db.execute('SELECT COUNT(*) AS files,COALESCE(SUM(size),0) AS logical_bytes,COALESCE(SUM(cloned),0) AS cloned_files,COALESCE(SUM(verified_bytes),0) AS verified_bytes,COALESCE(SUM(content_root IS NOT NULL),0) AS verified_files FROM files').fetchone())
+            attempts=db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]
+            recent=[dict(r) for r in db.execute('SELECT id,started,finished,status,units,error_type FROM attempts ORDER BY id DESC LIMIT 10')]
+        if counts['files']!=scope.get('files') or counts['logical_bytes']!=scope.get('bytes') or phase not in {'cloning','hashing','verified'}:
+            raise Refusal('recovery_scope_mismatch','Recovery progress and frozen scope disagree.')
+        complete=phase=='verified' and counts['cloned_files']==counts['files']==counts['verified_files'] and counts['verified_bytes']==counts['logical_bytes']
+        if phase=='verified' and not complete:
+            raise Refusal('recovery_scope_mismatch','Verified phase lacks complete recorded file and byte coverage.')
+        return bounded({**base,'status':phase,'recorded_content_verification_complete':complete,**counts,
+                'remaining_verification_bytes':counts['logical_bytes']-counts['verified_bytes'],
+                'attempt_count':attempts,'recent_attempts':recent,'attempts_omitted':max(0,attempts-10),
+                'inventory_digest':scope['inventory_digest'],'source_commit':scope['source_commit'],
+                'limits':{k:scope[k] for k in ('payload_ceiling_bytes','metadata_ceiling_bytes','block_bytes')},
+                'verification_basis':'Recorded native block checks; this reader does not rescan payloads or prove a full restore.'},32768)
+    except Exception as exc:
+        return {**base,'status':'unavailable','error':exc.code if isinstance(exc,Refusal) else 'recovery_metadata_unavailable',
+                'reason':str(exc) if isinstance(exc,Refusal) else 'Native recovery metadata could not be read consistently.'}
 
 
 def events(sources,source,run_id,after=0,watermark=None,limit=30):

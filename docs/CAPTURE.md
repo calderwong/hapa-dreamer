@@ -29,7 +29,8 @@ These repairs do not yet qualify large native execution. The owner's soft run
 budget, full navigation publication and recovery protection need whole-workload
 admission. The observed delta was about 2.26 GB across 241 Codex files; the native
 database is about 64.7 GB. A Git rollback protects source changes only, not that
-database. No new native capture, backup, model or scheduled worker was started.
+database. No new native capture, model or scheduled worker was started. The later
+rollback qualification below records the separately scoped backup work.
 
 ## Visible controls, progress and history
 
@@ -157,3 +158,43 @@ timeout needs a feasible changed plan, not an automatic repeated rebuild. The
 read-only preview registration was explicitly updated to the reviewed native
 source digest, preserving its exact database identity and fixed arguments; the
 prior digest and correction are retained in Dreamer event history.
+
+
+## Native rollback coverage and visible gaps
+
+Native owner source `a4e960f` implements one resumable, same-volume candidate at
+`runtime/dreamer-capture-rollback` for the entire related `runtime/restart-proof`
+state. The frozen inventory contains **31,424 files / 70,855,935,168 logical
+bytes**. All files were cloned and every byte block verified in one 119.963-second
+work session. Inventory digest:
+`288bf0bc4b23c7bfa9dcb19494178ecb9be0e7a98cf67899aa1bcbaed17ab9c4`.
+This is recorded candidate verification, **not a full owner restore proof or an
+independent disk-failure backup**. No old backups were retired or consolidated.
+
+Dreaming and Discussions show cloned/verified files and bytes, remaining bytes,
+retained sessions, bounded attempt history, source revision, inventory fingerprint,
+limits, observation time and explicit unavailable/mismatched states. Refresh
+rollback progress reads this metadata only, with visible loading/error feedback.
+The authenticated `GET /v1/dreamer/capture/recovery` route reads the same domain
+function as `capture-status` and the main capture API. It never starts backup,
+verification, restoration or capture. A completed recorded phase with incomplete
+counts refuses instead of showing a misleading success. Payloads are not rescanned;
+worker liveness remains unprobed and full restore remains not recorded.
+
+The candidate uses native APFS clones without a physical-copy fallback; identical
+verified content shares candidate payload while distinct paths/history survive.
+Durable block receipts permit bounded rehash of an interrupted 64 MiB block.
+One process, zero children; 96 GiB payload and 128 MiB control ceilings, 32 maximum
+work sessions, 50,000 files. The declared whole task ceiling is 321.125 GiB including
+128 GiB live state, 96 GiB candidate, optional 96 GiB restore scope, control and
+filesystem metadata. This is a logical ceiling, not claimed physical allocation.
+Capacity observed before the run: 102,549,028,864 strictly free bytes and
+948,888,318,625 macOS-managed available bytes; reclaimable space is not already free.
+
+Six native APFS fixture cases cover repeated interruption/reuse, exact member
+restore, source/candidate drift, nonempty journals, caps, clone failure and a
+deduplication acknowledgment gap. Twelve Dreamer capture/preview cases pass,
+including partial coverage, wrong-owner refusal and preservation of unknown
+restore/liveness states. Native whole-owner restore, retained-generation promotion,
+reference-safe retirement and future capture growth admission remain open. Existing
+capture controls and the historical 39 quarantines /117 attempts remain unchanged.

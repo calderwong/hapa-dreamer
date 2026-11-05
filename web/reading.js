@@ -21,12 +21,24 @@ async function loadCaptureStatus(container){
   if(bulk){p.append(badge(bulk.status),el('p','',`${bulk.processed_bytes.toLocaleString()} / ${bulk.captured_bytes.toLocaleString()} captured bytes committed · ${bulk.consumed_file_attempts} consumed file attempts.`),el('p','muted','Last committed batch: '+date(bulk.last_committed_batch?.recorded_at)),el('p','muted',bulk.rate_basis),button('Inspect native capture history',()=>openCaptureEvents(r.source_id,bulk.run_id),true),jsonDetails('Frozen scope, gaps and pause state',bulk));}
   if(bulk?.reading_publication){const pub=bulk.reading_publication;p.append(el('h3','','Reading-edition publication'),badge(pub.receipt.status||pub.kind),el('p','muted',date(pub.recorded_at)+' · Capture progress and reading freshness are separate.'),el('p','',pub.receipt.reason||pub.receipt.error_type||'Inspect the saved publication receipt.'),jsonDetails('Exact publication receipt and omissions',pub));}
   else p.append(el('p','muted','Reading-publication receipt: not recorded by this historical capture. This does not establish current reading freshness.'));
+  if(r.recovery)p.append(captureRecoveryPanel(r.recovery,r.source_id));
   for(const source of refresh.sources||[])p.append(el('p','',source.source_id+' · '+source.status+(source.error_code?' · '+source.error_code:'')));
   if(r.unavailable_tables.length)p.append(el('p','', 'Unavailable telemetry: '+r.unavailable_tables.join(', ')));
   p.append(el('p','muted','Opening this view reads saved receipts. Preview new scope explicitly checks the native planner; it does not start capture.'),jsonDetails('Exact capture receipts and coverage',r));
   await loadCapturePreview(p);
  }catch(e){p.replaceChildren(el('h2','','Native capture telemetry unavailable'),el('p','',e.message));}
 }
+function captureRecoveryPanel(value,source){
+ const box=panel('Native rollback protection');
+ function show(v){box.replaceChildren(el('h2','','Native rollback protection'),badge(v.status),el('p','muted',v.scope));
+  if(v.files!==undefined)box.append(el('p','',`${v.cloned_files.toLocaleString()} / ${v.files.toLocaleString()} files cloned · ${v.verified_bytes.toLocaleString()} / ${v.logical_bytes.toLocaleString()} bytes verified.`),el('p','muted',`${v.verified_files.toLocaleString()} files fully verified · ${v.attempt_count} retained work sessions.`));
+  if(v.reason)box.append(el('p','attention',v.reason));
+  box.append(el('p','attention','Full restore proof: '+v.full_restore_proof.replaceAll('_',' ')+'. Independent disk-failure backup: not established.'),el('p','muted',v.verification_basis||v.control),el('p','muted','Checked '+date(v.observed_at)),jsonDetails('Recovery scope, limits and attempt history',v));
+  const refresh=button('Refresh rollback progress',async()=>{refresh.disabled=true;const state=el('p','loading','Reading native recovery progress…');box.append(state);try{show(await api('/v1/dreamer/capture/recovery?source='+encodeURIComponent(source)));}catch(e){state.className='attention';state.textContent=e.message;refresh.disabled=false;}},true);box.append(refresh);
+ }
+ show(value);return box;
+}
+
 function capturePreviewNodes(run){
  const m=run.manifest,rows=[badge(run.status),el('p','muted','Preview observed '+date(m.observed_at)+' · '+m.duration_seconds+' seconds')];
  if(m.inventory){const i=m.inventory;rows.push(el('p','',`${i.files.toLocaleString()} registered files · ${i.pending_bytes.toLocaleString()} bytes beyond saved cursors · ${i.previous_cursor_bytes.toLocaleString()} prior cursor bytes.`),el('p','muted',i.basis),el('p','muted','Inventory fingerprint: '+i.inventory_digest));}
