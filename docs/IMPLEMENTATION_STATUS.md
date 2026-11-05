@@ -4,6 +4,14 @@
 
 ## Current delivery boundary
 
+**Unfinished integration at the November 5 documentation pickup:** the working
+tree contains a Second Brain captured-chat reader and its shared reading/mining
+routes. The saved `secondbrain-cultivation-receipt.json` records a completed
+NotebookLM citation → reviewed finding → narrative → context cycle. This is
+source-level/live-data evidence; UI deployment and browser acceptance are still
+pending. Finish that integration before opening another source adapter. The
+[current handoff](../../outputs/hapa-dreamer/HANDOFF.md) identifies the exact scope.
+
 Exact native media selections and results now connect to saved runs, cycle step 7, context and evidence inspection. Real still/video saved receipts qualified; a pending item stayed held. See [media delivery scope](MEDIA.md#exact-native-delivery-selections-and-cycle-outcomes). This does not start or resume native backup/index work.
 
 Media now connects the registered native catalog to bounded discovery, exact

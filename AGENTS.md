@@ -26,6 +26,17 @@ unanswered operator question or defect; name the newly visible fact, control or
 result and demonstrate it. Repeating a known hidden/restricted reason is not a
 feature delivery. Reuse the existing visibility module and its evidence.
 
+**Work unit = an accepted user journey, not a checkpoint.** Tie the selected
+journey to an existing board acceptance criterion; carry implementation through
+integration, the usable app surface and the checks needed to establish that
+criterion. A source patch, commit, test count, receipt or status note is evidence
+within that work unit, not a reason to switch tasks or end the implementation.
+Use targeted checks while building, then the relevant acceptance/regression
+checks at the coherent boundary. If an external dependency holds part of the
+criterion, state that exact remainder and continue the highest-impact authorized
+work. Never weaken acceptance to manufacture a closed card. Record one outcome
+at the boundary; keep ordinary progress communication brief.
+
 At pickup compare the handoff with the affected working tree. Preserve unfinished
 code and name what remains to integrate or verify; neither an untracked module
 nor a passing isolated test means the feature is available. Update the current
