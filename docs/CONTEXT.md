@@ -6,8 +6,9 @@ Start with the latest user instruction and the concise current HANDOFF, then
 verify the exact owner state needed for the next deliverable. See
 [delivery review](DELIVERY_REVIEW.md) and Hapa's
 [delivery-focused inception](/Users/calderwong/Desktop/hapa/docs/AGENT_ONBOARDING.md#delivery-focused-context-inception--2026-11-04).
-The immediate sequence is application architecture → integrated overview/review
-journey → connected cycle/outputs/Card queue. Restoration is explicitly deferred.
+Application architecture and the integrated overview are delivered. Reuse them;
+continue from the selected review/handoff into connected cycle/outputs/Card queue
+work. Restoration remains outside the current delivery sequence.
 Preserve the full0–11 objective and existing native pauses. Reuse delivered
 visibility; do not reinterpret every new record integration as a new visibility
 feature. Older handoffs are historical evidence, not current dispatch direction.
@@ -19,7 +20,37 @@ decision; they do not replace application completion. This is the current
 authoring/consumption requirement, not a claim that the existing compiler already
 incorporates every future user correction automatically.
 
+The [first integrated review](READ_ONLY_REVIEW.md) records the real selected
+journeys and their remaining full-application gaps.
+
 ## Existing compiler and evidence
+
+Search → frozen selection → **Prepare context from this selection** now binds a
+handoff to the exact chosen evidence, record editions, runs and queue items.
+The same optional `selection_id` is accepted by the context API and
+`context --selection-id ID --purpose TEXT --max-bytes 48000` CLI. A saved query
+must first be run and its chosen results frozen; criteria are not a frozen cohort.
+
+The packet keeps every selected identity/digest, original criteria and source
+watermarks, bounded readable previews and the current access result. New record
+heads do not replace selected editions. Changed mutable runs/queue items retain
+their original commitments with a change notice; unavailable sources retain a
+reason and reference without exposing withdrawn content. Selection membership
+cannot be dropped to fit a byte budget. Optional ecosystem output references are
+trimmed first, then insufficient mandatory budgets refuse explicitly.
+
+All-stage and media-control summaries remain ecosystem context, clearly separate
+from findings about the selection. **Refine purpose & next action** describes the
+next useful deliverable; API `next_action` / CLI `--next-action` remain an attributed
+caller proposal, never execution permission. **Save context file** exports the
+exact JSON packet through the browser. Preparing and refining are passive reads;
+only the existing explicit freeze action writes a saved-selection event.
+
+The context API preserves the additive v2 contract. Selected packets are limited
+to 100 members and 48,000 total UTF-8 bytes; the selection UI requests that bound
+explicitly. Default ecosystem packets remain 24,000 bytes. Purpose is 1–500
+characters; an optional next-action proposal is 1–2,000 characters. Original
+owner data stays in place; no new schema, process, worker or media store exists.
 
 The UI's **Prepare context**, authenticated GET `/v1/dreamer/context` and CLI
 `context --purpose TEXT --max-bytes N` share one compiler. The default is

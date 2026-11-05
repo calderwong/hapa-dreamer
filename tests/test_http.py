@@ -58,6 +58,23 @@ class HttpTests(unittest.TestCase):
         status,_,body=self.request('GET','/v1/dreamer/overview');self.assertEqual(status,401);self.assertTrue(json.loads(body)['pre_dispatch_auth_rejection'])
         status,_,_=self.request('GET','/v1/dreamer/overview',{'Authorization':'Bearer '+self.token});self.assertEqual(status,200)
 
+    def test_context_uses_selected_cohort_through_http(self):
+        from urllib.parse import urlencode
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-context-record'}
+        status,_,body=self.request('POST','/v1/dreamer/records',h,json.dumps({'kind':'context','title':'HTTP handoff fixture','body':{'text':'Review this selected note.'},'source_refs':[]}))
+        self.assertEqual(status,200)
+        status,_,body=self.request('GET','/v1/dreamer/discovery?kind=context&q=HTTP%20handoff%20fixture',h)
+        self.assertEqual(status,200);report=json.loads(body)
+        item=report['items'][0];h['Idempotency-Key']='http-context-cohort'
+        payload={'mode':'cohort','title':'HTTP selected review','author':'Fixture','criteria':report['criteria'],'watermark':report['watermark'],'members':[{k:item[k] for k in ['type','id','revision','digest']}]}
+        status,_,body=self.request('POST','/v1/dreamer/discovery/save',h,json.dumps(payload));self.assertEqual(status,200)
+        selected=json.loads(body)
+        status,_,body=self.request('GET','/v1/dreamer/context?'+urlencode({'selection_id':selected['id'],'purpose':'Continue the selected review','next_action':'Read the cited note.','max_bytes':48000}),h)
+        self.assertEqual(status,200);packet=json.loads(body)
+        self.assertEqual(packet['selection']['items'][0]['id'],item['id'])
+        self.assertEqual(packet['next_action'],'Read the cited note.')
+        self.assertEqual(packet['next_action_basis'],'caller_proposed_not_execution_authority')
+
     def test_capture_preview_failure_is_saved_and_replayable_without_owner_dispatch(self):
         route='/v1/dreamer/capture/preview'
         self.assertEqual(self.request('GET',route)[0],401)

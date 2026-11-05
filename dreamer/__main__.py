@@ -31,7 +31,7 @@ def main():
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     for command in ['board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000)
+    p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('run');p.add_argument('id')
     p=sub.add_parser('record');p.add_argument('id');p.add_argument('--revision',type=int)
@@ -209,7 +209,7 @@ def main():
             result=unit(app.sources,args.source,args.edition,args.ordinal,args.after)
         elif cmd=='evidence':result=app.evidence(args.query,args.kind,args.source)
         elif cmd=='records':result=app.records(args.kind,args.query)
-        elif cmd=='context':result=app.context(args.purpose,args.max_bytes)
+        elif cmd=='context':result=app.context(args.purpose,args.max_bytes,args.selection_id,args.next_action)
         elif cmd=='ledger-search':result=app.sources.ledger_search(args.source,args.query,args.after)
         elif cmd=='refresh':
             selected=args.sources.split(',')

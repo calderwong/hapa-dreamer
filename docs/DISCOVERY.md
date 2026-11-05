@@ -93,3 +93,10 @@ Remaining DRM-43 scope includes broader native cross-source facets and media
 asset discovery; full native discussion/Library indexes remain linked readers.
 This scoped search does not imply complete ecosystem acquisition or independent
 source support. Filtered omissions and source restrictions have separate counts.
+## Selected-context continuation
+
+An opened frozen selection offers **Prepare context from this selection**.
+It passes the saved selection ID to the shared context compiler, retaining exact
+membership, original search/date criteria, source watermarks and current access
+notices. Saved queries must be executed and selected first. See [context](CONTEXT.md)
+for the bounded packet, purpose/next-action proposal and export contract.

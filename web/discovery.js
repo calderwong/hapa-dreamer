@@ -67,7 +67,7 @@ async function loadDiscovery(container,initial={}){
   try{const v=await api('/v1/dreamer/discovery/detail?id='+encodeURIComponent(id));
    const nodes=[badge(v.mode==='query'?'Reusable criteria':'Frozen membership'),el('p','muted',v.author+' · '+date(v.saved_at))];
    if(v.mode==='query')nodes.push(button('Run against current observations',async()=>{$('#detail').close();for(const [k,value] of Object.entries(v.criteria))controls[k].value=value;await search();}));
-   else for(const item of v.items)nodes.push(discoveryCard(item));
+   else{nodes.push(button('Prepare context from this selection',()=>prepareContext(v.id,'Continue '+v.title),true));for(const item of v.items)nodes.push(discoveryCard(item));}
    nodes.push(jsonDetails('Saved criteria and exact commitments',v));showDetail(v.title,nodes,'Saved discovery');
   }catch(e){note(e.message,true);}
  }

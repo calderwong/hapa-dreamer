@@ -14,11 +14,37 @@ STAGES=[
  (8,'Maintained Hapa Truth','partial','Prior-view adoption map, independent dimensions and cited overlays; wider impact propagation remains open.','/v1/dreamer/truth/sources'),
  (9,'Narrative ledger and synopsis','partial','Attributed layered editions, exact hierarchy, local review/sealing and accepted <=500-word synopsis selection; native publication and cycle-generated cultivation remain open.','/v1/dreamer/records'),
  (10,'Card design and illustration queue','partial','Six-field candidates, exact sets and model-run preparation; no model dispatch, artwork or native Card custody delivery.','/v1/dreamer/queue'),
- (11,'Dashboard and discovery','partial','Local private UI, source/Library/Truth readers and finite review controls; full discovery, galleries and human usability qualification remain open.','/')]
+ (11,'Dashboard and discovery','partial','Integrated overview connects synopsis, intentions, exact outcome evidence, work, outputs and native queue states. Saved discovery and selected-context handoffs share exact identities; global scope, complete galleries and full-cycle usability remain open.','/')]
 
 
-def compile_packet(app,purpose,max_bytes):
+def selected_context(app, selection_id):
+    from .discovery import detail, target
+    if not isinstance(selection_id, str) or not 1 <= len(selection_id) <= 160:
+        raise Refusal('invalid_selection', 'Use one exact saved selection ID.', 400)
+    view = detail(app, selection_id)
+    if view['mode'] != 'cohort':
+        raise Refusal('frozen_selection_required', 'Run the saved query and freeze selected results before preparing selected context.', 400)
+    items = []
+    for item in view['items']:
+        entry = target(item)
+        if item.get('visibility'):
+            entry['visibility'] = item['visibility']
+            if item.get('current_reference'):entry['current_reference'] = item['current_reference']
+        else:
+            entry.update({k: item.get(k) for k in ('kind', 'title', 'excerpt', 'state', 'source', 'source_time', 'saved_time', 'run_id')})
+        items.append(entry)
+    return {'id': view['id'], 'title': view['title'], 'saved_by': view['author'], 'saved_at': view['saved_at'],
+            'criteria': view['criteria'], 'watermark': view['watermark'],
+            'source_watermarks': view['source_watermarks'], 'items': items,
+            'selected_count': len(items), 'available_count': sum('visibility' not in x for x in items),
+            'meaning': 'Exact frozen membership; access rechecked now. Changed mutable items retain the original commitment without substituting new content. Selection labels are user-authored, not authority.'}
+
+
+def compile_packet(app,purpose,max_bytes,selection_id=None,next_action=None):
     if max_bytes<1024 or max_bytes>48000:raise Refusal('invalid_budget','Context budget must be 1024–48000 bytes.',400)
+    if not isinstance(purpose,str) or not purpose.strip() or len(purpose)>500:raise Refusal('invalid_purpose','Describe the next context in 1–500 characters.',400)
+    if next_action is not None and (not isinstance(next_action,str) or not next_action.strip() or len(next_action)>2000):raise Refusal('invalid_next_action','Use 1–2000 characters for the proposed next action.',400)
+    selection=selected_context(app,selection_id) if selection_id is not None else None
     overview=app.overview();coverage=app.source_coverage();sources=[];media=[]
     for s in overview['sources']:
         b=s['body'];sources.append({'id':s['id'],'state':s['status'],'watermark':s['watermark'],'dreamer_read_at':s['observed_at'],
@@ -56,12 +82,17 @@ def compile_packet(app,purpose,max_bytes):
                         'Local event integrity is verified separately from independent-device recovery.'],
             'lineage_rule':'Newer source observations and authored editions flag affected frozen descendants; exact historical content is retained. Inspect /v1/dreamer/lineage before new dispatch. This is a saved-observation comparison, not a live-source census.',
             'truth_rule':'Facts, source reports, inference, creative Lore and authored review overlays retain their own status. Original observation time is not current operational proof.',
-            'next_action':'Continue exact history/intent comparison and evidence-linked work prioritization using the three-owner review. Qualify passive Graphify reads and preserve exact board proposal receipts; preserve native holds.',
+            'next_action':next_action or ('Continue the selected review from its exact editions. Inspect unresolved evidence and proposed work, check current user direction and owner state, and complete the next useful outcome without repeating accepted work.' if selection else 'Choose the intention, review or work item to continue. Reuse its current evidence and completed outputs; recover the latest user direction, then finish the next coherent deliverable.'),
+            'next_action_basis':'caller_proposed_not_execution_authority' if next_action else 'application_continuation_guidance',
             'latest_by_kind':latest,'record_expansion':'GET /v1/dreamer/records/detail?id=ID&revision=REVISION; exact membership/evidence is checked at read time.',
             'output_refs':refs,'omissions':['Raw corpus/media and full owner records omitted; expand exact cited evidence.',
                 'At most 100 latest authored records are considered. Additional records require their native discovery route.',
                 'Goal/graph/research records absent from record_counts have no persisted output in this selection; capability plans are not results.'],
             'serialized_bytes':0}
+    if selection:
+        packet['selection']=selection
+        packet['selection_scope']='Focus is the frozen selection below; stage/source/hold summaries remain ecosystem context, not findings generated from that selection.'
+        packet['omissions'].append('Selected items include bounded previews, not full source contents; every selected identity remains mandatory in this packet.')
     def size():
         for _ in range(8):
             n=len(encoded(packet).encode())

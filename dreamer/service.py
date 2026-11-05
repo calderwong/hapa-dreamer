@@ -522,6 +522,6 @@ class Dreamer:
         from .review import control
         return control(self,payload,key)
 
-    def context(self,purpose='Catch up',max_bytes=24000):
+    def context(self,purpose='Catch up',max_bytes=24000,selection_id=None,next_action=None):
         from .context import compile_packet
-        return compile_packet(self,purpose,max_bytes)
+        return compile_packet(self,purpose,max_bytes,selection_id,next_action)
