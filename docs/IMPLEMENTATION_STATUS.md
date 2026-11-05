@@ -4,6 +4,13 @@
 
 ## Current delivery boundary
 
+Narrative editions now support source-linked compression fidelity reviews,
+visible omissions and correction editions with old citations intact. Full
+synopsis qualifications survive context preparation and budget refinement.
+Selected real-source/browser/API/CLI checks and the 298-test suite passed;
+independent human and whole-history acceptance remain open. See
+[narrative fidelity](NARRATIVE.md#source-linked-compression-fidelity--november-5).
+
 Native message detail now follows parents, alternate responses and saved revisions,
 distinguishes declared/injected/delegated origins, and opens captured Codex tool
 events as exact source pages. Empty and unfinished records remain explicit.

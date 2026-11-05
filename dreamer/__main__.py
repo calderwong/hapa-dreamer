@@ -17,8 +17,8 @@ def main():
     sub.add_parser('current-synopsis')
     p=sub.add_parser('narrative-detail');p.add_argument('id');p.add_argument('--revision',type=int)
     p=sub.add_parser('narrative-changes');p.add_argument('--after',type=int,default=0)
-    for name in ['narrative-review','narrative-export']:
-        p=sub.add_parser(name);p.add_argument('file');p.add_argument('--request-key',required=name=='narrative-review');p.add_argument('--dry-run',action='store_true')
+    for name in ['narrative-review','narrative-export','narrative-fidelity']:
+        p=sub.add_parser(name);p.add_argument('file');p.add_argument('--request-key',required=name!='narrative-export');p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('discover');p.add_argument('file');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=30);p.add_argument('--watermark')
     p=sub.add_parser('save-discovery');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('saved-discovery');p.add_argument('--before',type=int)
@@ -103,7 +103,7 @@ def main():
                 p=Path(args.file)
                 if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds256 KiB.',413)
                 payload=json.loads(p.read_text())
-                result={'ok':True,'dry_run':True,'effects':'Local narrative review or authorized selected export; no native publication'} if args.dry_run else (narrative.review(app,payload,args.request_key) if cmd=='narrative-review' else narrative.export(app,payload))
+                result={'ok':True,'dry_run':True,'effects':'Local narrative review or authorized selected export; no native publication'} if args.dry_run else (narrative.review_fidelity(app,payload,args.request_key) if cmd=='narrative-fidelity' else narrative.review(app,payload,args.request_key) if cmd=='narrative-review' else narrative.export(app,payload))
         elif cmd in {'discover','save-discovery','saved-discovery','discovery-detail'}:
             from . import discovery
             if cmd in {'discover','save-discovery'}:

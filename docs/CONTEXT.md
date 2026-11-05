@@ -94,3 +94,20 @@ accounting, read-only history, mandatory-budget refusal, optional omission
 accounting and restricted-output withholding. Prior domain context and
 restriction cases also passed. Human comprehension evaluation, acknowledged
 owner delivery and complete finite-cycle qualification remain separate work.
+
+## Preserve synopsis qualifications — November 5
+
+The accepted synopsis now carries full scope, omissions, caveats, disagreements,
+open questions, decisions and outcomes when present, plus its separately scoped
+fidelity assessment. Those fields are mandatory and separate from the <=500-word
+synopsis body. Optional output references are trimmed first; necessary qualifiers
+are never shortened to fit. The UI renders them alongside the synopsis.
+
+When the default 24,000-byte brief cannot fit, **Prepare 48,000-byte working
+context** offers an explicit larger packet within the existing limit. Refining
+purpose and next action retains that chosen budget. This is a passive read.
+Live browser qualification retained the corrected synopsis qualifications in a
+47,853-byte refined packet; insufficient-budget refusal and exact serialized
+byte accounting are also fixture-qualified. Stage descriptions now reflect the
+delivered finite capture, selected mining and media cultivation paths, while
+unattended acquisition and held native media execution remain open.

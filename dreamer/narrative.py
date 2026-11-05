@@ -10,6 +10,7 @@ KINDS = {'narrative_entry', 'chapter', 'book', 'volume', 'synopsis'}
 RELATIONS = {'related_goal', 'research_context', 'inspired_card', 'disputes', 'related_history', 'grounded_sibling'}
 COMMON = ['organizing_question', 'scope', 'omissions', 'why_matters', 'caveats', 'disagreements']
 ENTRY = ['actors', 'expressed_ideas', 'tensions', 'decisions', 'outcome', 'open_questions']
+FIDELITY_CATEGORIES={'caveat','disagreement','negative_result','open_question','intention_change','source_dependence','material_claim'}
 
 
 def bounded(result):
@@ -127,6 +128,7 @@ def current(app):
             from .lineage import attach
             attach(app,db,[row],'record')
             row['curation']=disposition(history,row['id'],row['revision'])
+            row['fidelity']=fidelity_state(db,row['id'],row['revision'])
             return {'items':[row],'selection':ref,'state':'accepted_local_narrative','candidate_heads':pending}
         # Compatibility is explicit: existing drafts remain readable, never accepted.
         for raw in db.execute("SELECT r.* FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision WHERE r.kind='synopsis' ORDER BY r.at DESC LIMIT 100"):
@@ -180,13 +182,64 @@ def coverage(app,db,root):
             child=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(m['id'],m['revision'])).fetchone())
             if not child:raise Refusal('missing_member','A pinned narrative member is missing.',404)
             todo.append(child);members.append({k:child[k] for k in ['id','revision','kind','title','digest']})
-    origins=set();sources=set()
+    origins=set();sources=set();citations=[]
     for ref in refs:
         ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone());app.check_evidence(ev)
         origins.add((ev['source_id'],ev['native_id']));sources.add(ev['source_id'])
+        citations.append({k:ev[k] for k in ['id','title','source_id','native_id','revision','kind']})
     return {'unique_record_editions':len(seen),'unique_evidence_ids':len(refs),'unique_native_identities':len(origins),
-            'source_ids':sorted(sources),'evidence_ids':sorted(refs),'members':members,
+            'source_ids':sorted(sources),'evidence_ids':sorted(refs),'citations':sorted(citations,key=lambda c:c['id']),'members':members,
             'count_rule':'Union of pinned membership and exact citations. Native identity is source ID plus native ID. Different interpretations may share underlying origins; these counts are not independent evidence or full-corpus coverage.'}
+
+
+def fidelity_state(db,record_id,revision,details=False):
+    row=db.execute("SELECT seq,at,payload FROM events WHERE type='narrative.fidelity_reviewed' AND json_extract(payload,'$.record.id')=? AND json_extract(payload,'$.record.revision')=? ORDER BY seq DESC LIMIT 1",(record_id,revision)).fetchone()
+    if not row:return {'state':'not_assessed','seq':0,'meaning':'Schema validity and local acceptance do not establish compression fidelity.'}
+    p=json.loads(row['payload'])
+    result={k:p[k] for k in ['state','author','scope','sample_count','critical_failures','unresolved','categories_checked','meaning']}
+    result.update(seq=row['seq'],at=row['at'])
+    if details:result.update(record=p['record'],checks=p['checks'])
+    return result
+
+
+def review_fidelity(app,payload,key):
+    author=required_text(payload,'author',200);scope=required_text(payload,'scope',2000)
+    ref=payload.get('record');checks=payload.get('checks')
+    if not isinstance(ref,dict) or type(ref.get('revision')) is not int or not isinstance(checks,list) or not 1<=len(checks)<=24:
+        raise Refusal('invalid_fidelity_review','Review one exact narrative edition with1–24 source-linked checks.',400)
+    required_text(ref,'id',160)
+    if type(payload.get('expected_fidelity_seq')) is not int:raise Refusal('fidelity_cursor_required','Supply the inspected fidelity sequence.',400)
+    def commit(db):
+        r=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(ref['id'],ref['revision'])).fetchone())
+        if not r or r['kind'] not in KINDS:raise Refusal('not_found','Exact narrative edition unavailable.',404)
+        if ref.get('digest')!=r['digest']:raise Refusal('edition_changed','Assess the exact displayed narrative digest.')
+        app.permitted_record(db,r['id'],r['revision'])
+        if fidelity_state(db,r['id'],r['revision'])['seq']!=payload['expected_fidelity_seq']:raise Refusal('fidelity_changed','A newer fidelity assessment exists; inspect it before saving.')
+        allowed=set(coverage(app,db,r)['evidence_ids']);verified=[]
+        for c in checks:
+            if not isinstance(c,dict) or c.get('category') not in FIDELITY_CATEGORIES or c.get('outcome') not in {'preserved','omitted','distorted','unresolved'} or type(c.get('critical')) is not bool:
+                raise Refusal('invalid_fidelity_check','Choose a fidelity category, outcome and critical flag.',400)
+            evidence_id=required_text(c,'evidence_id',160);source_quote=required_text(c,'source_quote',2000);why=required_text(c,'reason',2000)
+            if evidence_id not in allowed:raise Refusal('uncited_fidelity_source','Checks must use evidence cited by this exact edition or its pinned members.',400)
+            ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(evidence_id,)).fetchone());app.check_evidence(ev)
+            if source_quote not in ev['excerpt']:raise Refusal('fidelity_quote_changed','The source quote must occur verbatim in its exact saved evidence.',400)
+            field=c.get('field');quote=c.get('summary_quote','')
+            if field not in ['text']+COMMON+ENTRY or not isinstance(quote,str) or len(quote)>2000:raise Refusal('invalid_fidelity_target','Select a narrative prose field and bounded exact quote.',400)
+            prose=r['body'].get(field,'')
+            if not isinstance(prose,str):raise Refusal('invalid_fidelity_target','The selected field is not narrative prose.',400)
+            if c['outcome'] in {'preserved','distorted'} and (not quote or quote not in prose):
+                raise Refusal('fidelity_quote_changed','The assessed summary quote must occur verbatim in the selected field.',400)
+            if c['outcome']=='omitted' and quote:raise Refusal('invalid_fidelity_target','An omission has no summary quote; explain what is missing.',400)
+            if c['outcome']=='unresolved' and quote and quote not in prose:raise Refusal('fidelity_quote_changed','The unresolved quote does not match this edition.',400)
+            verified.append({'category':c['category'],'outcome':c['outcome'],'critical':c['critical'],'evidence_id':evidence_id,'evidence_revision':ev['revision'],'source_quote':source_quote,'field':field,'summary_quote':quote,'reason':why})
+        failures=sum(c['outcome'] in {'omitted','distorted'} for c in verified);unknown=sum(c['outcome']=='unresolved' for c in verified)
+        event={'record':{k:r[k] for k in ['id','revision','digest']},'author':author,'scope':scope,'checks':verified,'sample_count':len(verified),
+               'state':'needs_revision' if failures else 'inconclusive' if unknown else 'preserved_in_reviewed_sample','critical_failures':sum(c['critical'] and c['outcome'] in {'omitted','distorted'} for c in verified),
+               'unresolved':unknown,'categories_checked':sorted({c['category'] for c in verified}),
+               'meaning':'Attributed fidelity judgment for these selected checks only. Exact quotes are machine-checked; semantic support is reviewer-assessed. Not factual verification, independent human acceptance, a whole-corpus score or independent evidence from model agreement.'}
+        app.store.event(db,'narrative.fidelity_reviewed',event,key)
+        return {'ok':True,'seq':db.execute('SELECT seq FROM events WHERE id=?',(key,)).fetchone()[0],**event}
+    return app.store.mutation(key,payload,commit)
 
 
 def detail(app,record_id,revision=None):
@@ -194,6 +247,7 @@ def detail(app,record_id,revision=None):
     if row['kind'] not in KINDS:raise Refusal('not_narrative','Select a narrative entry, collection or synopsis.',400)
     with app.store.connect() as db:
         history=reviews(db);row['curation']=disposition(history,row['id'],row['revision'])
+        row['fidelity']=fidelity_state(db,row['id'],row['revision'],details=True)
         row['current_synopsis_selection']=selected(db,history)
         row['coverage']=coverage(app,db,row)
         # Exact references, not title matches or inferred causal relationships.
@@ -244,7 +298,7 @@ def catalog(app,kind='',layer='',after=0,limit=30,watermark=None):
 def changes(app,after=0,limit=30):
     if type(after) is not int or after<0 or not 1<=limit<=40:raise Refusal('query_limit','Invalid narrative change cursor.',400)
     with app.store.connect() as db:
-        rows=list(db.execute("SELECT * FROM events WHERE seq>? AND (type='narrative.reviewed' OR (type='record.saved' AND json_extract(payload,'$.kind') IN ('narrative_entry','chapter','book','volume','synopsis'))) ORDER BY seq LIMIT ?",(after,limit+1)))
+        rows=list(db.execute("SELECT * FROM events WHERE seq>? AND (type IN ('narrative.reviewed','narrative.fidelity_reviewed') OR (type='record.saved' AND json_extract(payload,'$.kind') IN ('narrative_entry','chapter','book','volume','synopsis'))) ORDER BY seq LIMIT ?",(after,limit+1)))
         items=[]
         for raw in rows[:limit]:
             p=json.loads(raw['payload']);ref=p.get('record',p);item={'seq':raw['seq'],'at':raw['at'],'type':raw['type'],'record':{k:ref[k] for k in ['id','revision','digest']}}
@@ -274,7 +328,7 @@ def export(app,payload):
             if type(pair[1]) is not int or len(seen)>=256:raise Refusal('narrative_export_limit','Use exact editions and at most256 nested members.',413)
             r=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',pair).fetchone())
             if not r or r['kind'] not in KINDS:raise Refusal('not_narrative','A selected narrative edition is unavailable.',404)
-            app.permitted_record(db,*pair);seen.add(pair);size+=len(encoded(r).encode())
+            app.permitted_record(db,*pair);r['fidelity']=fidelity_state(db,*pair,details=True);seen.add(pair);size+=len(encoded(r).encode())
             if size>96*1024:raise Refusal('narrative_export_limit','Selected narrative exceeds96 KiB; export a smaller selection.',413)
             records.append(r);evidence.update(r['source_refs']);todo.extend(reversed(r['body'].get('members',[])))
         citations=[]
@@ -286,6 +340,7 @@ def export(app,payload):
     for r in records:
         b=r['body'];prose.extend(['\n'+r['title'],r['kind'].replace('_',' ')+' · edition '+str(r['revision'])+' · '+b.get('layer','synthesis / collection')])
         if b.get('text'):prose.append(b['text'])
+        prose.append('Compression fidelity: '+r['fidelity']['state']+' (separate from local acceptance).')
         for key in COMMON+ENTRY:
             if b.get(key):prose.append(key.replace('_',' ').capitalize()+': '+b[key])
         if b.get('period'):prose.append('Chronology: '+encoded(b['period']))

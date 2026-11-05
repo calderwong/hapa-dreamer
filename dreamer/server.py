@@ -242,6 +242,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/capture/stop':result=self.server.capture_execution.stop(body,key)
                 elif path=='/v1/dreamer/capture/reconcile':result=self.server.capture_execution.reconcile(body,key)
                 elif path=='/v1/dreamer/narrative/review':result=narrative.review(app,body,key)
+                elif path=='/v1/dreamer/narrative/fidelity':result=narrative.review_fidelity(app,body,key)
                 elif path=='/v1/dreamer/narrative/export':result=narrative.export(app,body)
                 elif path=='/v1/dreamer/discovery/save':result=discovery.save(app,body,key)
                 elif path=='/v1/dreamer/lineage/review':result=lineage.review(app,body,key)

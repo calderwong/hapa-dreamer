@@ -15,7 +15,7 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(p['latest_by_kind']['narrative_entry']['id'],entry['id'])
         self.assertEqual(p['latest_by_kind']['narrative_entry']['revision'],1)
         self.assertEqual(p['serialized_bytes'],len(encoded(p).encode()))
-        self.assertEqual(p['stages'][7]['disposition'],'read_only')
+        self.assertEqual(p['stages'][7]['disposition'],'partial')
         self.assertEqual(p['stages'][4]['disposition'],'partial')
         self.assertIn('local dossiers',p['stages'][4]['scope'])
         self.assertIn('verifies exact article/index readback',p['stages'][4]['scope']);self.assertIn('native retraction remain open',p['stages'][4]['scope'])

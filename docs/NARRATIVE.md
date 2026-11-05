@@ -115,3 +115,47 @@ record:cd613c96c24bacdeded77909 edition1, exact set record:bda98a4c171d1fecd5e05
 design-review run art:1ce6aa72747b830f69d4736f. It retains the image prompt and
 same-source narrative references. Model selection is visibly pending; no provider
 was called and no native durable Card, origin core or artwork is claimed.
+
+## Source-linked compression fidelity — November 5
+
+**Assess fidelity against sources** compares one exact edition with the evidence
+it cites directly or through pinned members. Add 1–24 checks for caveats, dissent,
+negative results, open questions, intention changes, source dependence or material
+claims. Each records an exact source quote, target prose field, matching summary
+quote (blank for an omission), outcome, criticality and reviewer explanation.
+Source membership, current access and verbatim quote matches are checked before
+one atomic append. Semantic support is the attributed reviewer's judgment.
+
+Fidelity is separate from schema validity, coverage and local curation. States
+are not assessed, needs revision, inconclusive, or preserved in reviewed sample.
+An omission does not rewrite or unselect prose. New corrected editions retain
+old citations and pinned membership; fidelity reviews do not carry over silently.
+Each new Volume's assessment returns to the cited evidence beneath its pinned
+Chapters. Agreement between models never creates independent source support.
+
+CLI `narrative-fidelity FILE --request-key KEY` and POST
+`/v1/dreamer/narrative/fidelity` use the same domain action. Supply `record`
+(id/revision/digest), `author`, `scope`, `expected_fidelity_seq` and `checks`.
+A check contains `category`, `outcome` (preserved/omitted/distorted/unresolved),
+`critical`, `evidence_id`, `source_quote`, `field`, `summary_quote`, and `reason`.
+Quotes/reason/scope are capped at 2,000 characters. Exact request replay returns
+its saved result; concurrent assessment changes refuse. Detail, current synopsis,
+changes, selected export and context expose the review through existing readers.
+No new store, native write, model execution or background process is added.
+
+Live qualification found an omitted empty-focal execution caveat in synopsis 2.
+Corrected Chapter 3, Book 3, Volume 2 and synopsis 3 preserve that negative result,
+unverified research/storage claims and the packet-versus-corpus disagreement.
+The selected synopsis is 282 words. Earlier editions and the sealed Volume 1
+remain readable; all four sources expand. The browser saved the omission review,
+then verified the corrected sample, old edition, keyboard source access and
+390px layout (document 390, dialog/scroll 343). API/CLI/domain readback agrees.
+These are selected agent reviews, not independent human or whole-history proof.
+
+The 298-test suite passed; final five fidelity and two context cases passed after
+small validation/context refinements. Coverage includes correction propagation,
+old citations, two model interpretations sharing one origin, review conflicts,
+atomic quote/access refusal and mandatory context qualifiers. Six transport
+checks retain authentication/replay behavior. Private receipt and screenshots:
+`outputs/hapa-dreamer/fidelity-acceptance.json`, `fidelity-review.png`,
+`fidelity-narrow.png` and `fidelity-context.png` in the parent workspace.

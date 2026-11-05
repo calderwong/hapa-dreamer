@@ -28,6 +28,10 @@ async function narrativeDetail(ref){
   if(b.mining_review)nodes.push(button('Read exact mined candidate review · edition '+b.mining_review.revision,()=>recordDetail(b.mining_review),true));
   if(b.card_consideration)nodes.push(el('h3','','Card consideration'),el('p','prose',b.card_consideration.candidate_count+' candidates · '+b.card_consideration.actor+(b.card_consideration.reason?' · '+b.card_consideration.reason:'')));
   if(b.word_count!==undefined)nodes.push(el('p','muted',b.word_count+' / 500 words · plain synopsis body · '+b.counter));
+  const fidelity=el('div','source-row');fidelity.append(el('h3','','Compression fidelity'),badge((r.fidelity?.state||'not_assessed').replaceAll('_',' ')));
+  if(r.fidelity?.seq){fidelity.append(el('p','prose',r.fidelity.scope),el('p','muted',r.fidelity.author+' · '+r.fidelity.sample_count+' selected checks · '+r.fidelity.critical_failures+' critical omissions/distortions'),el('p','muted',r.fidelity.meaning));for(const c of r.fidelity.checks||[]){const d=el('details');d.append(el('summary','',c.category.replaceAll('_',' ')+' · '+c.outcome+(c.critical?' · critical':'')),el('p','prose','Source: “'+c.source_quote+'”'),el('p','prose','Edition '+c.field+': '+(c.summary_quote?'“'+c.summary_quote+'”':'No matching passage recorded.')),el('p','prose',c.reason),button('Open exact checked source',()=>evidenceDetail({id:c.evidence_id}),true));fidelity.append(d);}}
+  else fidelity.append(el('p','muted','No source-linked fidelity assessment for this edition. Local curation and word-count checks are separate.'));
+  fidelity.append(button('Assess fidelity against sources',()=>openFidelityReview(r),true));nodes.push(fidelity);
   if(b.period)nodes.push(el('p','muted','Declared period: '+date(b.period.start)+' → '+date(b.period.end)+' · '+b.period.uncertainty));
   for(const [key,label] of [...narrativeCommon,...narrativeEntryFields])if(b[key])nodes.push(el('h3','',label),el('p','prose',b[key]));
   if(b.amends)nodes.push(el('h3','','Amendment'),el('p','',b.change_reason),button('Read preceding exact edition',()=>narrativeDetail(b.amends),true));
@@ -48,6 +52,25 @@ async function openNarrativeReview(r,decision){
   commit.disabled=true;status.textContent='Saving an attributed review…';try{await api('/v1/dreamer/narrative/review',{record:{id:r.id,revision:r.revision,digest:r.digest},decision,author:author.querySelector('input').value,reason:why.querySelector('textarea').value,expected_review_seq:r.curation.review_seq,expected_synopsis:r.current_synopsis_selection},crypto.randomUUID());await render('narrative');await narrativeDetail(r);}
   catch(e){status.textContent=e.message+' Inspect the saved review before retrying an uncertain response.';commit.disabled=false;}});
  showDetail('Review '+r.title,[badge('Exact edition '+r.revision),el('p','muted','This changes local narrative curation only. It cannot verify facts, promote canon, release a native owner hold or publish externally.'),author,why,commit,status],'Attributed curation');
+}
+
+async function openFidelityReview(r){
+ const author=field('author','Reviewer'),scope=field('scope','What this assessment covers','textarea'),status=el('p','muted'),checks=[],list=el('div'),key=crypto.randomUUID();
+ const select=(label,options)=>{const n=el('label','',label),s=el('select');for(const [value,title] of options){const o=el('option','',title);o.value=value;s.append(o);}n.append(s);return [n,s];};
+ const [categoryLabel,category]=select('What must survive compression',['caveat','disagreement','negative_result','open_question','intention_change','source_dependence','material_claim'].map(x=>[x,x.replaceAll('_',' ')]));
+ const [sourceLabel,source]=select('Exact cited source',(r.coverage.citations||r.coverage.evidence_ids.map(id=>({id,title:id}))).map(x=>[x.id,x.title+' · '+(x.source_id||'saved citation')]));
+ const sourceText=el('pre','prose','Loading the selected citation…'),quote=field('source_quote','Exact source passage to check','textarea');
+ const [fieldLabel,target]=select('Narrative field', [['text','Summary / entry text'],...narrativeCommon,...narrativeEntryFields].filter(([k])=>typeof r.body[k]==='string'));
+ const summaryText=el('div','prose',r.body[target.value]||''),summaryQuote=field('summary_quote','Exact passage in this edition (leave blank for an omission)','textarea');
+ const [outcomeLabel,outcome]=select('Assessment',[['preserved','Preserved'],['omitted','Omitted'],['distorted','Distorted'],['unresolved','Unresolved']]);
+ const criticalLabel=el('label','','Could this change the reader’s decision?'),critical=el('input');critical.type='checkbox';critical.checked=true;criticalLabel.append(critical);
+ const reason=field('reason','Explain the comparison','textarea');let sourceGeneration=0;
+ async function readSource(){const generation=++sourceGeneration;sourceText.textContent='Reading the exact saved citation…';try{const e=await api('/v1/dreamer/evidence/detail?id='+encodeURIComponent(source.value));if(generation===sourceGeneration)sourceText.textContent=e.excerpt;}catch(e){if(generation===sourceGeneration)sourceText.textContent=e.message;}}
+ source.addEventListener('change',readSource);target.addEventListener('change',()=>{summaryText.textContent=r.body[target.value]||'';});
+ const draw=()=>{list.replaceChildren(el('h3','',checks.length+' checks ready'));checks.forEach((c,i)=>list.append(el('p','',c.category.replaceAll('_',' ')+' · '+c.outcome),button('Remove check '+(i+1),()=>{checks.splice(i,1);draw();},true)));};
+ const add=button('Add this source check',()=>{if(checks.length>=24){status.textContent='Use at most 24 checks per assessment.';return;}const c={category:category.value,evidence_id:source.value,source_quote:quote.querySelector('textarea').value,field:target.value,summary_quote:summaryQuote.querySelector('textarea').value,outcome:outcome.value,critical:critical.checked,reason:reason.querySelector('textarea').value};if(!c.source_quote.trim()||!c.reason.trim()){status.textContent='Add an exact source quote and explanation.';return;}checks.push(c);draw();status.textContent='Check added. Save the assessment when the selected comparisons are complete.';},true);
+ const save=button('Save fidelity assessment',async()=>{save.disabled=true;status.textContent='Checking exact quotes and saving this assessment…';try{await api('/v1/dreamer/narrative/fidelity',{record:{id:r.id,revision:r.revision,digest:r.digest},author:author.querySelector('input').value,scope:scope.querySelector('textarea').value,checks,expected_fidelity_seq:r.fidelity?.seq||0},key);await narrativeDetail(r);}catch(e){status.textContent=e.message+' The assessment does not alter or accept the edition.';save.disabled=false;}});
+ showDetail('Assess compression fidelity',[el('p','muted','Compare the exact edition with its cited sources. This saves a separate reviewer judgment; it does not replace prose or change local acceptance.'),author,scope,categoryLabel,sourceLabel,sourceText,quote,fieldLabel,summaryText,summaryQuote,outcomeLabel,criticalLabel,reason,add,list,save,status],'Source-linked assessment');await readSource();
 }
 
 async function openNarrativeChanges(){

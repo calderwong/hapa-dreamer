@@ -3,16 +3,16 @@ import json
 from .store import Refusal,encoded,now
 
 STAGES=[
- (0,'Turn capture and mining','partial','Saved Ledger search, exact message reading and source-family inventory; no new capture or automatic mining dispatch.','/v1/dreamer/coverage'),
+ (0,'Turn capture and mining','partial','Finite native Codex capture, exact source reading and agent-assisted candidate mining connect to Lore/Card queues and context. Other harness acquisition and unattended model mining remain open.','/v1/dreamer/coverage'),
  (1,'History against intentions and work','partial','Captured history, native Volume and semantic Chapter/Topic/Body/Library expansion, unique message coverage and cited intention/outcome comparisons; recurring whole-history review remains open.','/v1/dreamer/records?kind=history_review'),
  (2,'Repository review','partial','Three representative owners assessed across protocol/docs/intention/utility/research/work; wider recurring ecosystem assessment remains open.','/v1/dreamer/truth'),
  (3,'Story, graph and knowledge gaps','partial','Cited layered story graphs, explicit conflict/gap routes and exact affected records; systematic cycle discovery and scheduler watches remain open.','/v1/dreamer/records'),
  (4,'Research and knowledge delivery','partial','Finite agent-assisted research retains cited passes, checkpoints, charged windows and local dossiers. Explicit Second Brain delivery retains attempt history and verifies exact article/index readback. Automatic provider dispatch, external-source admission and native retraction remain open.','/v1/dreamer/records?kind=research'),
  (5,'Boards and priorities','partial','Versioned native board replay, dependency/status diagnostics and cited minimal change sets with passive conflict checks; explicit native proposal delivery uses an exact locked owner comparison and separate readback; wider board authority remains unconfigured.','/v1/dreamer/work/boards'),
  (6,'New-context handoff','implemented_projection','This bounded packet preserves selected source versions, controls, output editions and all stage dispositions. Full-cycle comprehension acceptance remains open.','/v1/dreamer/context'),
- (7,'Photos backup, index and cultivation','read_only','Saved still/video coverage and holds; no backup/index resume, delta dispatch or media synthesis.','/v1/dreamer/evidence?kind=media_status'),
+ (7,'Photos backup, index and cultivation','partial','Native catalog search, exact media evidence, selected media-plus-turn cultivation and saved delivery receipts are connected. Automatic delta discovery and new native backup/index execution remain open under existing holds.','/v1/dreamer/evidence?kind=media_status'),
  (8,'Maintained Hapa Truth','partial','Prior-view adoption map, independent dimensions and cited overlays; wider impact propagation remains open.','/v1/dreamer/truth/sources'),
- (9,'Narrative ledger and synopsis','partial','Attributed layered editions, exact hierarchy, local review/sealing and accepted <=500-word synopsis selection; cycle Lore/Card co-production is connected. Autonomous model cultivation and native publication remain open.','/v1/dreamer/records'),
+ (9,'Narrative ledger and synopsis','partial','Attributed layered editions, exact hierarchy, local review/sealing and accepted <=500-word synopsis selection; cycle Lore/Card co-production, source-linked fidelity review and correction editions are connected. Autonomous model cultivation and native publication remain open.','/v1/dreamer/records'),
  (10,'Card design and illustration queue','partial','Six-field candidates, exact sets, saved artwork gallery and model comparisons; explicit Builder design import, bounded paid allocation and dated artwork/custody readback. Cycles can follow exact owner outcomes. Live paid qualification and full acceptance remain open.','/v1/dreamer/queue'),
  (11,'Dashboard and discovery','partial','Integrated overview connects synopsis, intentions, exact outcome evidence, work, outputs and native queue states. Saved discovery and selected-context handoffs share exact identities; global scope, complete galleries and full-cycle usability remain open.','/')]
 
@@ -71,7 +71,9 @@ def compile_packet(app,purpose,max_bytes,selection_id=None,next_action=None):
                 'missing_families':[r['label'] for r in coverage['items'] if not r['observations']],
                 'limit':'Known source families and saved observations are not a complete account/window census.'},
             'record_counts':overview['record_counts'],'latest_synopsis':({'id':synopsis['id'],'revision':synopsis['revision'],'text':synopsis['body']['text'],
-                'word_count':synopsis['body']['word_count'],'lineage':synopsis.get('lineage',{'state':'unknown'}),'evidence_ids':synopsis['source_refs']} if synopsis else None),
+                'word_count':synopsis['body']['word_count'],'lineage':synopsis.get('lineage',{'state':'unknown'}),'evidence_ids':synopsis['source_refs'],
+                'qualifications':{k:synopsis['body'][k] for k in ['scope','omissions','caveats','disagreements','open_questions','decisions','outcome'] if k in synopsis['body']},
+                'fidelity':synopsis.get('fidelity',{'state':'not_assessed'}),'qualification_rule':'These full qualifications are mandatory context, separate from the <=500-word synopsis body; insufficient budget refuses rather than truncating them.'} if synopsis else None),
             'synopsis_selection':overview['synopsis_state'],
             'media_controls':media,'card_queue':overview['card_queue'],
             'visibility':{'excluded_authored_records':len(records)-len(visible),'scope':'latest 100 authored records considered by this packet','audit_route':'/v1/dreamer/visibility','reason':'Restricted or unavailable lineage omitted from content; exact rules, causes and observed history are available in Hidden & Restricted.'},

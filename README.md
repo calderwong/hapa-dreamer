@@ -205,7 +205,10 @@ Book → Volume editions, preserved amendments and local curation reviews. The
 living synopsis keeps the last accepted edition while replacements are drafted;
 its plain text body is limited to 500 Unicode-whitespace words. Compare versions,
 inspect omissions, follow exact citations and prepare a private selected export.
-See [narrative contracts and limits](docs/NARRATIVE.md).
+**Assess fidelity against sources** records exact comparisons and omissions
+separately from curation; corrected editions keep prior citations readable.
+Context includes the full synopsis qualifications, with an explicit larger
+working-context option when needed. See [narrative contracts and limits](docs/NARRATIVE.md).
 
 **Native capture preview** is available in Dreaming and Discussions. Preview new
 Codex scope reads the registered owner's planner, shows bytes beyond saved
