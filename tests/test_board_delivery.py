@@ -36,6 +36,8 @@ class BoardDeliveryTests(unittest.TestCase):
         self.assertEqual(self.app.store.verify_history()['ok'],True)
         run=self.app.run(self.rid);self.assertTrue(run['delivery_telemetry']['acknowledged']);self.assertEqual(run['delivery_telemetry']['owner'],'hapa-overwatch-kanban');self.assertEqual(run['prepared_event']['id'],self.rid)
         self.assertEqual(self.app.record(self.saved['id'])['board_delivery']['id'],self.rid)
+        self.assertEqual(len([e for e in run['history'] if e['type']=='board_delivery.action_result']),3)
+        self.assertFalse(any(e['type'].startswith('knowledge.') for e in run['history']))
     def test_intervening_native_event_never_overwritten(self):
         self.action('check','board-conflict-precheck');self.log.write_text(self.log.read_text()+json.dumps({'id':'external','type':'task_comment','task_id':'a','payload':{'body':'Another decision'}})+'\n');before=self.log.read_bytes()
         out=self.action('apply','board-conflict-apply');self.assertFalse(out['ok']);self.assertEqual(out['error']['code'],'board_changed');self.assertEqual(before,self.log.read_bytes())

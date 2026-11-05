@@ -1,6 +1,6 @@
 # Exact board proposal delivery
 
-Status: implementation and qualification in progress. Owner remains Overwatch;
+Status: scoped live proposal delivery verified, November 4, 2026. Owner remains Overwatch;
 Dreamer owns proposal editions, frozen requests and delivery receipts. Current
 planned native write scope is Dreamer's own board; other registered boards remain
 proposal-only unless explicitly configured within task authority.
@@ -86,3 +86,18 @@ owner: six new contract, fourteen existing core and seven Avatar cases passed,
 plus scoped Dreamer board smoke. Native source 2bd4951. Two lost-ack tests simulate
 client exits at the post-owner seam, not OS-kill/torn-write repair. Real owner
 fixture children exited and retain no background work.
+
+## Live qualification
+
+The dashboard prepared, checked, applied and independently read back a 2,087-byte
+proposal event adding one exact-instance visibility criterion to Dreamer task
+DRM-46. One native event, one write attempt and two checks are retained. Independent
+owner projection verified five criteria and unchanged owner, priority, column and
+dependencies. Original proposal edition one and its earlier review remain intact;
+edition two carries the exact current baseline. This is one real authorized board
+selection, not general other-board mutation authority or completion of DRM-46.
+
+A live telemetry audit found the shared journal had retained the knowledge action
+label for board results. The adapter-specific label was corrected and targeted
+board/knowledge suites passed. Original events are preserved; an attributed
+correction records their actual board-delivery meaning without rewriting history.

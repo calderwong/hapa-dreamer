@@ -154,3 +154,9 @@ Observed lineage adds no process path or native write. Its metadata/response/eve
 ceilings, current scope, replay and retained recovery boundaries are declared in
 [LINEAGE.md](LINEAGE.md). Fresh shared grounding, Agent Start, app standards,
 storage placement and durable/process protocols were read in this context.
+
+Board proposal delivery uses the reviewed single-child route and shared owner
+lease/journal in BOARD_DELIVERY.md. Native append paths share a cooperative lock;
+no older Overwatch listener was observed at installation. All fixture children
+exited and temporary roots returned to baseline. Actual explicit UI apply and
+fresh readback preserved one event and existing unrelated task fields.

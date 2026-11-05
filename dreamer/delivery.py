@@ -52,7 +52,7 @@ def advance(app,p,key,adapter):
         at=now();db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=?',(state,encoded(u),at,r['id']))
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?',(state,at,failure['reason'] if failure else None,r['id']))
         result={'ok':failure is None,'run_id':r['id'],'state':state,'action':mode,'receipt':report,'error':failure,'elapsed_seconds':u['last_elapsed_seconds']}
-        app.store.event(db,'knowledge.action_result',result,key)
+        app.store.event(db,adapter.EVENT_PREFIX+'.action_result',result,key)
         return result
     return app.store.mutation(key,p,finish)
 
