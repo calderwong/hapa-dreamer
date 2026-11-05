@@ -12,7 +12,10 @@ All 0–11 stages remain visible, including those outside the selected scope.
 Choose existing outputs now or leave an authoring stage pending. Open the cycle,
 advance a ready stage, follow its exact output, and compile the context handoff
 last. The handoff preserves each stage disposition, source watermark and linked
-edition. The shared run history and overview expose the cycle between actions.
+edition. Its snapshot precedes its own atomic save, so its summary counts prior
+actions and labels its own stage `being_compiled`; the readable view identifies
+that as this saved handoff. The originating cycle records the accepted save and
+current count. The shared run history and overview expose the cycle between actions.
 
 Actions:
 
@@ -118,3 +121,10 @@ lease/commit reserve, held native work alongside productive actions, old-edition
 links, source withdrawal and CLI/API parity. They simulate transaction faults in
 process; they do not claim power-loss, independent restoration, provider ambiguity
 or full0–11 acceptance. Those broader board requirements remain open.
+
+Live selected-cycle verification: November4 at20:31PST, Source Lantern lore and
+synopsis editions were reused, one exact illustration queue was prepared, the
+dashboard stage committed and a handoff saved. Four actions completed in
+0.015–0.027seconds each; one Photos request remained held. Pause/keyboard-resume,
+exact Card prompt and390px overflow checks passed. This is a small real saved-
+evidence workload, not a forecast for native media, provider work or the full corpus.
