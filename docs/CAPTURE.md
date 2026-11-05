@@ -255,3 +255,9 @@ Readback verified no native run; its failed attempt remains in history. Source-s
 admission now allows bounded growth before freezing.24 targeted native cases and
 the real-owner fixture passed after this repair. This is not an automatic retry
 or a change to an already frozen target.
+
+Dreaming cycles can follow an existing capture run at stage0 through `owner_run`.
+The saved exact native receipt must be `complete`, match the admitted scope and
+show all its bytes processed. `complete_with_gaps` remains held. This criterion
+covers the selected Codex index only; Turn derivation, mining and other harness
+acquisition remain separate. Advancing a cycle never starts or resumes capture.

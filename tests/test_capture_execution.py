@@ -22,7 +22,7 @@ class CaptureExecutionTests(unittest.TestCase):
         def launch(argv,**kw):
             self.options=kw;self.argv=argv
             p=json.loads(argv[-1]);native='bulk:'+ce.digest(['bulk',p['owner']['native_source'],p['native_key']])[:32]
-            return self.real_popen([sys.executable,'-E','-s','-B',str(Path(__file__).with_name('capture_execution_fixture.py')),json.dumps({'native_run':native,**options})],**kw)
+            return self.real_popen([sys.executable,'-E','-s','-B',str(Path(__file__).with_name('capture_execution_fixture.py')),json.dumps({'native_run':native,'source_set_digest':p['source_set_digest'],**options})],**kw)
         return patch('dreamer.capture_execution.subprocess.Popen',side_effect=launch)
     def finish(self):
         end=time.monotonic()+3
@@ -64,3 +64,17 @@ class CaptureExecutionTests(unittest.TestCase):
         self.worker.close('fixture_stop')
         for n in range(3):self.worker.reconcile({'run_id':r['run_id']},'repeat-check-'+str(n))
         u=self.app.run(r['run_id'])['units'][0]['result'];self.assertEqual(u['stalled'],1);self.assertEqual(u['attempts'],1)
+
+    def test_cycle_requires_exact_completed_capture_and_retains_mining_gap(self):
+        from dreamer import cycle_owners
+        with self.spawn():r=self.worker.start(self.p,'capture-cycle-fixture')
+        with self.app.store.connect() as db:
+            ref=cycle_owners.freeze(self.app,db,{'id':r['run_id']},cycle_owners.KINDS[0])
+            self.assertFalse(cycle_owners.outcome(self.app,db,ref)['satisfied'])
+        self.finish()
+        with self.app.store.connect() as db:
+            out=cycle_owners.outcome(self.app,db,ref);self.assertTrue(out['satisfied']);self.assertIn('mining',out['reason'])
+        with self.app.store.connect(write=True) as db:
+            u=ce.unit(db,r['run_id']);u['receipt']['latest']['status']='complete_with_gaps'
+            db.execute("UPDATE units SET result=? WHERE run_id=?",(json.dumps(u),r['run_id']))
+        with self.app.store.connect() as db:self.assertFalse(cycle_owners.outcome(self.app,db,ref)['satisfied'])

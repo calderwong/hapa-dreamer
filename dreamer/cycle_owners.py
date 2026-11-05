@@ -2,8 +2,8 @@
 import re
 from .store import Refusal, digest, now
 
-KINDS = {4: {'research', 'knowledge_delivery'}, 5: {'board_delivery'}, 10: {'card_owner_delivery'}}
-CRITERIA = {'research': 'cited_dossier_saved', 'knowledge_delivery': 'knowledge_readback_acknowledged',
+KINDS = {0: {'capture_execution'}, 4: {'research', 'knowledge_delivery'}, 5: {'board_delivery'}, 10: {'card_owner_delivery'}}
+CRITERIA = {'capture_execution':'frozen_capture_indexed', 'research': 'cited_dossier_saved', 'knowledge_delivery': 'knowledge_readback_acknowledged',
             'board_delivery': 'board_event_acknowledged', 'card_owner_delivery': 'artwork_and_custody_recorded'}
 
 
@@ -16,6 +16,9 @@ def linked_run(app, db, ref, allowed=None):
         raise Refusal('child_changed', 'A linked run’s frozen manifest changed.')
     m = r['manifest'];kind = m['kind']
     if kind == 'illustration':app.permitted_record(db, m['set_id'], m['set_revision'])
+    elif kind == 'capture_execution':
+        from .capture_execution import native_read
+        native_read(m,app)
     elif kind == 'research':
         from .research import permission, units
         permission(app, db, m, units(db, r['id']))
@@ -45,6 +48,17 @@ def outcome(app, db, ref):
             receipt['illustration_run'] = base['run']
             return receipt
         return {**base, 'criterion': CRITERIA['card_owner_delivery'], 'reason': 'Queue prepared; no exact Builder handoff yet.'}
+    if kind == 'capture_execution':
+        from .capture_execution import unit
+        u=unit(db,r['id']);receipt=u.get('receipt') or {};native=receipt.get('latest') or {};scope=u.get('admitted_scope') or {}
+        count=receipt.get('processed_bytes');total=scope.get('captured_bytes')
+        base.update(native_run=m['native_run'],processed_bytes=count,captured_bytes=total,
+                    receipt_digest=digest(receipt) if receipt else None,
+                    reason='The frozen native capture still needs a complete index receipt; mining and other harnesses remain separate.')
+        base['satisfied']=(r['status']=='observed' and native.get('run_id')==m['native_run'] and native.get('status')=='complete'
+            and type(total) is int and type(count) is int and count==total and receipt.get('captured_bytes')==total)
+        if base['satisfied']:base['reason']='Frozen Codex scope indexed. Reading publication, Turn derivation, mining and other harnesses remain separate.'
+        return base
     if kind == 'research':
         dossier = unpack(db.execute("SELECT * FROM records WHERE id=? AND revision=1", ('record:'+digest(['research-dossier', r['id']])[:24],)).fetchone())
         if r['status'] == 'completed' and dossier and dossier['body'].get('run_id') == r['id'] and dossier['body'].get('schema') == 'hapa.dreamer.research-dossier.v1':

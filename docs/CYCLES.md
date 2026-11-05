@@ -46,7 +46,7 @@ Actions:
   accepts queue preparation. `completion: "owner_registered"` keeps the stage
   held until its exact Builder artwork and custody receipts are recorded. No
   extra queue is prepared while waiting. Owner execution stays explicit.
-- `owner_run` (stage4,5,10): follow an existing exact run through the saved owner
+- `owner_run` (stage0,4,5,10): follow an existing exact run through the saved owner
   journal. See the completion criteria below. This action never dispatches work.
 - `context`: save a readable cycle handoff after other requested actions have
   left pending state. Requested native holds remain explicit in that handoff.
@@ -235,3 +235,12 @@ frozen context versus current projection, two interrupted observations, replay,
 pause/expiry, stale execution receipts, exact research/knowledge/board outcomes
 and source withdrawal. Receipts in those tests are synthetic; no live provider
 spend or whole-application acceptance is inferred.
+
+
+Stage0 can now follow `capture_execution` using the same typed owner reference.
+`frozen_capture_indexed` requires an observed terminal native receipt for the
+exact run, status `complete`, and processed bytes equal to the separately recorded
+admitted scope. An import attempt, running state or `complete_with_gaps` cannot
+satisfy it. Source identity is rechecked for reads; controls are never changed.
+This is capture-index completion, not Turn derivation, Lore mining or all-harness
+coverage. Existing cycle/context receipts retain their dated observations.
