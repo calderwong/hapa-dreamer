@@ -33,6 +33,7 @@ async function openRunEditor(parent=null){
 async function runDetail(id){try{
  const run=await api('/v1/dreamer/runs/detail?id='+encodeURIComponent(id));const m=run.manifest;const nodes=[badge(run.effective_state||run.status),el('p','muted','Created '+date(run.created_at)+' · Last change '+date(run.updated_at)),el('p','prose',run.stop_reason||'')];
  nodes.push(...lineageNotice(run.lineage));
+ if(m.kind==='board_delivery')nodes.push(...boardDeliveryRunNodes(run));
  if(m.kind==='knowledge_delivery')nodes.push(...knowledgeRunNodes(run));
  if(m.kind==='research')nodes.push(...researchRunNodes(run));
  if(m.kind==='saved_evidence_review')nodes.push(...reviewRunDetail(run));

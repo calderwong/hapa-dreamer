@@ -149,7 +149,12 @@ def check_proposal(app,record_id,revision=None):
     if r['kind']!='board_proposal' or b.get('schema')!='hapa.dreamer.board-proposal.v1':raise Refusal('unqualified_proposal','This older proposal needs a typed baseline before current-state checks.',400)
     base=b['baseline'];app.expand_evidence(base['evidence_id']);native=app.sources.inspect(base['source_id']);current=next((json.loads(e['excerpt']) for e in native['records'] if e['native_id']==base['task_id']),None)
     changed=native['body']['watermark']!=base['native_watermark']
+    configured=False
+    try:
+        from .board_delivery import configuration
+        route=configuration(app);configured=route['projects'].get(base['project_id'])==app.sources.config[base['source_id']]['path']
+    except (Refusal,OSError,ValueError,KeyError):pass
     return {'record_id':record_id,'revision':r['revision'],'checked_at':now(),'state':'board_changed_requires_review' if changed else 'same_native_event_watermark',
       'baseline_watermark':base['native_watermark'],'current_watermark':native['body']['watermark'],
       'task_exists':current is not None,'field_conflicts':{k:{'expected':v['before'],'current':current.get(k) if current else None} for k,v in b['changes'].items() if current is None or current.get(k)!=v['before']},
-      'apply_supported':False,'meaning':'Read-only preflight. A later event may still race this observation; only a qualified native atomic append can apply it.'}
+      'apply_supported':configured,'meaning':'Read-only preflight. A later event may race it; exact prepared delivery performs the native locked comparison. Unconfigured boards remain proposal-only.'}

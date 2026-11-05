@@ -19,7 +19,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
+    for command in ['board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000)
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -86,6 +86,11 @@ def main():
         elif cmd=='truth-entity':
             from .truth import detail
             result=detail(app,args.evidence)
+        elif cmd in {'board-prepare','board-advance'}:
+            from . import board_delivery
+            p=Path(args.file)
+            if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+            result={'ok':True,'dry_run':True,'effects':'Prepare or explicitly advance exact native board delivery'} if args.dry_run else getattr(board_delivery,'prepare' if cmd=='board-prepare' else 'advance')(app,json.loads(p.read_text()),args.request_key)
         elif cmd=='lineage':
             from .lineage import audit
             result=audit(app,args.after,args.limit,args.watermark,not args.all)

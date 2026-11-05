@@ -1,9 +1,10 @@
 """Selected Overwatch state semantics, adapted from its owner core; no writes."""
 from .store import Refusal
-VERSION='hapa.dreamer.board-projection.v3'
+VERSION='hapa.dreamer.board-projection.v4'
+COMPAT_VERSION='hapa.dreamer.board-projection.v3'
 PRIOR_VERSION='hapa.dreamer.board-projection.v2'
 COLUMNS={'backlog','ready','in_progress','blocked','review','done'}
-SUPPORTED={'task_created','task_updated','task_moved','task_status_changed','task_assigned','task_blocked','task_unblocked','task_comment','review_decision'}
+SUPPORTED={'task_proposal_applied','task_created','task_updated','task_moved','task_status_changed','task_assigned','task_blocked','task_unblocked','task_comment','review_decision'}
 
 
 def strings(value):
@@ -29,7 +30,7 @@ def replay(events,version=VERSION):
               'dependsOn':strings(p.get('dependsOn')),'acceptance':p.get('acceptance') if isinstance(p.get('acceptance'),list) else [],
               'readinessWaiver':waiver(p.get('readinessWaiver')),'blockers':[],'latest_comment':None,'last_review':None,
               'links':[],'created_at':event.get('ts'),'updated_at':event.get('ts'),'latest_status_event':receipt}
-        if version==VERSION and kind in {'message','checkpoint'}:continue
+        if version in {VERSION,COMPAT_VERSION} and kind in {'message','checkpoint'}:continue
         if tid not in tasks:continue
         t=tasks[tid];t['updated_at']=event.get('ts');t['latest_event']=receipt
         for link in event.get('links',[])[:8]:
@@ -37,7 +38,11 @@ def replay(events,version=VERSION):
                 compact={'label':str(link.get('label') or 'Native evidence link')[:200],'href':link['href'][:2000]}
                 if compact not in t['links']:t['links'].append(compact)
         t['links']=t['links'][-8:]
-        if kind=='task_updated':
+        if kind=='task_proposal_applied' and version==VERSION:
+            for field,pair in p.get('changes',{}).items():
+                if field in {'title','description','priority','column','owner','dependsOn','acceptance'}:t[field]=pair['after']
+            if 'column' in p.get('changes',{}):t['readinessWaiver']=None;t['latest_status_event']={**receipt,'reason':p.get('reason','')}
+        elif kind=='task_updated':
             for key in ['title','description','priority','milestone','epic','node','lane','estimate','estimateScale']:
                 if key in p:t[key]=p[key]
             if 'dependsOn' in p:t['dependsOn']=strings(p['dependsOn'])

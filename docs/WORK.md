@@ -2,7 +2,7 @@
 
 Implemented local UI/API/CLI, November 4, 2026. Native Overwatch event logs remain
 the task-state owner. Dreamer diagnoses saved observations and stores proposals;
-no proposal application, worker assignment or owner repair is performed here.
+explicit proposal delivery now uses the separate owner adapter in BOARD_DELIVERY.md; worker assignment/owner repair is not inferred.
 
 ## Work view
 
@@ -75,8 +75,9 @@ to another native task requires a separate proposal.
 current native bytes without writing. Any new event flags review/rebase, including
 an unrelated event whose proposed fields are unchanged. Exact changed fields are
 reported. A successful check is not atomic apply permission: a later event can
-race it. Native generic-project conflict-safe append remains DRM-22; this app
-cannot label a proposal applied or retry an ambiguous native write.
+race it. The guarded native adapter adds locked compare-and-append for explicitly configured
+boards. Exact delivery receipts remain separate from the immutable proposal;
+ambiguous writes reconcile before any retry. See BOARD_DELIVERY.md.
 
 ## Parity and proof
 
@@ -92,3 +93,7 @@ native-event detection and source/goal restriction boundaries. A bounded read-on
 owner comparison matched six state fields for all 270 tasks across four selected
 boards, with native bytes unchanged. Full graph-wide diagnostics, automatic goal
 link census, scheduling and native proposal application remain open.
+
+Projection v4 adds the native task_proposal_applied event, including all seven
+supported before/after fields and the status receipt. Existing v3/v2 citations
+retain their original behavior and exact prefix expansion.

@@ -90,10 +90,13 @@ def snapshot(app):
         for r in runs:
             m=json.loads(r['manifest']);causes=[]
             if m.get('kind')=='illustration':causes=inspect((m['set_id'],m['set_revision']))
-            elif m.get('kind')=='knowledge_delivery':
+            elif m.get('kind') in {'knowledge_delivery','board_delivery'}:
                 causes=inspect((m['record']['id'],m['record']['revision']))
                 try:
-                    from .knowledge import permission,configuration,verify_files
+                    if m['kind']=='board_delivery':
+                        from .board_delivery import permission,configuration,verify_files
+                    else:
+                        from .knowledge import permission,configuration,verify_files
                     permission(app,db,m);verify_files(m)
                     if configuration(app)!=m['owner_config']:raise Refusal('knowledge_owner_changed','Owner configuration changed since preparation.')
                 except (Refusal,OSError,ValueError) as exc:

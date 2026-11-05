@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
+                'implemented': ['bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained checkpoints and cited local dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', '500-word synopsis validation', 'six-field Card designs', 'immutable Card sets', 'design-only illustration run queue', 'context preparation'],
                 'not_qualified': ['native capture dispatch', 'paid model dispatch', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -279,6 +279,9 @@ class Dreamer:
                     except Refusal:
                         state['current_status']='restricted';state['current_revision']=None
                     row['objective_states'].append(state)
+            if row['kind']=='board_proposal':
+                linked=db.execute("SELECT * FROM runs WHERE json_extract(manifest,'$.kind')='board_delivery' AND json_extract(manifest,'$.record.id')=? AND json_extract(manifest,'$.record.revision')=?",(record_id,revision)).fetchone()
+                row['board_delivery']=self.run_summary(db,unpack(linked)) if linked else None
             from .lineage import attach
             attach(self,db,[row],'record')
             row['history']=[dict(r) for r in db.execute('SELECT revision,at,digest FROM records WHERE id=? ORDER BY revision',(record_id,))]
@@ -424,15 +427,18 @@ class Dreamer:
                 item['stop_reason']=None
                 item['visibility']={**reason(exc),'rule':'research_source_guard','audit_route':'/v1/dreamer/visibility'}
             item.pop('units')
-        if item['manifest'].get('kind')=='knowledge_delivery':
-            from .knowledge import permission,describe
+        if item['manifest'].get('kind') in {'knowledge_delivery','board_delivery'}:
+            if item['manifest']['kind']=='board_delivery':
+                from .board_delivery import permission,describe
+            else:
+                from .knowledge import permission,describe
             item['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=?',(item['id'],))];describe(item)
             try:permission(self,db,item['manifest'])
             except Refusal as exc:
                 from .visibility import reason
-                item['purpose']='Knowledge delivery with unavailable source details';item['stop_reason']=None
+                item['purpose']='Owner delivery with unavailable source details';item['stop_reason']=None
                 item['delivery_telemetry']['last_error']=None
-                item['visibility']={**reason(exc),'rule':'knowledge_source_guard','audit_route':'/v1/dreamer/visibility'}
+                item['visibility']={**reason(exc),'rule':'owner_delivery_source_guard','audit_route':'/v1/dreamer/visibility'}
             item.pop('units')
         item.pop('manifest',None)
         return item
@@ -444,9 +450,12 @@ class Dreamer:
             m=run['manifest']
             if m.get('kind')=='illustration':self.permitted_record(db,m['set_id'],m['set_revision'])
             run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
-            if m.get('kind')=='knowledge_delivery':
-                from .knowledge import permission as knowledge_permission
-                knowledge_permission(self,db,m)
+            if m.get('kind') in {'knowledge_delivery','board_delivery'}:
+                if m['kind']=='board_delivery':
+                    from .board_delivery import permission as delivery_permission
+                else:
+                    from .knowledge import permission as delivery_permission
+                delivery_permission(self,db,m)
             if m.get('kind')=='research':
                 from .research import permission,describe
                 permission(self,db,m,run['units'])
@@ -460,12 +469,16 @@ class Dreamer:
             run['history']=[{'at':r['at'],'type':r['type'],'payload':json.loads(r['payload'])} for r in db.execute('SELECT at,type,payload FROM events WHERE json_extract(payload,\'$.run_id\')=? ORDER BY seq',(run_id,))]
             self.run_state(run)
             if m.get('kind')=='research':describe(run)
-            if m.get('kind')=='knowledge_delivery':
+            if m.get('kind') in {'knowledge_delivery','board_delivery'}:
                 from .knowledge import describe as describe_delivery
                 describe_delivery(run)
                 try:
-                    from .knowledge import verify_files
-                    verify_files(m);run['prepared_document']=(Path(m['folder'])/'dossier.md').read_text()
+                    if m['kind']=='board_delivery':
+                        from .board_delivery import verify_files
+                        verify_files(m);run['prepared_event']=json.loads((Path(m['folder'])/'event.json').read_text())
+                    else:
+                        from .knowledge import verify_files
+                        verify_files(m);run['prepared_document']=(Path(m['folder'])/'dossier.md').read_text()
                 except (Refusal,OSError,ValueError) as exc:
                     run['payload_visibility']={'reason':str(exc),'audit_route':'/v1/dreamer/visibility'}
             from .lineage import attach

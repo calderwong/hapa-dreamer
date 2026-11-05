@@ -105,3 +105,8 @@ or Dreaming history. See [delivery scope and recovery](docs/KNOWLEDGE_DELIVERY.m
 citations and shows review/unknown states in records, runs, queues and context.
 Inspect both source versions, save an attributed review, and browse immutable
 observations and earlier assessments. See [lineage scope and limits](docs/LINEAGE.md).
+
+**Native board delivery** freezes a typed proposal, checks its exact native
+version, applies one atomic owner event, then reconciles the exact receipt. The
+current configured write scope is Dreamer’s own board. Other boards remain
+proposal-only. See [delivery contract](docs/BOARD_DELIVERY.md).

@@ -35,6 +35,9 @@ def target(app,db,ref,refs):
         body=json.loads(row['manifest']);identity={'kind':kind,'id':ident,'digest':digest(body)}
         # Illustration manifests link immutable designs; finite reviews link saved evidence.
         if body.get('kind')=='illustration':app.permitted_record(db,body['set_id'],body['set_revision'])
+        elif body.get('kind')=='board_delivery':
+            from .board_delivery import permission
+            permission(app,db,body)
         elif body.get('kind')=='knowledge_delivery':
             from .knowledge import permission
             permission(app,db,body)

@@ -85,6 +85,8 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status,400);self.assertEqual(json.loads(body)['error'],'brief_required')
         self.assertEqual(self.request('GET','/research.js')[0],200)
         self.assertEqual(self.request('GET','/knowledge.js')[0],200)
+        self.assertEqual(self.request('GET','/board-delivery.js')[0],200)
+        self.assertEqual(self.request('POST','/v1/dreamer/board-delivery/prepare',{'Content-Length':'2'},'{}')[0],401)
         self.assertEqual(self.request('POST','/v1/dreamer/knowledge/prepare',{'Content-Length':'2'},'{}')[0],401)
         status,_,body=self.request('POST','/v1/dreamer/knowledge/prepare',h,'{}')
         self.assertEqual(status,400);self.assertEqual(json.loads(body)['error'],'invalid_field')

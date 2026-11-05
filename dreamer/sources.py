@@ -56,8 +56,8 @@ def evidence(source, native_id, title, kind, body, locator, source_time=None, tr
 
 def replay_board(events,version=None):
     if version is not None:
-        from .board_projection import VERSION,PRIOR_VERSION,replay
-        if version not in {VERSION,PRIOR_VERSION}:raise Refusal('unsupported_projection','This board citation uses an unknown projection revision.')
+        from .board_projection import VERSION,PRIOR_VERSION,COMPAT_VERSION,replay
+        if version not in {VERSION,PRIOR_VERSION,COMPAT_VERSION}:raise Refusal('unsupported_projection','This board citation uses an unknown projection revision.')
         return replay(events,version)
     tasks = {}
     for event in events:
