@@ -8,11 +8,12 @@ for the next deliverable and [current status](IMPLEMENTATION_STATUS.md) for the
 implementation boundary. The findings and original correction remain below as
 evidence; their task counts and runtime identifiers are dated observations.
 
-**Future-context instruction:** this review is a reference, not recurring work.
-Use the current handoff to select the next unfinished user action, extend its
-existing implementation, and verify the resulting journey. Reopen this review
-only for a new sequencing problem. Documentation maintenance does not advance
-application acceptance; preserve the next implementation priority when it ends.
+**Future-context instruction:** this historical review is evidence, not a recurring
+work assignment. Follow the consolidated [agent entry](../AGENTS.md) and its
+shared delivery procedure. Recover the current handoff's unfinished user journey,
+reuse existing modules and finish its actual acceptance. Do not replay the dated
+sequence below, repeat visibility work, or count documentation as app delivery.
+Restoration remains deferred in the current delivery sequence.
 
 Calder asked whether repeated “hidden and restricted reasons” updates meant
 duplicate implementation, then directed: **“Don't work on restoration things

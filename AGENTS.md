@@ -12,35 +12,29 @@ journey. Read [current status](docs/IMPLEMENTATION_STATUS.md) and the concise
 readback take precedence over stale handoffs. Historical notes are evidence,
 not a queue of instructions to repeat.
 
-**Pickup decision:** name the unfinished user action, the existing modules to
-extend, the next implementation change and its observable acceptance. Then do
-that work. If the handoff already answers these, verify the affected state and
-continue; do not create another discovery or protocol pass. A documentation-only
-request ends with checked, discoverable docs and the original app priority intact.
-Do not count it as delivered application behavior or close implementation tasks.
+**Pickup decision:** recover the unfinished user action, existing implementation,
+next change and observable acceptance from the current handoff. Verify affected
+state and continue that journey. Use the shared
+[delivery procedure](/Users/calderwong/Desktop/hapa/docs/AGENT_ONBOARDING.md#delivery-focused-context-inception--2026-11-04);
+do not create another discovery, protocol or audit pass. Prioritize actual user
+impact and dependency-unblocking work over easy isolated additions.
 
-**Completion takes priority:** choose the next missing user outcome by its effect
-on full-app acceptance and its actual dependencies. Finish the active journey
-before opening another component. Extend existing telemetry only for a specific
-unanswered operator question or defect; name the newly visible fact, control or
-result and demonstrate it. Repeating a known hidden/restricted reason is not a
-feature delivery. Reuse the existing visibility module and its evidence.
+**Work unit = an accepted user journey.** Finish implementation, integration,
+the usable app surface and relevant checks against existing board acceptance.
+Carry unfinished edits forward across contexts. Commits, tests, receipts and
+status notes are intermediate evidence. Do not weaken acceptance or switch away
+from unfinished integration to manufacture progress. If concretely blocked,
+retain the exact remainder and continue the highest-impact authorized work.
 
-**Work unit = an accepted user journey, not a checkpoint.** Tie the selected
-journey to an existing board acceptance criterion; carry implementation through
-integration, the usable app surface and the checks needed to establish that
-criterion. A source patch, commit, test count, receipt or status note is evidence
-within that work unit, not a reason to switch tasks or end the implementation.
-Use targeted checks while building, then the relevant acceptance/regression
-checks at the coherent boundary. If an external dependency holds part of the
-criterion, state that exact remainder and continue the highest-impact authorized
-work. Never weaken acceptance to manufacture a closed card. Record one outcome
-at the boundary; keep ordinary progress communication brief.
+Reuse existing visibility collectors/views. A telemetry change must answer a new
+operator question and demonstrate its new fact, control or result. Keep hidden,
+restricted, failed and held work visible; repeating their known reasons is not a
+new feature. If no useful behavior or concrete blocker changed, say so and change
+approach. Update one current handoff; report each actual outcome once.
 
-At pickup compare the handoff with the affected working tree. Preserve unfinished
-code and name what remains to integrate or verify; neither an untracked module
-nor a passing isolated test means the feature is available. Update the current
-handoff at a meaningful boundary instead of adding another status document.
+A documentation-only request ends with checked, discoverable docs. Preserve the
+application's next priority and do not close implementation tasks for it. Future
+contexts use the guidance rather than repeat its creation or validation.
 
 Already delivered: the architecture and integrated overview (`9dd2efa`), selected
 review/handoff (`d4b7bdd`), finite cycle composition, Lore/Card authoring and queue,
