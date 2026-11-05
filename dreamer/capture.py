@@ -20,6 +20,18 @@ def configuration(sources, source):
     return cfg
 
 
+def read_permission(sources, manifest):
+    """Saved operational history needs its registered owner, not execution consent.
+
+    A pause, unavailable database or later code revision does not erase the dated
+    receipt. This checks routing only; native_read separately checks live identity.
+    """
+    cfg=configuration(sources,manifest['source'])
+    owner=manifest.get('owner_identity') if manifest['kind']=='capture_preview' else manifest.get('owner')
+    if owner and cfg['path']!=owner['database']:
+        raise Refusal('capture_owner_changed','The saved capture belongs to a different registered database.')
+
+
 def source_result(value):
     # Native receipts may contain paths or copied payloads. This is operational
     # telemetry only; exact source prose stays in the existing evidence reader.

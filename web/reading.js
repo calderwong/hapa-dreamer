@@ -149,6 +149,7 @@ function captureExecutionNodes(run){
  const m=run.manifest,u=run.units.find(x=>x.id==='capture')?.result||{},r=u.receipt||{},live=run.native_progress||{},native=live.latest||r.latest||{};
  const rows=[el('p','',m.scope),el('p','muted',`Window ${u.attempts||0} of 32 · ${u.state||run.status} · deadline ${date(new Date(u.deadline*1000).toISOString())}`),el('p','',`${(live.processed_bytes??u.committed_bytes??0).toLocaleString()} / ${(live.captured_bytes||u.admitted_scope?.captured_bytes||m.inventory.captured_bytes).toLocaleString()} bytes committed at this readback.`),el('p','muted','Native state: '+(native.status||'No terminal readback yet')+'. New captured messages are searchable. Reading-history editions update separately.'),button('Refresh capture run',()=>runDetail(run.id),true),button('Inspect native capture events',()=>openCaptureEvents(m.source,m.native_run),true)];
  if(live.unavailable)rows.push(el('p','attention',live.unavailable));
+ if(m.preview_id)rows.push(button('Read original capture preview',()=>runDetail(m.preview_id),true));
  if(u.reason)rows.push(el('p','attention',u.reason));
  if(u.admitted_scope)rows.push(el('p','muted','Frozen admitted scope: '+u.admitted_scope.files+' files · '+u.admitted_scope.captured_bytes.toLocaleString()+' bytes.'));
  if(['starting','running'].includes(u.state))rows.push(button('Stop this capture window',()=>captureAction('stop',{run_id:run.id}),true));

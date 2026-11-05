@@ -219,6 +219,8 @@ candidate window, with stable continuation and saved settings.
 Media capture dates now follow native timestamp precision and occurrence identity;
 saved results offer freshness by last successful read or saved update. Search
 shows capture, analysis and inspection dates separately, retaining unknown dates.
+Saved capture previews, capture executions and media outcomes also appear here;
+open a capture's original preview or a media outcome's exact observation directly.
 See [discovery contracts](docs/DISCOVERY.md).
 
 **Narrative** now supports attributed entries, ordered and sealable Chapter →

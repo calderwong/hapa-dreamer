@@ -578,6 +578,9 @@ class Dreamer:
             run=unpack(db.execute('SELECT * FROM runs WHERE id=?',(run_id,)).fetchone())
             if not run:raise Refusal('not_found','Run is unavailable.',404)
             m=run['manifest']
+            if m.get('kind') in {'capture_preview','capture_execution'}:
+                from .capture import read_permission
+                read_permission(self.sources,m)
             if m.get('kind')=='illustration':
                 self.permitted_record(db,m['set_id'],m['set_revision'])
                 handoff=db.execute("SELECT id,status FROM runs WHERE json_extract(manifest,'$.kind')='card_owner_delivery' AND json_extract(manifest,'$.illustration_run')=?",(run_id,)).fetchone()

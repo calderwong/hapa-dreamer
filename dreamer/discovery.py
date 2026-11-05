@@ -127,6 +127,12 @@ def _permit(app, db, typ, row):
     else:
         m = row['manifest'];kind = m.get('kind')
         if kind == 'illustration':app.permitted_record(db, m['set_id'], m['set_revision'])
+        elif kind in {'capture_preview','capture_execution'}:
+            from .capture import read_permission
+            read_permission(app.sources,m)
+        elif kind == 'media_delivery':
+            from .media_delivery import permission
+            permission(app,m)
         elif kind in {'board_delivery', 'knowledge_delivery','card_owner_delivery'}:
             if kind == 'card_owner_delivery':from .card_owner import permission
             elif kind == 'board_delivery':from .board_delivery import permission

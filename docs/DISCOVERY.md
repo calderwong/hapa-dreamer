@@ -92,13 +92,10 @@ restored, sampled browser warnings/errors empty. Saved query and cohort are
 append-only private events with attributed author, current access and no provider
 or pipeline side effects. No blanket dashboard or full-cycle acceptance is claimed.
 
-Related-discussion suggestion/review and capture-date/freshness integration are
-qualified below. DRM-43 remains open: Search still omits ten saved capture-preview,
-capture and media runs because `_permit` lacks their native access policies.
-Connect those existing run readers to Search with their current source checks;
-verify result → original run/output/evidence before requirement-level closure.
-This is a missing user navigation path, not a request for more omission telemetry.
-Declared native ordering retains its explicit bounded-window scope.
+Search/discussion acceptance for DRM-43 is qualified below, including capture-date,
+freshness and saved capture/media run navigation. Native ordering retains its
+explicit bounded-window scope. Whole-application and human-study acceptance remain
+separate open work.
 Saved-result facets and the concept → exact source → cohort/context journey are
 now qualified below.
 Native message, media-analysis, Library and captured-title search are now
@@ -435,3 +432,44 @@ Reuse query `discovery:98f07c942303900b5d8975a1` and evidence
 `ev:5d7794af9c9a853eedf213c0404bf967`; do not recreate them. Private proof:
 `capture-dates-acceptance.json`, `capture-dates-saved.png`,
 `capture-dates-narrow.png` in task outputs. No native worker or restoration ran.
+
+
+## Saved run navigation and DRM-43 acceptance — November 5
+
+Search now includes capture previews, capture execution and media delivery runs.
+These reuse their existing exact run readers and saved receipts. Capture results
+link back to the original preview; media outcomes link to exact observations.
+Capture history checks the registered owner route without requiring a running
+worker, enabled execution, current source code or an available native database.
+A rerouted or unregistered source refuses; temporary offline progress retains the
+saved receipt with its explicit current-read failure. Media uses its existing
+frozen route/configuration checks. Frozen selections recheck these same policies.
+No process path, native write, schema, worker, retry or corpus copy is added.
+
+347 tests passed13.006s, including four new saved-run cases. All ten previously
+omitted runs (four previews, two captures, four media selections) now appear in
+actual Search. Their API/CLI/domain detail agrees and reads append no events.
+Browser Search → capture result → original257-file preview and Search → native
+stills outcome → IMG_1890.PNG exact observation both passed. Narrow body390px,
+dialog356px with343px scroll width; sampled console empty. No qualification writes
+or native execution were needed. Proof `search-runs-acceptance.json` and
+`search-capture-run.png`, `search-media-evidence.png`, `search-run-narrow.png`.
+Two retained media observations were readable; one historical video observation
+returned the existing explicit `source_limit` for oversized analysis provenance.
+Its saved run/receipt remains readable. This is unavailable-source behavior, not
+successful full source expansion or a claim of exhaustive media coverage.
+
+The requirement-level acceptance combines current source/tests with the existing
+real workflow proofs; it does not repeat their saved mutations:
+
+| DRM-43 acceptance | Implemented behavior and evidence |
+| --- | --- |
+| Typed facets/dates, ranking and stable watermarks | `discovery.py`, `native_discovery.py`, `media_dates.py`; saved/native query, facets and date tests; `native-order-acceptance.json`, `concept-facets-acceptance.json`, `capture-dates-acceptance.json`. Explicit literal versus concept modes; full admitted saved scope versus bounded native candidates; unknowns and identity ties. |
+| Query versus cohort; attributed branches and inferred links | Query criteria preserve source coverage; cohorts bind exact editions/commitments. `source_structure.py`, `discussions.py` and their tests preserve native branch/execution attribution and inferred co-citation review history. Real concept → source → cohort/context and discussion proposal → decision → original edition proofs remain valid. |
+| History/Lore/media/Card/work to authorized evidence | Existing exact readers are used by `discoveryOpen`, record/run detail and frozen-selection detail. Native-source and concept proofs cover original history; Graphify query/cohort proof covers authored work; saved-record/queue access tests cover exact Card editions; media/run proof above covers original receipt and observation. Source restriction, changed revision and oversized-source errors remain visible. |
+| Restriction/omission identity, owner/rule, inspected scope and unknown attribution | Existing `visibility.py`, native group notices and discovery coverage provide affected IDs, current-source rule, registered owner/source watermarks and inspected bounds. Policy-change/withdrawal/unknown tests remain passing. No new masking policy is introduced by this integration; the ten implementation omissions are removed. |
+
+DRM-43's Search/discussion integration is accepted for the declared registered
+sources and bounded metadata scope. Separate DRM-24 human comprehension and
+DRM-50 complete-application release acceptance are not implied. UI-03 gallery and
+specialized output presentation also retain their own board ownership.
