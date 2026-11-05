@@ -92,19 +92,30 @@ class Dreamer:
                     self.store.mutation('snapshot:' + digest([source_id, snap['watermark'], index]), {'source':source_id,'watermark':snap['watermark'],'batch':index}, save_batch)
                 snap['body']['record_ids'] = [r['id'] for r in records]
                 def publish(db):
+                    previous=unpack(db.execute('SELECT * FROM sources WHERE id=?',(source_id,)).fetchone())
+                    changed=previous is None or previous['watermark']!=snap['watermark']
+                    previous_body=previous['body'] if previous else {}
+                    snap['body']['maintenance']={'last_checked_at':snap['observed_at'],'last_good_read_at':snap['observed_at'],
+                        'content_change_observed_at':snap['observed_at'] if changed else previous_body.get('maintenance',{}).get('content_change_observed_at'),
+                        'stale_since':None,'changed_on_last_check':changed}
                     db.execute('INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?,?)', (source_id, snap['kind'], 'available', snap['watermark'], snap['observed_at'], encoded(snap['body'])))
-                    self.store.event(db, 'source.snapshot', {'source': source_id, 'watermark': snap['watermark'], 'records': len(records)}, 'source:' + digest([request_key,source_id,snap['watermark']]))
+                    self.store.event(db, 'source.snapshot', {'source': source_id, 'watermark': snap['watermark'], 'previous_watermark':previous['watermark'] if previous else None, 'changed':changed, 'checked_at':snap['observed_at'], 'source_observed_at':snap['body'].get('observed_at') or snap['body'].get('generated_at'), 'records': len(records)}, 'source:' + digest([request_key,source_id,snap['watermark']]))
                     return {'ok':True,'source':source_id,'records':len(records),'watermark':snap['watermark']}
                 outcome = self.store.mutation('source:' + digest([request_key,source_id,snap['watermark']]), {'source':source_id,'watermark':snap['watermark']}, publish)
                 outcomes.append(outcome)
             except (OSError, ValueError, sqlite3.Error, Refusal) as exc:
                 error = exc.code if isinstance(exc, Refusal) else type(exc).__name__
                 def failed(db):
-                    old = db.execute('SELECT body,watermark FROM sources WHERE id=?',(source_id,)).fetchone()
+                    old = db.execute('SELECT body,watermark,status,observed_at FROM sources WHERE id=?',(source_id,)).fetchone()
                     body = json.loads(old['body']) if old else {}
-                    body['last_error'] = error; body['failed_refresh_at'] = now()
-                    db.execute('INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?,?)',(source_id,self.sources.config[source_id]['kind'],'stale' if old else 'unavailable',old['watermark'] if old else None,now(),encoded(body)))
-                    return {'ok':False,'source':source_id,'error':error,'retained_last_good':bool(old)}
+                    had_good=old is not None and old['watermark'] is not None
+                    failed_at=now();prior=body.get('maintenance',{})
+                    body['maintenance']={**prior,'last_checked_at':failed_at,'last_good_read_at':prior.get('last_good_read_at') or (old['observed_at'] if old and old['status']=='available' else None),
+                        'stale_since':prior.get('stale_since') or failed_at,'changed_on_last_check':None}
+                    body['last_error'] = error; body['failed_refresh_at'] = failed_at
+                    self.store.event(db,'source.refresh_failed',{'source':source_id,'watermark':old['watermark'] if old else None,'error':error,'retained_last_good':had_good,'checked_at':failed_at},request_key+':failure:'+source_id)
+                    db.execute('INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?,?)',(source_id,self.sources.config[source_id]['kind'],'stale' if had_good else 'unavailable',old['watermark'] if old else None,now(),encoded(body)))
+                    return {'ok':False,'source':source_id,'error':error,'retained_last_good':had_good}
                 outcomes.append(self.store.mutation(request_key+':failure:'+source_id, {'source':source_id,'error':error}, failed))
         from .visibility import observe,reason
         try:audit=observe(self,request_key+':visibility')

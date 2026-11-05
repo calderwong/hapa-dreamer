@@ -4,6 +4,12 @@
 
 ## Current delivery boundary
 
+Truth now compares historical and latest published observations with exact
+correction overlays, original dates and unresolved review states. Single-source
+refresh preserves last good evidence, separates check/change times and records
+failed checks. UI/API/CLI and real Graphify correction evidence agree; see
+[incremental Truth](TRUTH.md#incremental-maintenance-and-comparison--november-5).
+
 Narrative editions now support source-linked compression fidelity reviews,
 visible omissions and correction editions with old citations intact. Full
 synopsis qualifications survive context preparation and budget refinement.

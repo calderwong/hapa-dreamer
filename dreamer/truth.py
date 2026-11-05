@@ -1,5 +1,6 @@
 """Evidence-bound ecosystem projection; no native writes or name-only joins."""
 import json
+from datetime import datetime,timezone
 from .store import Refusal,digest
 from .service import unpack,required_text
 
@@ -14,7 +15,7 @@ def observation(ev):
     body=json.loads(ev['excerpt'])
     def cell(dimension,state,value,meaning):
         return {'dimension':dimension,'state':state,'value':value,'meaning':meaning,'evidence_id':ev['id'],
-                'source_observed_at':None if state=='unknown' and value is None else body.get('runtime_observed_at') if dimension=='runtime' else ev['source_time'],
+                'source_observed_at':None if state=='unknown' else body.get('runtime_observed_at') if dimension=='runtime' else ev['source_time'],
                 'read_by_dreamer_at':ev['observed_at'],'freshness':'historical observation; not revalidated by opening this view'}
     cells=[cell('declaration','declared' if body.get('intention') else 'unknown',body.get('intention'),
                 'Selected native status declarations; not inferred goals or demonstrated capability.'),
@@ -87,15 +88,50 @@ def catalog(app,query='',after=0,limit=24,watermark=None):
             'watermarks':{s['id']:s['watermark'] for s in sources if s['kind']=='repository_audit'}}
 
 
+
+def maintenance(source):
+    if not source:return {'status':'unavailable','watermark':None,'last_checked_at':None,'content_change_observed_at':None,'stale_age_seconds':None}
+    body=source['body'];m=body.get('maintenance',{});since=m.get('stale_since') or body.get('failed_refresh_at');age=None
+    if source['status']=='stale' and since:
+        try:age=max(0,int((datetime.now(timezone.utc)-datetime.fromisoformat(since.replace('Z','+00:00'))).total_seconds()))
+        except (ValueError,TypeError):pass
+    return {'status':source['status'],'watermark':source['watermark'],'last_checked_at':m.get('last_checked_at') or source['observed_at'],
+            'last_good_read_at':m.get('last_good_read_at'),'content_change_observed_at':m.get('content_change_observed_at'),
+            'stale_since':since if source['status']=='stale' else None,'stale_age_seconds':age,'last_error':body.get('last_error'),
+            'meaning':'Poll time is not content-change time. Legacy change times remain unknown; stale age starts at the recorded failed check, not the last known source edit.'}
+
+
+def compare_observations(selected,current,reviews):
+    current_cells={c['dimension']:c for c in current['cells']} if current else {}
+    rows=[]
+    for cell in selected['cells']:
+        latest=current_cells.get(cell['dimension']);relevant=[r for r in reviews if r['body']['dimension']==cell['dimension']]
+        applied=[r for r in relevant if current and r['body']['evidence_id']==current['evidence_id']]
+        rows.append({'dimension':cell['dimension'],'as_observed':cell,'latest_observed':latest,
+            'changed':None if latest is None else (cell['state'],cell['value'])!=(latest['state'],latest['value']),
+            'current_overlays':[{**r['body'],'id':r['id'],'revision':r['revision'],'at':r['at']} for r in applied],
+            'earlier_review_refs':[{'id':r['id'],'revision':r['revision']} for r in relevant if r not in applied],
+            'resolution':'unresolved_owner_review' if any(r['body']['disposition'] in {'challenge','proposed_correction'} for r in relevant) else 'no_open_challenge_recorded'})
+    return {'selected_evidence_id':selected['evidence_id'],'current_evidence_id':current['evidence_id'] if current else None,'cells':rows,
+            'rule':'Current corrected view means latest published observation plus attributed correction proposals. No automatic winner, owner adoption, continuous monitoring or global progress score.'}
+
+
 def detail(app,evidence_id):
     ev=app.evidence_detail(evidence_id)
     if ev['kind']!='capability':raise Refusal('invalid_truth_source','Choose an exact repository observation.',400)
     result=observation(ev)
     with app.store.connect() as db:
+        source=unpack(db.execute('SELECT * FROM sources WHERE id=?',(ev['source_id'],)).fetchone())
+        published=set(source['body'].get('record_ids',[])) if source else set()
         editions=[unpack(r) for r in db.execute('SELECT * FROM evidence WHERE source_id=? AND native_id=? AND kind=? ORDER BY rowid DESC LIMIT 51',(ev['source_id'],ev['native_id'],'capability'))]
         if len(editions)>50:raise Refusal('truth_scope_limit','Native observation history exceeds this bounded reader.')
         reviews=db.execute("SELECT r.* FROM records r JOIN heads h ON r.id=h.id AND r.revision=h.revision WHERE r.kind='truth_review' AND json_extract(r.body,'$.entity_id')=? ORDER BY r.at DESC LIMIT 51",(result['entity_id'],)).fetchall()
         if len(reviews)>50:raise Refusal('truth_scope_limit','Review history exceeds this bounded reader.')
+        current_ev=next((e for e in editions if e['id'] in published),None)
+        current=None
+        if current_ev:
+            try:app.check_evidence(current_ev);current=observation(current_ev)
+            except (Refusal,OSError):pass
         overlays=[]
         for row in reviews:
             r=unpack(row)
@@ -103,7 +139,12 @@ def detail(app,evidence_id):
             except (Refusal,OSError):continue
             r['applicability']='selected_observation' if r['body']['evidence_id']==evidence_id else 'another_observation_requires_review'
             overlays.append(r)
+        receipts=[]
+        for e in db.execute("SELECT seq,at,type,payload FROM events WHERE type IN ('source.snapshot','source.refresh_failed') AND json_extract(payload,'$.source')=? ORDER BY seq DESC LIMIT 50",(ev['source_id'],)):
+            receipts.append({'seq':e['seq'],'at':e['at'],'type':e['type'],**json.loads(e['payload'])})
     result.update(observations=[{'evidence_id':e['id'],'source_time':e['source_time'],'read_by_dreamer_at':e['observed_at'],'revision':e['revision']} for e in editions if not e['restricted']],
+                  maintenance=maintenance(source),refresh_receipts=receipts,receipt_scope='Latest 50 source refresh receipts; not an exhaustive history.',
+                  comparison=compare_observations(result,current,overlays),current_observation=current,
                   reviews=overlays,view='as observed, with separate attributed review overlays',
                   correction_rule='No overlay replaces native facts, implies owner adoption or silently becomes user acceptance.')
     return result
