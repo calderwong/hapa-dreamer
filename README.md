@@ -17,6 +17,9 @@ and native custody receipts. Images are read from the existing external store.
 Saved runs now support [frozen Card comparison](docs/CARD_COMPARISON.md):
 model/settings/subset differences, explicit design branches, independent output
 receipts and attributed reviews. Open a run → Prepare another model comparison.
+Use **Prepare selected Builder batch** to freeze membership and continue into
+the exact owner handoff. Imported batches expose native pause and execution
+control readback; see [Card controls](docs/CARD_CONTROLS.md).
 Restoration remains outside the current delivery sequence. Read the
 [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.

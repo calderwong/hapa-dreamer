@@ -124,18 +124,23 @@ def validate_report(m, report, apply):
 
 
 def invoke(m, apply):
-    if os.environ.get('HAPA_DREAMER_ROLE'):raise Refusal('worker_recursion','A worker cannot dispatch an owner process.')
-    c=m['owner_config'];child=None;prior=None;guard=threading.current_thread() is threading.main_thread()
+    c=m['owner_config']
     argv=[c['node'],str(Path(c['root'])/'cli/hell-week-designs.cjs'),'prepare' if apply else 'check',str(Path(m['folder'])/'packet.json')]
+    return invoke_command(c,argv,lambda report:validate_report(m,report,apply))
+
+
+def invoke_command(c,argv,validate,role='card-owner'):
+    if os.environ.get('HAPA_DREAMER_ROLE'):raise Refusal('worker_recursion','A worker cannot dispatch an owner process.')
+    child=None;prior=None;guard=threading.current_thread() is threading.main_thread()
     def interrupted(signum,frame):raise SystemExit(128+signum)
     try:
         if guard:prior=signal.signal(signal.SIGTERM,interrupted)
         child=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=c['root'],
-            env={'PATH':'/usr/bin:/bin','HOME':str(Path.home()),'HAPA_DREAMER_ROLE':'card-owner'},start_new_session=True)
+            env={'PATH':'/usr/bin:/bin','HOME':str(Path.home()),'HAPA_DREAMER_ROLE':role},start_new_session=True)
         out,err=child.communicate(timeout=60)
         if len(out)+len(err)>512*1024:raise Refusal('owner_receipt_limit','Builder receipt exceeded its bounded response size.')
         if child.returncode:raise Refusal('owner_delivery_failed','Builder could not complete this action: '+err.decode(errors='replace')[:2000])
-        return validate_report(m,json.loads(out),apply)
+        return validate(json.loads(out))
     except subprocess.TimeoutExpired:
         raise Refusal('owner_timeout','Builder exceeded this action’s window. Check saved progress before any further import.')
     finally:

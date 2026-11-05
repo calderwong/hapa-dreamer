@@ -108,3 +108,7 @@ probe cause is unresolved; no timeout, pause, quota or storage-identity rule was
 relaxed. The test suite initially exposed cross-test fixture contamination in
 HTTP discovery; each HTTP case now gets an empty logical fixture while reusing
 one owned server, and all175 checks pass. No assertion was weakened.
+
+Selected batches and cooperative native pause/check now extend this same handoff;
+see [Card controls](CARD_CONTROLS.md). Import acknowledgement stays distinct from
+a pause flag, worker liveness and paid execution.

@@ -34,7 +34,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
+    for command in ['card-owner-control','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-prepare','knowledge-advance','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -219,6 +219,11 @@ def main():
         elif cmd=='refresh':
             selected=args.sources.split(',')
             result={'ok':True,'dry_run':True,'registered':all(s in app.sources.config for s in selected),'sources':selected,'effects':'Read selected native snapshots; write only Dreamer projections'} if args.dry_run else app.refresh(selected,args.request_key)
+        elif cmd=='card-owner-control':
+            from . import card_control
+            p=Path(args.file)
+            if p.stat().st_size>16384:raise Refusal('body_limit','Control request exceeds16KiB.',413)
+            result={'ok':True,'dry_run':True,'effects':'Read or request cooperative native pause only; never start/resume/generate'} if args.dry_run else card_control.operate(app,json.loads(p.read_text()),args.request_key)
         elif cmd=='compare-card-runs':
             from . import comparison
             result=comparison.compare(app,args.left,args.right,args.after)
