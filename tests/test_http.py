@@ -196,12 +196,14 @@ class HttpTests(unittest.TestCase):
         status,_,body=self.request('GET','/v1/dreamer/discovery?type=record&sort=title',h)
         self.assertEqual(status,200);self.assertEqual(json.loads(body)['items'],[])
         h.update({'Content-Type':'application/json','Idempotency-Key':'http-discovery-save'})
-        payload=json.dumps({'mode':'query','title':'Records','author':'Fixture reader','criteria':{'type':'record'}})
+        native={'groups':['media','concepts'],'media_kind':'video','concept_level':'chapters'}
+        payload=json.dumps({'mode':'query','title':'Records','author':'Fixture reader','criteria':{'type':'record'},'native':native})
         status,_,body=self.request('POST','/v1/dreamer/discovery/save',h,payload)
         self.assertEqual(status,200);saved=json.loads(body)
         self.assertEqual(saved,json.loads(self.request('POST','/v1/dreamer/discovery/save',h,payload)[2]))
         status,_,body=self.request('GET','/v1/dreamer/discovery/detail?id='+saved['id'],h)
         self.assertEqual(status,200);self.assertEqual(json.loads(body)['mode'],'query')
+        self.assertEqual(json.loads(body)['native'],native)
         self.assertEqual(self.request('GET','/discovery.js')[0],200)
         self.assertEqual(self.request('GET','/v1/dreamer/discovery?sort=unsupported',h)[0],400)
 

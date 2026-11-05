@@ -207,6 +207,8 @@ the existing exact evidence readers. Each group declares its scope and order.
 Search also exposes saved concept membership through exact Chapters/Turns,
 and additional declared-metadata filters with priority/literal-relevance ordering.
 A discovered source can be pinned, frozen and carried into context.
+Reusable queries also restore chosen native source groups, media type and concept
+level; older saved queries explicitly retain their saved-items-only scope.
 See [discovery contracts](docs/DISCOVERY.md).
 
 **Narrative** now supports attributed entries, ordered and sealable Chapter →

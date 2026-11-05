@@ -140,5 +140,40 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(result['coverage']['serialized_input_bytes'],baseline['coverage']['serialized_input_bytes'])
         self.assertEqual(result['watermark'],baseline['watermark'])
 
+    def test_native_query_intent_survives_reopen_without_source_reads_or_result_copy(self):
+        payload={'mode':'query','title':'Video and chapter research','author':'Reader',
+                 'criteria':{'q':'Hapa','actor':'__unknown__'},
+                 'native':{'groups':['concepts','media'],'media_kind':'video','concept_level':'chapters'}}
+        # Native sources are deliberately not registered. Saving intent is valid
+        # even when an owner is offline; opening detail must not query that owner.
+        with patch('dreamer.native_discovery.search',side_effect=AssertionError('unexpected native read')):
+            saved=d.save(self.app,payload,'native-settings')
+            reopened=Dreamer(self.data)
+            self.assertEqual(d.save(reopened,payload,'native-settings'),saved)
+            view=d.detail(reopened,saved['id'])
+            self.assertEqual(view['native'],{'groups':['media','concepts'],'media_kind':'video','concept_level':'chapters'})
+            self.assertEqual(view['criteria']['actor'],'__unknown__')
+            self.assertEqual(d.saved(reopened)['items'][0]['native'],view['native'])
+            self.assertNotIn('members',view);self.assertNotIn('watermark',view)
+
+    def test_legacy_query_does_not_invent_native_coverage(self):
+        view=d.save(self.app,{'mode':'query','title':'Old saved view','author':'Reader','criteria':{}},'legacy-query')
+        self.assertNotIn('native',d.detail(self.app,view['id']))
+        explicit=d.save(self.app,{'mode':'query','title':'Saved only','author':'Reader','native':{'groups':[]}},'saved-only-query')
+        self.assertEqual(d.detail(self.app,explicit['id'])['native']['groups'],[])
+
+    def test_invalid_native_intent_is_atomic_and_not_a_frozen_membership(self):
+        before=self.app.store.verify_history()
+        for i,native in enumerate([None,[],{'groups':['media','media']},{'groups':['unknown']},
+            {'groups':[{}]},{'groups':'media'},{'groups':['media'],'media_kind':'movie'},
+            {'concept_level':[]},{'groups':[],'watermark':'invented'},{'mode':'embedding'}]):
+            with self.assertRaises(Refusal):
+                d.save(self.app,{'mode':'query','title':'Invalid','author':'Reader','native':native},'bad-native-'+str(i))
+        with self.assertRaises(Refusal):
+            d.save(self.app,{'mode':'cohort','title':'Not frozen','author':'Reader','native':{'groups':['media']}},'native-cohort')
+        with self.assertRaises(Refusal):
+            d.save(self.app,{'mode':'query','title':'Long','author':'Reader','criteria':{'q':'x'*201},'native':{'groups':['media']}},'long-native')
+        self.assertEqual(self.app.store.verify_history(),before)
+
 
 if __name__=='__main__':unittest.main()

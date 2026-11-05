@@ -1,4 +1,5 @@
 'use strict';
+const discoveryNativeGroups=[['messages','turns-ledger','Captured discussion messages','exact'],['media','photos-catalog','Photo & video analysis','exact'],['volumes','turns-library','Native Library Volumes','exact'],['conversations','second-brain-chats','Captured conversation titles','exact'],['concepts','turns-ledger','Concepts & related sources','concepts']];
 function discoveryRef(item){return {type:item.type,id:item.id,revision:item.revision,digest:item.digest};}
 function discoveryOpen(item){
  if(item.type==='evidence')return evidenceDetail(item);
@@ -23,19 +24,25 @@ async function loadDiscovery(container,initial={}){
  }
  const extra=el('details'),extraFields=el('div','toolbar');extra.append(el('summary','','More saved-result filters'),el('p','muted','Exact declared values only. Choose __unknown__ for missing metadata; a missing association is not inferred from prose.'),extraFields);
  for(const [key,label] of [['family','Source family'],['project','Project ID'],['goal','Goal ID'],['actor','Declared actor'],['model','Declared model'],['run','Run ID'],['media_type','Media type'],['queue_state','Queue state'],['tag','Tag'],['priority','Declared priority']]){const l=el('label','',label),input=el('input');input.name=key;input.value=initial[key]||'';l.append(input);controls[key]=input;extraFields.append(l);}form.append(extra);
+ const nativeFields=el('fieldset'),nativeChecks={};nativeFields.append(el('legend','','Native search coverage'),el('p','muted','Choose indexes to query with this phrase. These choices are saved with a reusable query; frozen selections contain only the saved identities you select.'));
+ for(const [key,,label] of discoveryNativeGroups){const l=el('label','',label),input=el('input');input.type='checkbox';input.name='native_'+key;input.checked=true;nativeChecks[key]=input;l.prepend(input);nativeFields.append(l);}
+ const mediaField=choiceField('native_media_kind','Native media type',[['','Photos & videos'],['image','Photos'],['video','Videos']]),levelField=choiceField('native_concept_level','Native concept level',[['topics','Topics'],['chapters','Chapters'],['bodies','Bodies'],['libraries','Libraries']]);
+ const mediaSelect=mediaField.querySelector('select'),levelSelect=levelField.querySelector('select');nativeFields.append(mediaField,levelField);form.append(nativeFields);
+ const nativeQuery=()=>({groups:discoveryNativeGroups.filter(([k])=>nativeChecks[k].checked).map(([k])=>k),media_kind:mediaSelect.value,concept_level:levelSelect.value});
+ const restoreNative=value=>{const n=value||{groups:[],media_kind:'',concept_level:'topics'};for(const [k,input] of Object.entries(nativeChecks))input.checked=n.groups.includes(k);mediaSelect.value=n.media_kind;levelSelect.value=n.concept_level;};
  const submit=el('button','hapa-btn','Search ecosystem');submit.type='submit';form.append(submit);
  const links=el('div','tags');links.append(button('Search full native discussions',()=>render('discussions'),true),button('Browse native Library',()=>render('library'),true));
  const nativeResults=el('section'),status=el('p','muted'),results=el('div','collection'),savedList=panel('Saved queries & frozen selections');status.setAttribute('role','status');
  const saveQuery=button('Save these criteria',()=>saveView('query'),true),freeze=button('Freeze selected results',()=>saveView('cohort'),true),more=button('Load next page',()=>search(true),true);more.hidden=true;
  const selectionCount=el('span','muted','0 selected'),actions=el('div','tags');actions.append(saveQuery,freeze,selectionCount);
  container.append(form,links,el('p','muted','The phrase searches saved items and the native indexes below. Other form filters and date ordering apply to saved items only. Each native group declares its own scope and order; results are not globally ranked.'),nativeResults,el('h2','','Saved evidence, Lore, work, runs & Cards'),status,actions,results,more,savedList);
- let report=null,cursor=null,busy=false,serial=0;const selected=new Map();
+ let report=null,cursor=null,busy=false,serial=0,searchedNative=null;const selected=new Map();
  const query=()=>Object.fromEntries(Object.entries(controls).map(([key,input])=>[key,input.value]));
  const count=()=>{selectionCount.textContent=selected.size+' / 100 selected';freeze.disabled=busy||!selected.size;};
  function setBusy(value){busy=value;submit.disabled=value;saveQuery.disabled=value||!report;more.disabled=value;count();}
  async function search(append=false){
   if(busy)return;setBusy(true);const request=++serial,token=activeRequest;status.textContent='Reading current saved results and access rules…';
-  if(!append){report=null;selected.clear();results.replaceChildren();cursor=null;more.hidden=true;loadNativeDiscovery(nativeResults,controls.q.value);}
+  if(!append){report=null;selected.clear();results.replaceChildren();cursor=null;more.hidden=true;searchedNative=nativeQuery();loadNativeDiscovery(nativeResults,controls.q.value,searchedNative);}
   try{
    const params=new URLSearchParams(query());params.set('limit','30');if(append){params.set('after',cursor);params.set('watermark',report.watermark);}
    const next=await api('/v1/dreamer/discovery?'+params);if(request!==serial||token!==activeRequest)return;
@@ -52,6 +59,7 @@ async function loadDiscovery(container,initial={}){
  }
  async function saveView(mode){
   if(!report||busy)return;
+  if(mode==='query'&&JSON.stringify(nativeQuery())!==JSON.stringify(searchedNative)){note('Run the changed native settings before saving.',true);return;}
   if(JSON.stringify(query())!==JSON.stringify(report.criteria)){
    // Compare keys without relying on the server's canonical object order.
    if(Object.keys(query()).some(k=>query()[k]!==report.criteria[k])){note('Run the changed criteria before saving.',true);return;}
@@ -60,16 +68,19 @@ async function loadDiscovery(container,initial={}){
   const feedback=el('p','muted');const key=crypto.randomUUID();let frozenPayload=null;
   const save=button('Save '+(mode==='query'?'query':'selection'),async()=>{
    save.disabled=true;feedback.textContent='Saving exact criteria and references…';
-   if(!frozenPayload)frozenPayload={mode,title:titleField.querySelector('input').value,author:authorField.querySelector('input').value,criteria:report.criteria,...(mode==='cohort'?{watermark:report.watermark,members:[...selected.values()]}:{})};
+   if(!frozenPayload)frozenPayload={mode,title:titleField.querySelector('input').value,author:authorField.querySelector('input').value,criteria:report.criteria,...(mode==='cohort'?{watermark:report.watermark,members:[...selected.values()]}:{native:searchedNative})};
    try{const result=await api('/v1/dreamer/discovery/save',frozenPayload,key);feedback.textContent='Saved. '+(mode==='query'?'Reopening reruns these criteria on current observations.':'Membership is frozen; current access still applies.');save.remove();await listSaved();await openSaved(result.id);}
    catch(e){feedback.textContent=e.message+' The same saved request can be retried without creating a duplicate.';save.disabled=false;}
   });
-  showDetail(mode==='query'?'Save a reusable query':'Freeze selected identities',[titleField,authorField,el('p','',mode==='query'?'Stores filters, not today’s results.':'Stores '+selected.size+' exact identities and commitments. Later editions are not silently substituted.'),save,feedback],'Private discovery');
+  showDetail(mode==='query'?'Save a reusable query':'Freeze selected identities',[titleField,authorField,el('p','',mode==='query'?'Stores saved-result filters and chosen native source groups, media type and concept level. Reopening queries current sources; it does not freeze their results or guarantee availability.':'Stores '+selected.size+' exact identities and commitments. Later editions are not silently substituted.'),save,feedback],'Private discovery');
  }
  async function openSaved(id){
   try{const v=await api('/v1/dreamer/discovery/detail?id='+encodeURIComponent(id));
    const nodes=[badge(v.mode==='query'?'Reusable criteria':'Frozen membership'),el('p','muted',v.author+' · '+date(v.saved_at))];
-   if(v.mode==='query')nodes.push(button('Run against current observations',async()=>{$('#detail').close();for(const [k,value] of Object.entries(v.criteria))controls[k].value=value;await search();}));
+   if(v.mode==='query'){
+    nodes.push(el('p','muted',v.native?'Native coverage: '+(v.native.groups.map(k=>discoveryNativeGroups.find(g=>g[0]===k)?.[2]||k).join(', ')||'None (saved items only)')+'. Media: '+(v.native.media_kind||'photos & videos')+'. Concepts: '+v.native.concept_level+'. Sources are rechecked when run.':'Legacy query: saved items only. Native settings were not recorded; no native coverage is inferred.'));
+    nodes.push(button('Run against current observations',async()=>{$('#detail').close();for(const [k,input] of Object.entries(controls))input.value=v.criteria[k]||(k==='sort'?'newest':k==='date_kind'?'saved_time':'');restoreNative(v.native);await search();}));
+   }
    else{nodes.push(button('Prepare context from this selection',()=>prepareContext(v.id,'Continue '+v.title),true));for(const item of v.items)nodes.push(discoveryCard(item));}
    nodes.push(jsonDetails('Saved criteria and exact commitments',v));showDetail(v.title,nodes,'Saved discovery');
   }catch(e){note(e.message,true);}
@@ -85,24 +96,20 @@ async function loadDiscovery(container,initial={}){
 }
 
 
-async function loadNativeDiscovery(container,query){
+async function loadNativeDiscovery(container,query,settings){
  const token=activeRequest,epoch=Symbol();container.discoveryEpoch=epoch;
  container.replaceChildren(el('h2','','Native source indexes'),el('p','muted','Open a source result, save an exact passage, then find that evidence in saved results to include it in a frozen selection. No native capture or generation is started.'));
  const current=()=>token===activeRequest&&container.discoveryEpoch===epoch;
- const groups=[['turns-ledger','Captured discussion messages'],['photos-catalog','Photo & video analysis'],['turns-library','Native Library Volumes'],['second-brain-chats','Captured conversation titles'],['turns-ledger','Concepts & related sources','concepts']];
- await Promise.all(groups.map(async([source,title,mode='exact'])=>{
+ const groups=discoveryNativeGroups.filter(([key])=>settings.groups.includes(key));
+ if(!groups.length){container.append(el('p','muted','Native source searches are not selected. Only saved Dreamer items are queried.'));return;}
+ const omitted=discoveryNativeGroups.filter(([key])=>!settings.groups.includes(key)).map(([, ,title])=>title);
+ if(omitted.length)container.append(el('p','muted','Not queried by this view: '+omitted.join(', ')+'.'));
+ await Promise.all(groups.map(async([key,source,title,mode])=>{
   const p=el('details','hapa-panel'),heading=el('summary','',title+' · Searching…'),status=el('p','loading','Searching the native owner…'),rows=el('div','collection'),meta=el('div');p.append(heading);status.setAttribute('role','status');
-  let cursor=null,watermark=null,busy=false,kind='',level='topics';
+  let cursor=null,watermark=null,busy=false;const kind=source==='photos-catalog'?settings.media_kind:'',level=settings.concept_level;
   const more=button('More '+title.toLowerCase(),()=>load(true),true);more.hidden=true;
   const restart=button('Search this source again',()=>load(false),true);restart.hidden=true;
   p.append(status);container.append(p);
-  if(source==='photos-catalog'){
-   const filter=choiceField('native_media_kind','Media type',[['','Photos & videos'],['image','Photos'],['video','Videos']]);
-   filter.querySelector('select').addEventListener('change',e=>{kind=e.target.value;load(false);});p.append(filter);
-  }
-  if(mode==='concepts'){
-   const filter=choiceField('native_concept_level','Concept level',[['topics','Topics'],['chapters','Chapters'],['bodies','Bodies'],['libraries','Libraries']]);filter.querySelector('select').addEventListener('change',e=>{level=e.target.value;load(false);});p.append(filter);
-  }
   p.append(rows,meta,more,restart);
   async function load(append=false){
    if(busy||!current())return;busy=true;more.disabled=true;restart.disabled=true;

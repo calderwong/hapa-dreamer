@@ -10,6 +10,22 @@ MAX_BYTES = 8 * 1024 * 1024
 FACETS = ('family','project','goal','actor','model','run','media_type','queue_state','tag','priority')
 FIELDS = {'q', 'type', 'kind', 'source', 'state', 'date_kind', 'from', 'to', 'sort', *FACETS}
 UNKNOWN = '__unknown__'
+NATIVE_GROUPS = ('messages', 'media', 'volumes', 'conversations', 'concepts')
+
+
+def native_criteria(value):
+    """Reusable native query intent, never a result snapshot or dispatch grant."""
+    if not isinstance(value, dict) or set(value) - {'groups', 'media_kind', 'concept_level'}:
+        raise Refusal('invalid_native_search', 'Use declared native search settings.', 400)
+    groups = value.get('groups', [])
+    if (not isinstance(groups, list) or len(groups) > len(NATIVE_GROUPS) or
+        any(not isinstance(g, str) or g not in NATIVE_GROUPS for g in groups) or
+        len(set(groups)) != len(groups)):
+        raise Refusal('invalid_native_search', 'Choose each supported native source group at most once.', 400)
+    kind = value.get('media_kind', '');level = value.get('concept_level', 'topics')
+    if kind not in ('', 'image', 'video') or level not in ('topics', 'chapters', 'bodies', 'libraries'):
+        raise Refusal('invalid_native_search', 'Choose a supported media type and concept level.', 400)
+    return {'groups': [g for g in NATIVE_GROUPS if g in groups], 'media_kind': kind, 'concept_level': level}
 
 
 class Access:
@@ -268,8 +284,14 @@ def save(app, payload, key):
     title = required_text(payload, 'title', 200);author = required_text(payload, 'author', 160)
     mode = payload.get('mode');query = criteria(payload.get('criteria', {}))
     if mode not in {'query', 'cohort'}:raise Refusal('invalid_view', 'Choose a saved query or frozen selection.', 400)
+    native = native_criteria(payload['native']) if 'native' in payload else None
+    if native is not None and mode != 'query':
+        raise Refusal('invalid_native_search', 'Native query settings belong to reusable queries, not frozen saved identities.', 400)
+    if native and native['groups'] and len(query['q']) > 200:
+        raise Refusal('invalid_native_search', 'Native search phrases are limited to 200 characters.', 400)
     def commit(db):
         view = dict(id='discovery:'+digest(key)[:24], title=title, author=author, mode=mode, criteria=query)
+        if native is not None:view['native'] = native
         if mode == 'cohort':
             selected = payload.get('members')
             if not isinstance(selected, list) or not 1 <= len(selected) <= 100:raise Refusal('selection_limit', 'Choose 1–100 exact result identities.', 400)

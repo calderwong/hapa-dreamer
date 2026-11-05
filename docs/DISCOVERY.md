@@ -92,8 +92,9 @@ restored, sampled browser warnings/errors empty. Saved query and cohort are
 append-only private events with attributed author, current access and no provider
 or pipeline side effects. No blanket dashboard or full-cycle acceptance is claimed.
 
-Remaining DRM-43 scope includes native facet/date-order parity, saved native
-query settings/coverage and related-discussion suggestion/review integration.
+Remaining DRM-43 scope includes native facet/date-order parity and
+related-discussion suggestion/review integration. Saved native settings and
+chosen coverage now reopen through the same query workflow (below).
 Saved-result facets and the concept → exact source → cohort/context journey are
 now qualified below.
 Native message, media-analysis, Library and captured-title search are now
@@ -238,3 +239,47 @@ readback: `concept-facets-acceptance.json`, `concept-selection-context.json`,
 At390px, body390/content379/dialog343 had no horizontal overflow; sampled console
 warnings/errors were empty. These are scoped product proofs, not full DRM-43 or
 application acceptance. Do not recreate the saved selection on context pickup.
+
+## Reusable native search settings — November 5
+
+**Native search coverage** chooses discussion messages, media analysis, Library
+Volumes, captured conversation titles and concept membership independently.
+Media type and concept level are explicit form controls. Submit **Search ecosystem**
+after changing them; **Save these criteria** persists the searched settings along
+with the saved-item filters. Reopening restores the phrase, chosen groups, media
+type and hierarchy level before querying current owner sources. Unselected groups
+are named as not queried; unavailable selected sources retain their own errors.
+A reusable query describes intended coverage, not successful acquisition or a
+frozen native result set. Native modes and ordering remain group-specific.
+
+The existing UI/API/CLI save/detail spine accepts optional `native` on query
+payloads: `{"groups":["media","concepts"],"media_kind":"video",
+"concept_level":"chapters"}`. Allowed groups are `messages`, `media`, `volumes`,
+`conversations`, `concepts`; each appears at most once. Media kinds are empty,
+`image`, `video`; concept levels are `topics`, `chapters`, `bodies`, `libraries`.
+Enabled native coverage limits the shared phrase to200 characters. Saving and
+opening details do not read native sources or require them to be available.
+Saved details/list retain exact normalized intent; rerunning obtains fresh pages
+and watermarks. Old views without `native` remain explicitly saved-items-only;
+the UI does not invent historical coverage. An empty group list selects no native
+search. Frozen cohorts reject native query settings and retain their existing
+exact saved membership contract.
+
+This adds a compact bounded field to the existing atomic discovery event and
+idempotent receipt. No new store/schema, process, media/cache or result copy;
+source baselinebf42edc plus immutable history retain the prior state. Existing
+128MiB aggregate control allocation and8MiB commit reserve apply. One save writes
+one event; ambiguous acknowledgements reuse its key. Restoration stays deferred.
+
+Qualification:321 application tests passed14.037s, including HTTP save/reopen,
+exact native-intent roundtrip, old-view compatibility, invalid payload atomicity,
+and idempotent replay without native reads. The first broad run could not bind
+its local fixture servers under restricted execution; children were reaped before
+the permissioned full run. Browser saved **Avatar · videos and concept Chapters**
+once, reloaded, reopened and reran with only media/concepts enabled, video-only
+media and Chapter membership. Reopening the prior Graphify query selected no
+native groups and visibly explained the legacy scope. Narrow body390/form347/
+coverage343/dialog356px had no overflow; sampled console warnings/errors empty.
+Proof: `native-query-acceptance.json`, `native-query-saved.png` and
+`native-query-narrow.png` in task outputs. DRM-43 remains in progress for the
+remaining native filtering/ordering and related-discussion review requirements.

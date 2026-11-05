@@ -10,7 +10,9 @@ Cards. Each owner group opens its existing exact source reader and preserves
 scope, attribution and guarded pagination. Saved Search also now excludes obsolete
 revisions before charging its existing read limits, fixing a real-data failure.
 Saved metadata facets, concept membership → exact source → frozen selection/context
-are also qualified. Native facet/date-order parity, saved native criteria and
+are also qualified. Reusable queries now save/reopen native coverage, media type
+and concept level; legacy views preserve their saved-items-only scope.321 tests
+and the actual browser roundtrip passed. Native facet/date-order parity and
 related-discussion review remain open under DRM-43; see
 [native discovery](DISCOVERY.md#native-indexes-in-the-same-search--november-5).
 
