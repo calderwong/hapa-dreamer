@@ -421,6 +421,30 @@ remain open.
 Source qualification:377 distinct app tests passed across the complete run and
 the24 loopback checks rerun with required local-network access; the initial
 restricted run denied two HTTP checks. The rerun returned to its process baseline.
-Six targeted native tests and the real synthetic launch proof passed. This is
-implementation/fixture qualification; actual new-video delivery and browser
-acceptance still need their separate result.
+Six targeted native tests and the real synthetic launch proof passed.
+
+Live acceptance: one previously unjournaled video completed native backup,
+import and sampled indexing in 92.832 seconds. Its 4,761,965-byte external
+original was freshly hashed; 2.586032 source seconds produced eight searchable
+observations and 11,919 retained analysis bytes. The finite discovery returned
+86 new identities, admitted one and left 85 outside this request. A useful
+content query found the exact new analysis. Filename search did not find this
+video: native video FTS currently indexes observation text. Browse-after-watermark
+and content search both reached its exact evidence.
+
+The real browser journey saved a source citation, attributed fictional Lore,
+the complete six-field **The Glimpse and the Echo** Card design/prompt, a prepared
+visible queue and exact context. API/CLI/domain readback agreed. Artwork and
+native Card custody remain pending. The finite job exited, exact child identities
+were absent, and its launcher was released. Historical items, calls, allocations,
+plans, windows and holds remained unchanged, as did native configuration and
+controls. A separately existing historical scheduled job rewrote its status
+timestamp while reporting its unchanged expired deadline; that mixed global
+status file is not this request's result. Use the exact request/cycle receipt.
+
+Proof: `../outputs/hapa-dreamer/video-ingest-live-acceptance.json` relative to
+the repository, with browser screenshots `video-ingest-live-{acquisition,card}.png`.
+This qualifies one short video, not representative retrieval quality, complete
+visual coverage, known-ID edits, Live Photo motion, shared-store quota completion
+or a complete requirements 0–11 cycle. The native recipe explicitly retained
+its small visual tail gap rather than shortening audio coverage.
