@@ -64,10 +64,18 @@ def permission(app, db, manifest, stage_units):
 def describe(run):
     counts = {s: sum(u['status'] == s for u in run['units']) for s in ['pending', 'accepted', 'held', 'not_requested']}
     run['cycle_telemetry'] = {**counts, 'requested': 12-counts['not_requested'],
+        'no_progress':sum(u['status']=='held' and u['result'].get('no_progress') is True for u in run['units']),
         'last_durable_advance': max((u['updated_at'] for u in run['units'] if u['status'] == 'accepted'), default=None),
         'output_count': sum(len(u['result'].get('outputs', [])) for u in run['units']),
         'accepted_meaning': 'Selected local action committed; not full requirement, quality or owner-delivery acceptance.',
         'deadline': run['manifest'].get('deadline'), 'native_dispatch': False}
+
+
+def active_state(stage_units):
+    if any(u['status']=='pending' for u in stage_units):return 'running'
+    if any(u['status']=='held' and u['result'].get('no_progress') for u in stage_units):return 'no_progress'
+    if any(u['status']=='held' for u in stage_units):return 'waiting_for_owner'
+    return 'completed_for_scope'
 
 
 def prepare(app, payload, key):
@@ -172,7 +180,7 @@ def context_record(app, db, run, current_units, event_key):
         from .cycle_owners import stage_outcome
         owner = stage_outcome(app, db, plan, u)
         dispositions.append({'step': plan['step'], 'name': plan['name'], 'action': plan['action'],
-            'state': 'being_compiled' if plan['step'] == 6 else u['status'],
+            'state': 'being_compiled' if plan['step'] == 6 else 'no_progress' if u['status']=='held' and u['result'].get('no_progress') else u['status'],
             'outputs': u['result'].get('outputs', []), 'reason': u['result'].get('reason'),
             **({'owner_progress': owner} if owner else {})})
         outputs.extend(o for o in u['result'].get('outputs', []) if o['type'] == 'record')
@@ -283,11 +291,17 @@ def advance(app, payload, key):
         elif action == 'dashboard':
             out = [{'type': 'projection', 'id': rid, 'route': '/v1/dreamer/runs/detail?id='+rid, 'scope': 'Cycle stages, outputs and retained history are projected from the shared run store.'}]
         if action == 'owner_run' or action == 'card_queue' and out:
-            from .cycle_owners import outcome
+            from .cycle_owners import outcome, outcome_digest
             owner = outcome(app, db, out[0]);details['owner_progress'] = owner
             if action == 'owner_run' or plan.get('completion') == 'owner_registered':
                 unit_state = 'accepted' if owner['satisfied'] else 'held'
                 details['reason'] = owner['reason']
+            prior=chosen['result'].get('owner_progress')
+            unchanged=unit_state=='held' and prior and outcome_digest(prior)==outcome_digest(owner)
+            if unchanged and chosen['result'].get('no_progress'):
+                raise Refusal('owner_outcome_unchanged','No new owner receipt or control state. Inspect the linked owner; no observation, attempt or output was appended.')
+            details['no_progress']=bool(unchanged)
+            if unchanged:details['reason']='No new owner receipt or control state since the previous observation. Accepted outputs are retained; no native work was dispatched.'
             if chosen['result']['attempts'] >= 64:raise Refusal('cycle_observation_limit', 'This stage has 64 saved observations. Inspect the existing owner run; no automatic new cycle or allocation was created.')
         elapsed = time.monotonic()-started
         if min(budget-elapsed, parse_deadline(m['deadline'])-time.time()) < m['commit_reserve_seconds']:
@@ -297,10 +311,11 @@ def advance(app, payload, key):
             'accepted_meaning': 'Selected local action committed, not full requirement or owner acceptance.'}
         result['output_digest'] = digest(out)
         db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?', (unit_state, encoded(result), at, rid, chosen['id']))
-        remaining = [u for u in us if u['id'] != chosen['id']]+[{'status': unit_state}]
-        state = 'running' if any(u['status']=='pending' for u in remaining) else 'waiting_for_owner' if any(u['status']=='held' for u in remaining) else 'completed_for_scope'
-        db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, 'Requested native actions remain held' if state=='waiting_for_owner' else None, rid))
-        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
+        remaining = [u for u in us if u['id'] != chosen['id']]+[{'status': unit_state,'result':result}]
+        state = active_state(remaining)
+        reason='No new owner result; inspect linked work before advancing again' if state=='no_progress' else 'Requested native actions remain held' if state=='waiting_for_owner' else None
+        db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, reason, rid))
+        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
         return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n if unit_state == 'accepted' else None, 'observed_step': n, 'outputs': out, 'native_dispatch': False}
     return app.store.mutation(key, payload, step)
 
@@ -314,7 +329,7 @@ def control(app, payload, key):
         if action == 'resume' and old != 'paused':raise Refusal('not_paused', 'Resume applies only to an explicitly paused cycle.')
         if action == 'pause' and old == 'paused':raise Refusal('already_paused', 'The cycle is already paused.')
         if action == 'resume' and time.time() >= parse_deadline(run['manifest']['deadline']):raise Refusal('deadline_expired', 'Resume cannot renew the cycle deadline.')
-        state = {'pause': 'paused', 'resume': 'running', 'cancel': 'cancelled'}[action]
+        state = active_state(units(db,rid)) if action=='resume' else {'pause':'paused','cancel':'cancelled'}[action]
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, now(), 'Explicit '+action if action!='resume' else None, rid))
         app.store.event(db, 'cycle.'+action, {'run_id': rid, 'from': old, 'to': state}, key)
         return {'ok': True, 'run_id': rid, 'state': state, 'accepted_outputs_retained': True}

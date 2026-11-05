@@ -54,6 +54,9 @@ Cycles now follow exact research, knowledge/board delivery and artwork outcomes.
 Preparation and import remain distinct from completed output receipts; saved
 handoffs retain their original dated state.
 Dreaming → Prepare dreaming cycle is the shared UI/API/CLI entry.
+Cycles now distinguish **No progress** when an owner result is unchanged.
+Repeated advances stop appending activity; independent work can finish, and
+changed owner receipts can continue the same cycle. See [finite-run controls](docs/CYCLES.md#changed-results-and-no-progress).
 
 **Mining** connects selected evidence to reviewable Card, decision, intention,
 task, skill, lesson, question, research-lead and Lore candidates. Open evidence →

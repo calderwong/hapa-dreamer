@@ -7,6 +7,15 @@ CRITERIA = {'media_delivery':'native_indexed_with_catalog_evidence', 'capture_ex
             'board_delivery': 'board_event_acknowledged', 'card_owner_delivery': 'artwork_and_custody_recorded'}
 
 
+def outcome_digest(value):
+    """Compare receipt/control evidence, not clocks refreshed by a passive read."""
+    def stable(v):
+        if isinstance(v,dict):return {k:stable(x) for k,x in v.items() if k not in {'observed_at','owner_updated_at','checked_at','changed_since_recorded'}}
+        if isinstance(v,list):return [stable(x) for x in v]
+        return v
+    return digest(stable(value))
+
+
 def linked_run(app, db, ref, allowed=None):
     from .service import unpack
     r = unpack(db.execute('SELECT * FROM runs WHERE id=?', (ref.get('id'),)).fetchone())
@@ -129,7 +138,9 @@ def project(app, db, run):
             ref = plan.get('owner_run') or next((o for o in unit['result'].get('outputs', []) if o.get('type') == 'run'), None)
             value = {'run': ref, 'observed_at': now(), 'state': 'needs_reconciliation', 'satisfied': False,
                      'reason': str(exc), 'basis': 'Saved receipt could not be verified; no new owner action.'}
-        if value:observed.append({'step': plan['step'], **value})
+        if value:
+            prior=unit['result'].get('owner_progress')
+            observed.append({'step': plan['step'], **value, 'changed_since_recorded':not prior or outcome_digest(prior)!=outcome_digest(value)})
     run['owner_progress'] = observed
     run['cycle_telemetry']['owner_outcomes_met'] = sum(o['satisfied'] for o in observed)
     run['cycle_telemetry']['owner_outcomes_linked'] = len(observed)

@@ -75,6 +75,11 @@ The browser verified exact source → citation → seeded mining; the saved real
 cycle completed mining/review/narrative/context. Do not recreate that cycle or
 claim new capture from reading an existing export.
 
+Finite cycles now stop recording unchanged owner observations after one explicit
+no-progress transition. Reuse `cycle.py`/`cycle_owners.py` and the existing controls;
+do not create a second monitor. Preserve accepted outputs, consumed observations,
+native holds and the absolute deadline. See [the contract](docs/CYCLES.md#changed-results-and-no-progress).
+
 **Next: complete remaining source acquisition and cultivation acceptance.**
 Use current board acceptance to select the next unfinished user journey. Extend
 existing capture/media/mining adapters; preserve paused/expired native workloads.

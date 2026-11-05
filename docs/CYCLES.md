@@ -53,7 +53,7 @@ Actions:
   accepts queue preparation. `completion: "owner_registered"` keeps the stage
   held until its exact Builder artwork and custody receipts are recorded. No
   extra queue is prepared while waiting. Owner execution stays explicit.
-- `owner_run` (stage0,4,5,10): follow an existing exact run through the saved owner
+- `owner_run` (stage0,4,5,7,10): follow an existing exact run through the saved owner
   journal. See the completion criteria below. This action never dispatches work.
 - `context`: save a readable cycle handoff after other requested actions have
   left pending state. Requested native holds remain explicit in that handoff.
@@ -100,6 +100,50 @@ citations must belong to the frozen `source_refs`; existing linked editions
 retain their own checked lineage. Dependencies point only to earlier stages in
 order 0,7,1,2,8,3,4,5,9,10,11,6. Context waits for every other pending action;
 held native stages do not prevent a truthful context handoff.
+
+## Changed results and no progress
+
+An owner observation is evidence, not completed work. After an unsatisfied owner
+result is recorded, checking the same receipt/control state once records a
+`cycle.no_progress` transition. Further unchanged advances refuse with
+`owner_outcome_unchanged` before appending an event, consuming an observation
+attempt, changing the run timestamp or generating an output. Replaying an already
+accepted request still returns its original receipt. Passive reads never write.
+
+Comparison excludes only passive observation, owner-update and check timestamps;
+it preserves exact receipt digests, identities, outcome criteria, counts, execution
+allocation and control state. A changed receipt/control is new evidence, not
+automatically accepted output. Actual completion still requires the existing
+owner-specific criterion. Native pauses, deadlines and budgets are not renewed.
+
+The unit remains held with `no_progress: true`, so its dependencies cannot pass.
+Independent pending units can advance; context records the no-progress disposition.
+When no pending work remains, the run reports `no_progress`, distinct from
+`waiting_for_owner`, `paused`, `cancelled`, `deadline_expired` and completion.
+Pause/resume retains this condition and observation consumption. A later changed
+owner result can be recorded under the same frozen run and deadline; no new cycle
+or reset allocation is necessary. The existing64-observation ceiling still applies.
+
+In the cycle detail, **No new owner result** is disabled after that transition.
+**Refresh saved owner view** passively compares the current saved owner journal;
+it does not poll/dispatch the native pipeline. Changed evidence enables **Record
+changed owner result**. Exact owner work/controls and existing outputs stay open.
+Nothing is hidden or deleted to quiet repeated activity.
+
+Three regression scenarios establish unchanged-clock comparison, no repeated
+writes across reopen, preserved attempts, real receipt changes, two interruptions
+before the no-progress commit, independent dashboard/context completion and expiry.
+Existing finite-review tests additionally terminate two actual fixture processes
+after commit and verify replay without duplicate accepted units. Live browser
+qualification used an already-held photo selection: one no-progress transition,
+two independent actions, context, pause/resume, disabled repeated advance and
+390px layout. Native photo work remained held. Exact evidence is in
+`outputs/hapa-dreamer/no-progress-live.json` and its final readback receipt.
+The complete261-case suite passed in8.718s. Final live API checks refused two
+unchanged requests without changing the event head or observation count; the
+saved context retained the held stage and both independently accepted outputs.
+See `outputs/hapa-dreamer/finite-run-acceptance.json`. This qualifies the finite
+run contract, not native media execution or the complete0–11 application.
 
 ## Commit, interruption and bounds
 

@@ -44,6 +44,7 @@ async function openCycleEditor(seed={}){
 function cycleRunNodes(run){
  const m=run.manifest,t=run.cycle_telemetry,nodes=[el('p','prose',t.accepted+' local actions committed · '+t.pending+' pending · '+t.held+' held · '+t.output_count+' linked outputs'),el('p','muted',t.accepted_meaning+' Deadline: '+date(m.deadline)),el('p','muted','No native execution or model spending is dispatched by this cycle.')];
  const controls=el('div','actions'),status=el('p','muted');status.setAttribute('role','status');
+ if(t.no_progress)nodes.push(el('p','attention',t.no_progress+' held stage(s) have no changed owner result. Repeated checks are not completed work.'));
  async function action(name,extra={}){for(const b of controls.querySelectorAll('button'))b.disabled=true;status.textContent=name==='advance'?'Committing the selected stage and output links…':'Saving '+name+'…';try{await api('/v1/dreamer/cycles/'+(name==='advance'?'advance':'control'),{run_id:run.id,...(name==='advance'?extra:{action:name})},crypto.randomUUID());await runDetail(run.id);}catch(e){status.textContent=e.message+' No automatic retry was made.';controls.append(button('Inspect retained state',()=>runDetail(run.id),true));}}
  if(!['completed_for_scope','cancelled','deadline_expired'].includes(run.effective_state)){
   if(run.status==='paused')controls.append(button('Resume cycle',()=>action('resume')));else controls.append(button('Pause cycle',()=>action('pause')));
@@ -53,12 +54,16 @@ function cycleRunNodes(run){
  for(const u of run.units){const plan=m.stages.find(p=>String(p.step)===u.stage),p=panel(plan.step+' · '+plan.name),result=u.result;p.append(badge(u.status),el('p','',cycleActionLabels[plan.action]||plan.action));
   if(result.mined_candidates!==undefined)p.append(el('p','prose',result.mined_candidates+' mined candidates'+(result.no_candidate_reason?' · '+result.no_candidate_reason:'')));
   if(result.candidate_count!==undefined)p.append(el('p','prose',result.candidate_count+' Card candidates · '+result.new_designs+' new designs · '+result.reused_designs+' reused concepts'+(result.no_candidate_reason?' · '+result.no_candidate_reason:'')));
-  if(result.reason&&!result.owner_progress)p.append(el('p','attention',result.reason));if(result.origin)p.append(el('p','muted',result.origin==='reused'?'Reused exact prior editions; no new synthesis claimed.':result.origin==='linked_owner'?'Existing owner outcome linked; observation saved.':'New local output committed.'));
+  if(result.no_progress)p.append(badge('No progress'),el('p','attention',result.reason));
+  else if(result.reason&&!result.owner_progress)p.append(el('p','attention',result.reason));if(result.origin)p.append(el('p','muted',result.origin==='reused'?'Reused exact prior editions; no new synthesis claimed.':result.origin==='linked_owner'?'Existing owner outcome linked; observation saved.':'New local output committed.'));
   for(const o of result.outputs||[]){if(o.type==='record')p.append(button('Open '+o.kind+' · edition '+o.revision,()=>recordDetail(o),true));else if(o.type==='run')p.append(button(o.kind==='illustration'?'Open Card queue run & prompts':'Open linked owner run',()=>runDetail(o.id),true));else p.append(el('p','muted',o.scope));}
   const owner=run.owner_progress?.find(o=>String(o.step)===u.stage);if(owner)p.append(...cycleOwnerNodes(owner));
   if(plan.owner_run&&!(result.outputs||[]).length)p.append(button('Open linked owner run',()=>runDetail(plan.owner_run.id),true));
   if(plan.completion==='owner_registered')p.append(el('p','muted','Stage criterion: exact saved artwork and custody receipts.'));
-  if(u.status==='held'&&result.owner_progress&&!['paused','cancelled','deadline_expired'].includes(run.effective_state))p.append(button('Record latest owner outcome',()=>action('advance',{step:plan.step})));
+  if(u.status==='held'&&result.owner_progress&&!['paused','cancelled','deadline_expired'].includes(run.effective_state)){
+   const observe=button(owner?.changed_since_recorded?'Record changed owner result':result.no_progress?'No new owner result':'Check for a changed result',()=>action('advance',{step:plan.step}));
+   observe.disabled=!!result.no_progress&&!owner?.changed_since_recorded;p.append(observe,button('Refresh saved owner view',()=>runDetail(run.id),true));
+  }
   if(plan.depends_on.length)p.append(el('p','muted','Depends on stages '+plan.depends_on.join(', ')));
   if(u.status==='pending'&&!['paused','cancelled','deadline_expired'].includes(run.effective_state)){
    if(plan.action==='mine')p.append(button('Submit mined candidates',()=>openMiningEditor(run,plan)));

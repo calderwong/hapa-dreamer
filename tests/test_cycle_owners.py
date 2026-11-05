@@ -33,6 +33,65 @@ class ArtworkCycleTests(unittest.TestCase):
         for c in r['cards']:
             c.update(image={'sha256':'b'*64,'width':1024,'height':1536}, registration={'cardId':c['id'],'custody':{'fixture':'owner-reported only'}})
         return r
+    def test_unchanged_owner_stops_repeated_observations_then_accepts_changed_receipt(self):
+        self.action('check','no-progress-import',self.report(True));rid=self.start_cycle()
+        cycle.advance(self.app,{'run_id':rid,'step':10},'no-progress-first')
+        first=unit(self,rid)['result'];history=self.app.store.verify_history()
+        # Passive reads have fresh clocks but cannot advance or append a receipt.
+        self.assertFalse(self.app.run(rid)['owner_progress'][0]['changed_since_recorded'])
+        self.assertEqual(history,self.app.store.verify_history())
+        stopped=cycle.advance(self.app,{'run_id':rid,'step':10},'no-progress-stop')
+        self.assertEqual(stopped['state'],'no_progress')
+        self.assertEqual(unit(self,rid)['result']['outputs'],first['outputs'])
+        self.assertEqual(self.app.run(rid)['cycle_telemetry']['accepted'],0)
+        self.assertEqual(unit(self,rid)['result']['attempts'],2)
+        stable=self.app.store.verify_history()
+        for i in range(2):
+            self.app=Dreamer(self.data)
+            with self.assertRaises(Refusal) as error:cycle.advance(self.app,{'run_id':rid,'step':10},'no-progress-again-'+str(i))
+            self.assertEqual(error.exception.code,'owner_outcome_unchanged')
+            self.assertEqual(stable,self.app.store.verify_history())
+            self.assertEqual(unit(self,rid)['result']['attempts'],2)
+        self.assertEqual(stopped,cycle.advance(self.app,{'run_id':rid,'step':10},'no-progress-stop'))
+        cycle.control(self.app,{'run_id':rid,'action':'pause'},'no-progress-pause')
+        self.assertEqual(cycle.control(self.app,{'run_id':rid,'action':'resume'},'no-progress-resume')['state'],'no_progress')
+        self.assertEqual(unit(self,rid)['result']['attempts'],2)
+        self.action('check','no-progress-real-art',self.complete_report())
+        self.assertTrue(self.app.run(rid)['owner_progress'][0]['changed_since_recorded'])
+        out=cycle.advance(self.app,{'run_id':rid,'step':10},'no-progress-accepted')
+        self.assertEqual(out['state'],'completed_for_scope');self.assertFalse(unit(self,rid)['result']['no_progress'])
+        self.assertEqual(unit(self,rid)['result']['attempts'],3)
+
+    def test_no_progress_survives_two_interruptions_and_independent_context(self):
+        self.action('check','independent-import',self.report(True));rid=self.start_cycle([{'step':11,'action':'dashboard'},{'step':6,'action':'context'}])
+        cycle.advance(self.app,{'run_id':rid,'step':10},'independent-first')
+        original=self.app.store.event;before=self.app.store.verify_history()
+        def fail(db,typ,*args):
+            if typ=='cycle.no_progress':raise RuntimeError('interrupted before no-progress commit')
+            return original(db,typ,*args)
+        for _ in range(2):
+            with patch.object(self.app.store,'event',side_effect=fail):
+                with self.assertRaises(RuntimeError):cycle.advance(self.app,{'run_id':rid,'step':10},'independent-stop')
+            self.app=Dreamer(self.data)
+            self.assertEqual(before,self.app.store.verify_history());self.assertEqual(unit(self,rid)['result']['attempts'],1)
+        stopped=cycle.advance(self.app,{'run_id':rid,'step':10},'independent-stop')
+        self.assertEqual(stopped['state'],'running')
+        cycle.advance(self.app,{'run_id':rid,'step':11},'independent-dashboard')
+        context=cycle.advance(self.app,{'run_id':rid,'step':6},'independent-context')
+        self.assertEqual(context['state'],'no_progress')
+        body=self.app.record(context['outputs'][0]['id'])['body']
+        self.assertEqual(next(s for s in body['stages'] if s['step']==10)['state'],'no_progress')
+        self.assertEqual(self.app.run(rid)['cycle_telemetry']['accepted'],2)
+        with patch('dreamer.cycle.time.time',return_value=time.time()+90000):
+            self.assertEqual(cycle.advance(self.app,{'run_id':rid,'step':10},'no-progress-expired')['state'],'deadline_expired')
+        self.assertEqual(unit(self,rid)['result']['attempts'],2)
+
+    def test_outcome_comparison_ignores_read_clocks_but_preserves_control_changes(self):
+        a={'observed_at':'one','owner_updated_at':'one','checked_at':1,'state':'held','receipt_digest':'a','control':{'observed_at':'one','pauseRequested':True}}
+        b={**a,'observed_at':'two','owner_updated_at':'two','checked_at':2,'control':{'observed_at':'two','pauseRequested':True}}
+        self.assertEqual(cycle_owners.outcome_digest(a),cycle_owners.outcome_digest(b))
+        b['control']['pauseRequested']=False
+        self.assertNotEqual(cycle_owners.outcome_digest(a),cycle_owners.outcome_digest(b))
     def test_import_is_not_artwork_and_snapshot_does_not_change_with_owner(self):
         self.action('check','import-readback',self.report(True))
         rid=self.start_cycle([{'step':6,'action':'context'}])

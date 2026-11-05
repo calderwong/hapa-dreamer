@@ -4,6 +4,12 @@
 
 ## Current delivery boundary
 
+Finite-run control now distinguishes no progress from pause, cancel, expiry and
+completion. After one unchanged owner transition, repeats append no observation
+or attempt. Independent stages still complete, while a changed receipt can
+advance the same frozen cycle. Source and live browser qualification preserved
+the native media hold. See [cycle acceptance](CYCLES.md#changed-results-and-no-progress).
+
 The Second Brain captured-chat integration is now deployed and browser-qualified:
 NotebookLM/Antigravity titles → exact native text/provenance → citation → existing
 mining/Lore/context. The saved `secondbrain-cultivation-receipt.json` records a

@@ -101,3 +101,13 @@ A live telemetry audit found the shared journal had retained the knowledge actio
 label for board results. The adapter-specific label was corrected and targeted
 board/knowledge suites passed. Original events are preserved; an attributed
 correction records their actual board-delivery meaning without rewriting history.
+
+November5 acceptance readback: the existing delivery
+`board-delivery:4146a7d0642e314998c16f40` still resolves to its exact acknowledged
+native event/digest. A fresh owner check appended no native event and preserved
+the single apply attempt. Current full-suite qualification includes intervening
+board conflicts, two lost acknowledgements with exact reconciliation, payload/
+source drift and replay without duplicate accepted writes. Evidence is in
+`outputs/hapa-dreamer/finite-run-acceptance.json`. This qualifies the scoped
+Dreamer-board proposal contract; later task changes do not rewrite its historical
+receipt, and other boards remain outside the configured write scope.
