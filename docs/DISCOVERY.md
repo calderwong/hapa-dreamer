@@ -92,9 +92,10 @@ restored, sampled browser warnings/errors empty. Saved query and cohort are
 append-only private events with attributed author, current access and no provider
 or pipeline side effects. No blanket dashboard or full-cycle acceptance is claimed.
 
-Remaining DRM-43 scope includes native facet/date-order parity and
-related-discussion suggestion/review integration. Saved native settings and
-chosen coverage now reopen through the same query workflow (below).
+Remaining DRM-43 scope includes related-discussion suggestion/review integration
+and final requirement-level search acceptance. Declared native metadata/date
+filtering now has an explicit bounded-window scope (below); capture dates remain
+in exact media detail rather than an invented single search timestamp.
 Saved-result facets and the concept → exact source → cohort/context journey are
 now qualified below.
 Native message, media-analysis, Library and captured-title search are now
@@ -136,7 +137,8 @@ new process/thread, model, index copy, raw-media read or schema migration.
 
 Each group displays its matching mode, native order, exact source IDs, page
 scope and omissions separately. There is no global cross-owner relevance/date
-order. The top form's additional filters apply to saved items only. Empty bounded
+order. Saved-result filters apply to saved items; native metadata filters have
+their own explicitly bounded candidate scope below. Empty bounded
 pages can still have more candidates; unavailable sources are gaps, not zero
 matches. Native Library exclusions name affected editions, policy/owner and
 unknown actor/decision time. Media recorded time is analysis time; captured
@@ -283,3 +285,57 @@ coverage343/dialog356px had no overflow; sampled console warnings/errors empty.
 Proof: `native-query-acceptance.json`, `native-query-saved.png` and
 `native-query-narrow.png` in task outputs. DRM-43 remains in progress for the
 remaining native filtering/ordering and related-discussion review requirements.
+
+## Native metadata filters and candidate ordering — November 5
+
+**Native metadata filters & order** filters exact declared family, actor, model
+and tag values, with `__unknown__` for absent metadata. Media type and concept
+level keep their existing controls. Native dates are either declared source-event
+time or recorded analysis/import/publication time, chosen explicitly. UTC day
+ranges exclude unknown dates; unknown/timezone-free values sort last. Media capture
+dates remain in exact source/occurrence detail; they are not substituted with
+analysis dates. Project/goal, review, run and queue metadata remain saved-result
+facets; the native groups do not infer these associations.
+
+Native **Owner order** without metadata filters preserves the original native
+paging path. Custom title/date/literal-relevance ordering or metadata/date filters
+reads at most four existing native pages of20 hits each. Each native reader keeps
+its own candidate/query limits. Filtering and ordering cover only that window of
+at most80 admitted hits, not every match in the native index. The UI and response
+show admitted hits, matches, unknown dates, underlying inspected pages and whether
+later candidates remain. An empty filtered window may have continuation. Later
+windows follow native order and must not be described as a global date/relevance
+ranking. Exact identity breaks sort ties; literal relevance uses the returned
+title/excerpt, not an embedding score or full-body occurrence count.
+
+Display pagination recomputes the same window and binds its exact item/exclusion/
+continuation digest as well as source generation, policy, criteria and page size.
+If an owner's time-bounded read produces a different window, continuation refuses
+instead of silently skipping or duplicating results. The next window begins at
+the exact native continuation. No result snapshot is stored. The read admits at
+most1MiB serialized input metadata,192KiB response and four sequential owner calls.
+It checks a five-second budget before each call; the existing native query bound
+can finish after that check. A slow window refuses and recommends narrowing the
+phrase or using owner order; it does not keep retrying or copy the index.
+
+API `/discovery/native` adds `family`, `actor`, `model`, `tag`, `date_kind`
+(`source_time|recorded_time`), `from`, `to`, and `sort`
+(`native|title|newest|oldest|relevance`). CLI `discover-native` exposes the same
+flags (`--date-kind`, `--from`, `--to`). Saved query `native.filters` uses these
+exact keys; old queries default to owner order with no additional filters.
+Only admitted native results contribute facet values; owner omission notices
+remain separately attributable across all inspected pages.
+
+Source baselinec4747de; no new store/schema, native write, process or storage class.
+Existing control quotas and immutable source/history apply.327 application tests
+passed14.876s, including80-hit window boundaries, distinct ordered continuation,
+empty filtered windows with later matches, date/unknown/tie behavior, policy and
+generation changes, candidate-window drift and nonadvancing-owner refusal.
+Browser qualification corrected optional fields that initially inherited required
+form validation; the final form submits with unused filters empty. A real video
+query with unknown actor, recorded dates since2020 and newest ordering was saved
+once, reloaded and reopened with exact criteria. API/CLI/domain pages agree; two
+pages retain their window digest, distinct identities and nonincreasing dates.
+Narrow body/form/coverage390/347/343px had no overflow; console sample empty.
+Proof: `native-order-acceptance.json`, `native-order-saved.png`, and
+`native-order-narrow.png`. Full DRM-43/application acceptance remains open.

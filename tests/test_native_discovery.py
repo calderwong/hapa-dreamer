@@ -63,3 +63,74 @@ class NativeDiscoveryTests(unittest.TestCase):
             e=r['visibility']['excluded'][0];self.assertEqual(e['rule_owner'],'Dreamer reader policy');self.assertEqual(e['edition_ref'],'held');self.assertIsNone(e['actor'])
             p.write_text(json.dumps({'interpretation_refs':{}}))
             with self.assertRaises(Refusal):d.search(self.app,'turns-library','',r['next_cursor'],r['watermark'])
+
+    def seed_window(self):
+        with sqlite3.connect(self.path) as db:
+            db.execute('DELETE FROM corpus_messages');db.execute('DELETE FROM corpus_fts')
+            for n in range(1,102):
+                db.execute('INSERT INTO corpus_messages VALUES(?,?,?,?,?,?,?,?,?,?,?)',(n,'m'+str(n),'rare' if n==101 else 'codex',str(n),'user','Agent' if n%2==0 else None,'declared','Model' if n%2==0 else None,str(1700000000+n),'Hapa '+str(n),'Hapa fact'))
+                db.execute('INSERT INTO corpus_fts(rowid,body) VALUES(?,?)',(n,'Hapa fact'))
+
+    def test_window_order_pages_cover_each_candidate_once_and_declare_scope(self):
+        self.seed_window();before=self.app.store.verify_history();all_ids=[];after='';stamp=None
+        for page_number in range(20):
+            r=d.search(self.app,'turns-ledger','Hapa',after,stamp,7,filters={'sort':'newest'})
+            all_ids.extend(x['id'] for x in r['items']);self.assertLessEqual(r['candidate_window']['admitted_hits'],80)
+            self.assertIn('no global',r['sort'])
+            if stamp:self.assertEqual(r['watermark'],stamp)
+            stamp=r['watermark'];after=r['next_cursor']
+            if after is None:break
+        self.assertEqual(all_ids,['m'+str(n) for n in list(range(80,0,-1))+list(range(101,80,-1))])
+        self.assertEqual(self.app.store.verify_history(),before)
+
+    def test_empty_filtered_window_can_continue_to_later_native_match(self):
+        self.seed_window();a=d.search(self.app,'turns-ledger','Hapa',filters={'family':'rare'})
+        self.assertEqual(a['items'],[]);self.assertEqual(a['candidate_window']['admitted_hits'],80)
+        self.assertIsNotNone(a['next_cursor'])
+        b=d.search(self.app,'turns-ledger','Hapa',a['next_cursor'],a['watermark'],filters={'family':'rare'})
+        self.assertEqual([r['id'] for r in b['items']],['m101']);self.assertIsNone(b['next_cursor'])
+        self.assertEqual(b['facets']['actor'],['Agent','__unknown__'])
+
+    def test_declared_facets_dates_unknowns_and_ties(self):
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE corpus_messages SET actor='Author',model='Model',source_time='2026-11-05T12:00:00Z' WHERE row_id IN (1,2)")
+            db.execute("UPDATE corpus_messages SET source_time='2026-11-04T12:00:00' WHERE row_id=3")
+        r=d.search(self.app,'turns-ledger','Hapa',filters={'actor':'Author','model':'Model','sort':'oldest','from':'2026-11-05','to':'2026-11-05'})
+        self.assertEqual([x['id'] for x in r['items']],['m1','m2'])
+        r=d.search(self.app,'turns-ledger','Hapa',filters={'actor':'__unknown__','sort':'newest'})
+        self.assertEqual([x['id'] for x in r['items']],['m3','m4']);self.assertTrue(all(x['sort_time'] is None for x in r['items']))
+        r=d.search(self.app,'turns-ledger','Hapa',filters={'date_kind':'recorded_time','from':'2020-01-01'})
+        self.assertEqual(r['items'],[]);self.assertEqual(r['candidate_window']['unknown_dates_before_date_filter'],4)
+
+    def test_window_cursor_binds_filters_generation_and_page_size(self):
+        r=d.search(self.app,'turns-ledger','Hapa',limit=1,filters={'sort':'title'})
+        for kwargs in [{'filters':{'sort':'oldest'},'limit':1},{'filters':{'sort':'title'},'limit':2}]:
+            with self.assertRaises(Refusal):d.search(self.app,'turns-ledger','Hapa',r['next_cursor'],r['watermark'],**kwargs)
+        for cursor in ['window:not-base64','window:W10=','2','window:e30=']:
+            with self.assertRaises(Refusal):d.search(self.app,'turns-ledger','Hapa',cursor,r['watermark'],1,filters={'sort':'title'})
+        with sqlite3.connect(self.path) as db:db.execute("UPDATE corpus_messages SET actor='Changed' WHERE row_id=1")
+        with self.assertRaises(Refusal):d.search(self.app,'turns-ledger','Hapa',r['next_cursor'],r['watermark'],1,filters={'sort':'title'})
+        for f in [[],{'date_kind':'capture_time'},{'from':'2026-12-01','to':'2026-01-01'},{'actor':[]},{'priority':'P0'}]:
+            with self.assertRaises(Refusal):d.search(self.app,'turns-ledger',filters=f)
+
+    def test_window_notice_collection_and_nonadvancing_native_cursor(self):
+        raw=d.search(self.app,'turns-ledger','Hapa')
+        hidden={'id':'held','reason':'Native rule','rule_owner':'Owner','actor':None}
+        def page(*args):
+            start=int(args[3] or 0)
+            return {**raw,'items':[],'next_cursor':str(start+1),'visibility':{'excluded':[{**hidden,'id':'held'+str(start)}],'inspected_scope':200}}
+        with patch.object(d,'_page',side_effect=page):
+            r=d.search(self.app,'turns-ledger','Hapa',filters={'sort':'title'})
+        self.assertEqual(len(r['visibility']['excluded']),4);self.assertEqual(r['facets']['actor'],[])
+        with patch.object(d,'_page',return_value={**raw,'next_cursor':''}):
+            with self.assertRaises(Refusal) as e:d.search(self.app,'turns-ledger','Hapa',filters={'sort':'title'})
+        self.assertEqual(e.exception.code,'source_stalled')
+
+    def test_changed_bounded_window_refuses_even_without_native_file_change(self):
+        original=d._page
+        a=d.search(self.app,'turns-ledger','Hapa',limit=1,filters={'sort':'title'})
+        def shortened(*args):
+            result=original(*args);result['items']=result['items'][:-1];return result
+        with patch.object(d,'_page',side_effect=shortened):
+            with self.assertRaises(Refusal) as e:d.search(self.app,'turns-ledger','Hapa',a['next_cursor'],a['watermark'],1,filters={'sort':'title'})
+        self.assertEqual(e.exception.code,'search_changed')

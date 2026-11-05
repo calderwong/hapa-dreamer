@@ -11,11 +11,26 @@ FACETS = ('family','project','goal','actor','model','run','media_type','queue_st
 FIELDS = {'q', 'type', 'kind', 'source', 'state', 'date_kind', 'from', 'to', 'sort', *FACETS}
 UNKNOWN = '__unknown__'
 NATIVE_GROUPS = ('messages', 'media', 'volumes', 'conversations', 'concepts')
+NATIVE_FILTER_FIELDS = {'family', 'actor', 'model', 'tag', 'date_kind', 'from', 'to', 'sort'}
+
+
+def native_filters(value):
+    if not isinstance(value, dict) or set(value) - NATIVE_FILTER_FIELDS:
+        raise Refusal('invalid_native_search', 'Use declared native metadata filters.', 400)
+    out = dict(family='', actor='', model='', tag='', date_kind='source_time', sort='native', **{'from':'', 'to':''})
+    out.update(value)
+    if any(not isinstance(v, str) or len(v)>1024 for v in out.values()):
+        raise Refusal('invalid_native_search', 'Native metadata filters must be bounded text.', 400)
+    if out['date_kind'] not in {'source_time', 'recorded_time'} or out['sort'] not in {'native','title','newest','oldest','relevance'}:
+        raise Refusal('invalid_native_search', 'Choose a declared native date meaning and ordering.', 400)
+    # Reuse the saved-search UTC range validator without inventing date aliases.
+    criteria({'from':out['from'], 'to':out['to']})
+    return out
 
 
 def native_criteria(value):
     """Reusable native query intent, never a result snapshot or dispatch grant."""
-    if not isinstance(value, dict) or set(value) - {'groups', 'media_kind', 'concept_level'}:
+    if not isinstance(value, dict) or set(value) - {'groups', 'media_kind', 'concept_level', 'filters'}:
         raise Refusal('invalid_native_search', 'Use declared native search settings.', 400)
     groups = value.get('groups', [])
     if (not isinstance(groups, list) or len(groups) > len(NATIVE_GROUPS) or
@@ -25,7 +40,9 @@ def native_criteria(value):
     kind = value.get('media_kind', '');level = value.get('concept_level', 'topics')
     if kind not in ('', 'image', 'video') or level not in ('topics', 'chapters', 'bodies', 'libraries'):
         raise Refusal('invalid_native_search', 'Choose a supported media type and concept level.', 400)
-    return {'groups': [g for g in NATIVE_GROUPS if g in groups], 'media_kind': kind, 'concept_level': level}
+    out = {'groups': [g for g in NATIVE_GROUPS if g in groups], 'media_kind': kind, 'concept_level': level}
+    if 'filters' in value:out['filters'] = native_filters(value['filters'])
+    return out
 
 
 class Access:

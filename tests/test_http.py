@@ -196,7 +196,8 @@ class HttpTests(unittest.TestCase):
         status,_,body=self.request('GET','/v1/dreamer/discovery?type=record&sort=title',h)
         self.assertEqual(status,200);self.assertEqual(json.loads(body)['items'],[])
         h.update({'Content-Type':'application/json','Idempotency-Key':'http-discovery-save'})
-        native={'groups':['media','concepts'],'media_kind':'video','concept_level':'chapters'}
+        from dreamer.discovery import native_filters
+        native={'groups':['media','concepts'],'media_kind':'video','concept_level':'chapters','filters':native_filters({'sort':'newest','date_kind':'recorded_time'})}
         payload=json.dumps({'mode':'query','title':'Records','author':'Fixture reader','criteria':{'type':'record'},'native':native})
         status,_,body=self.request('POST','/v1/dreamer/discovery/save',h,payload)
         self.assertEqual(status,200);saved=json.loads(body)

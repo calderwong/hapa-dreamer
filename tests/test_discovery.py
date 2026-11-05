@@ -143,7 +143,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_native_query_intent_survives_reopen_without_source_reads_or_result_copy(self):
         payload={'mode':'query','title':'Video and chapter research','author':'Reader',
                  'criteria':{'q':'Hapa','actor':'__unknown__'},
-                 'native':{'groups':['concepts','media'],'media_kind':'video','concept_level':'chapters'}}
+                 'native':{'groups':['concepts','media'],'media_kind':'video','concept_level':'chapters','filters':{'sort':'oldest','date_kind':'recorded_time','actor':'__unknown__','from':'2020-01-01'}}}
         # Native sources are deliberately not registered. Saving intent is valid
         # even when an owner is offline; opening detail must not query that owner.
         with patch('dreamer.native_discovery.search',side_effect=AssertionError('unexpected native read')):
@@ -151,7 +151,7 @@ class DiscoveryTests(unittest.TestCase):
             reopened=Dreamer(self.data)
             self.assertEqual(d.save(reopened,payload,'native-settings'),saved)
             view=d.detail(reopened,saved['id'])
-            self.assertEqual(view['native'],{'groups':['media','concepts'],'media_kind':'video','concept_level':'chapters'})
+            self.assertEqual(view['native'],{'groups':['media','concepts'],'media_kind':'video','concept_level':'chapters','filters':d.native_filters(payload['native']['filters'])})
             self.assertEqual(view['criteria']['actor'],'__unknown__')
             self.assertEqual(d.saved(reopened)['items'][0]['native'],view['native'])
             self.assertNotIn('members',view);self.assertNotIn('watermark',view)
@@ -166,7 +166,7 @@ class DiscoveryTests(unittest.TestCase):
         before=self.app.store.verify_history()
         for i,native in enumerate([None,[],{'groups':['media','media']},{'groups':['unknown']},
             {'groups':[{}]},{'groups':'media'},{'groups':['media'],'media_kind':'movie'},
-            {'concept_level':[]},{'groups':[],'watermark':'invented'},{'mode':'embedding'}]):
+            {'concept_level':[]},{'groups':[],'watermark':'invented'},{'mode':'embedding'},{'filters':[]},{'filters':{'date_kind':'guessed'}}]):
             with self.assertRaises(Refusal):
                 d.save(self.app,{'mode':'query','title':'Invalid','author':'Reader','native':native},'bad-native-'+str(i))
         with self.assertRaises(Refusal):

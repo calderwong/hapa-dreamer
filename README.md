@@ -209,6 +209,8 @@ and additional declared-metadata filters with priority/literal-relevance orderin
 A discovered source can be pinned, frozen and carried into context.
 Reusable queries also restore chosen native source groups, media type and concept
 level; older saved queries explicitly retain their saved-items-only scope.
+Native metadata/date filters support custom ordering within an explicitly stated
+candidate window, with stable continuation and saved settings.
 See [discovery contracts](docs/DISCOVERY.md).
 
 **Narrative** now supports attributed entries, ordered and sealable Chapter →
