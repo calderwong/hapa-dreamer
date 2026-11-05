@@ -29,7 +29,7 @@ async function openCaptureEvents(source,run){
  const more=button('Load next capture events',load,true);showDetail('Native capture history',[el('p','muted',run),state,list,more],'Recorded operations · no dispatch');
  async function load(){more.disabled=true;state.textContent='Reading the frozen event page…';try{const q={source,run,after:String(after)};if(watermark!==null)q.watermark=String(watermark);const r=await api('/v1/dreamer/capture/events?'+new URLSearchParams(q));watermark=r.watermark;
   for(const event of r.items){const row=el('div','source-row');row.append(el('h3','',event.kind+' · event '+event.seq),el('p','muted',date(event.recorded_at)),jsonDetails('Progress, error and omission metadata',event));list.append(row);}
-  state.textContent=r.scope;after=r.next_cursor;more.hidden=after===null;
+  state.className='muted';state.textContent=r.scope;after=r.next_cursor;more.hidden=after===null;
  }catch(e){state.textContent=e.message;}finally{more.disabled=false;}}
  await load();
 }

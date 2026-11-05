@@ -1,5 +1,6 @@
 """Bounded native capture telemetry. Reads never dispatch or change controls."""
 import json
+from pathlib import Path
 from .sources import readonly
 from .store import Refusal, now
 from .library import bounded
@@ -52,7 +53,8 @@ def inspect(db):
             refresh.update(cycle=start['cycle'],started_at=start['at'],terminal_at=terminal['at'] if terminal else None,
                 status=final.get('status',terminal['kind']) if terminal else 'started_without_terminal_receipt',
                 added_messages=final.get('added_messages'),sources=list(sources.values()),
-                source_events_complete=len(rows)<=500,source_event_limit=500)
+                source_events_complete=len(rows)<=500,source_event_limit=500,
+                omitted_terminal_source_results=max(0,len(final.get('sources',[]))-64))
     if {'bulk_runs','bulk_files','bulk_events'}<=tables:
         row=db.execute('SELECT run_id,source_id,status,created_at,updated_at,active_seconds,initial_bytes,pause_requested,pid,error_code FROM bulk_runs ORDER BY created_at DESC,rowid DESC LIMIT 1').fetchone()
         if row:
@@ -62,6 +64,7 @@ def inspect(db):
             bulk['file_states']=dict(db.execute('SELECT status,COUNT(*) FROM bulk_files WHERE run_id=? GROUP BY status',(run,)))
             bulk['issues']=[dict(r) for r in db.execute('SELECT ordinal,status,attempts,error_code FROM bulk_files WHERE run_id=? AND error_code IS NOT NULL ORDER BY ordinal LIMIT 25',(run,))]
             bulk['issue_total']=db.execute('SELECT COUNT(*) FROM bulk_files WHERE run_id=? AND error_code IS NOT NULL',(run,)).fetchone()[0]
+            bulk['issues_omitted']=max(0,bulk['issue_total']-len(bulk['issues']))
             last=db.execute("SELECT seq,recorded_at FROM bulk_events WHERE run_id=? AND kind='batch' ORDER BY seq DESC LIMIT 1",(run,)).fetchone()
             bulk['last_committed_batch']=dict(last) if last else None
             bulk['event_watermark']=db.execute('SELECT MAX(seq) FROM bulk_events WHERE run_id=?',(run,)).fetchone()[0]
@@ -77,7 +80,9 @@ def status(sources,source='turns-ledger'):
     with readonly(cfg['path']) as db:
         db.execute('BEGIN')
         result=inspect(db)
-    return bounded({'contract':'hapa.dreamer.capture-status.v1','source_id':source,'observed_at':now(),**result},128*1024)
+    return bounded({'contract':'hapa.dreamer.capture-status.v1','source_id':source,
+                    'source_instance':{'owner':cfg.get('owner','unknown'),'database_path':str(Path(cfg['path']).resolve())},
+                    'observed_at':now(),**result},128*1024)
 
 
 def events(sources,source,run_id,after=0,watermark=None,limit=30):
@@ -102,5 +107,6 @@ def events(sources,source,run_id,after=0,watermark=None,limit=30):
         items.append({'seq':row['seq'],'kind':row['kind'],'recorded_at':row['recorded_at'],
                       'data':{k:v for k,v in data.items() if k in allowed},'omitted_payload_fields':len(set(data)-allowed)})
     return bounded({'items':items,'run_id':run_id,'source_id':source,'watermark':watermark,
+            'source_instance':{'owner':cfg.get('owner','unknown'),'database_path':str(Path(cfg['path']).resolve())},
             'next_cursor':rows[limit-1]['seq'] if len(rows)>limit else None,
             'scope':'Native append-only event metadata; private paths and source payloads omitted, never inferred.'},128*1024)
