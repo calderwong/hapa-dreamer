@@ -245,3 +245,22 @@ produced ten cited claims and retained a checkpoint; the integration gap remains
 open. Automatic research, external-source admission and acknowledged owner delivery
 remain open. DRM-18 is in progress with its original prerequisites preserved.
 See RESEARCH_EXECUTION.md for exact identities, measurements and 82-case coverage.
+
+
+## Visible native knowledge delivery — November 4, 2026
+
+The real cited Graphify dossier is now acknowledged by Second Brain through its
+existing scoped owner CLI, extended additively to preserve research type and
+provenance. Dreamer UI/API/CLI freeze exact payload/source/owner identity, retain
+write intent and attempt consumption, distinguish apply from independent readback,
+and reconcile lost acknowledgements without duplicate writes. The dashboard shows
+payload, destination, checks, receipts, errors and source restrictions. One actual
+10,232-byte document was checked, applied and independently checked in 0.207,
+0.140 and 0.122 seconds. No raw archive/media or worker dispatch was involved.
+
+Qualification details and remaining boundaries are in KNOWLEDGE_DELIVERY.md.
+88 existing/new Python scenarios passed across the full initial run plus the scoped
+correction of one outdated context-text assertion; six transport and ten owner
+catalog scenarios passed. Two additional child-policy/concurrency tests are scoped
+checks, not proof of every OS crash. Native article retraction after a later source
+withdrawal, independent-device restoration and full-cycle acceptance remain open.

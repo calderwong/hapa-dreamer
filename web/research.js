@@ -10,7 +10,7 @@ function researchOutputNodes(out){
  for(const key of ['competing_explanations','remaining_gaps','recommendations'])if(out[key])nodes.push(panelText(key.replaceAll('_',' '),out[key].join('\n')));
  return nodes;
 }
-function researchDossierNodes(r){return [badge(r.body.disposition),el('p','muted','Saved locally · Knowledge-owner delivery unacknowledged · Gap state unchanged · Canon not promoted'),button('Inspect research attempts and outputs',()=>runDetail(r.body.run_id),true),...researchOutputNodes(r.body)];}
+function researchDossierNodes(r){return [...knowledgeDossierNodes(r),badge(r.body.disposition),el('p','muted','Original dossier saved locally · Current delivery state shown separately · Gap state unchanged · Canon not promoted'),button('Inspect research attempts and outputs',()=>runDetail(r.body.run_id),true),...researchOutputNodes(r.body)];}
 function researchRunNodes(run){
  const t=run.research_telemetry,m=run.manifest,active=run.units.find(u=>u.status==='leased');
  const nodes=[el('p','prose',t.accepted_passes+' / '+t.planned_passes+' passes accepted · '+t.checkpoints+' retained checkpoints · '+t.attempts+' attempts'),el('p','muted',t.charged_seconds+' seconds reserved and consumed · '+t.remaining_admission_seconds+' seconds unused'+(['completed','cancelled'].includes(run.status)?' · terminal run cannot admit more work.':'.')+' Reserved windows are not measured research duration.'),el('p','muted','Deadline '+date(m.deadline)+' · '+t.liveness+' · ETA unknown'),el('p','muted',t.protection),button('Read frozen research brief',()=>recordDetail(m.brief),true)];

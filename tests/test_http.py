@@ -84,6 +84,10 @@ class HttpTests(unittest.TestCase):
         status,_,body=self.request('POST','/v1/dreamer/research/prepare',h,'{}')
         self.assertEqual(status,400);self.assertEqual(json.loads(body)['error'],'brief_required')
         self.assertEqual(self.request('GET','/research.js')[0],200)
+        self.assertEqual(self.request('GET','/knowledge.js')[0],200)
+        self.assertEqual(self.request('POST','/v1/dreamer/knowledge/prepare',{'Content-Length':'2'},'{}')[0],401)
+        status,_,body=self.request('POST','/v1/dreamer/knowledge/prepare',h,'{}')
+        self.assertEqual(status,400);self.assertEqual(json.loads(body)['error'],'invalid_field')
 
     def test_visibility_read_and_explicit_observation_share_authenticated_spine(self):
         headers={'Authorization':'Bearer '+self.token}

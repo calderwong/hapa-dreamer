@@ -144,3 +144,8 @@ require new workload admission. App docs/metadata remain inside declared caps.
 Fresh context epoch: November 4 research execution continuation; shared grounding,
 Agent Start, HAPA_PROTOCOL_STANDARDS and canonical storage/durable protocols were
 read again before this batch. Root instance, no alternate identity.
+
+Knowledge delivery adds one explicit owner CLI child. The complete bounded process,
+storage, timeout, recovery and visibility review is in [KNOWLEDGE_DELIVERY.md](KNOWLEDGE_DELIVERY.md).
+Source recovery baseline: Dreamer 726fbb1 and Second Brain d5ffaf5; native originals
+remain unchanged. This route is independent of paused capture/media dispatch.

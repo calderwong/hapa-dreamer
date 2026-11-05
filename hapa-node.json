@@ -14,7 +14,8 @@
     "Inspect every registered hiding rule, recorded reason, affected output and observed change history",
     "Navigate native semantic Chapters, Topics, Bodies and Libraries to exact source messages",
     "Connect layered story graphs to actionable gaps and finite research briefs",
-    "Track finite agent-assisted research, checkpoints, cited dossiers and hidden or unavailable run details"
+    "Track finite agent-assisted research, checkpoints, cited dossiers and hidden or unavailable run details",
+    "Inspect exact private knowledge deliveries, unresolved attempts and verified Second Brain receipts"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -35,7 +36,8 @@
     "docs/VISIBILITY.md",
     "docs/SEMANTIC_HISTORY.md",
     "docs/STORY_RESEARCH.md",
-    "docs/RESEARCH_EXECUTION.md"
+    "docs/RESEARCH_EXECUTION.md",
+    "docs/KNOWLEDGE_DELIVERY.md"
   ],
   "interfaces": {
     "ui": {

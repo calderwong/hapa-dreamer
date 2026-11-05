@@ -18,7 +18,7 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(p['stages'][7]['disposition'],'read_only')
         self.assertEqual(p['stages'][4]['disposition'],'partial')
         self.assertIn('local dossiers',p['stages'][4]['scope'])
-        self.assertIn('acknowledged knowledge-owner delivery remain open',p['stages'][4]['scope'])
+        self.assertIn('verifies exact article/index readback',p['stages'][4]['scope']);self.assertIn('native retraction remain open',p['stages'][4]['scope'])
         self.assertIn('remain open',p['stages'][4]['scope'])
         before=self.app.store.verify_history();self.app.context();self.assertEqual(before,self.app.store.verify_history())
         with self.assertRaises(Refusal):self.app.context(max_bytes=1024)

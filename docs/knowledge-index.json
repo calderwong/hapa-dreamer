@@ -1,0 +1,11 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-knowledge-delivery-v1",
+      "title": "Hapa Dreamer \u2014 cited knowledge delivery and visible reconciliation",
+      "path": "docs/KNOWLEDGE_DELIVERY.md"
+    }
+  ]
+}

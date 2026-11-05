@@ -95,3 +95,8 @@ claimed time windows, durable checkpoints, cited findings, contrary evidence and
 local dossiers. Run history shows expired claims, retained consumption and source
 restrictions. Brief preparation and completed research remain distinct.
 See [research execution and qualification](docs/RESEARCH_EXECUTION.md).
+
+**Knowledge delivery** prepares an exact cited dossier for Second Brain, records
+write intent and owner receipts, and requires a separate readback before showing
+acknowledged. Inspect the payload, attempts and unresolved failures from the dossier
+or Dreaming history. See [delivery scope and recovery](docs/KNOWLEDGE_DELIVERY.md).
