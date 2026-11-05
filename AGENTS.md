@@ -2,6 +2,16 @@
 
 Read shared grounding and Agent Start at `/Users/calderwong/Desktop/hapa/docs/`, then this README, `docs/BUILD_SCOPE.md`, requirements and relevant native owner contracts. Re-read HAPA_PROTOCOL_STANDARDS at each application pickup. Do not adopt another identity.
 
+## Current execution order — November 4 correction
+
+Calder explicitly said: “Don't work on restoration things until you have a
+completed application architecture to actually restore.” Defer restoration
+implementation, tests and runs. Preserve existing work. Complete the application
+architecture first, then the integrated bird's-eye dashboard and cycle/output/
+queue workflow. See `docs/DELIVERY_REVIEW.md` for the evidence-based review and
+completion test. Do not resume the previous restore-first handoff. Report actual
+new user behavior once; existing visibility integration is not a new feature.
+
 ## Ownership and scope
 
 Calder explicitly authorized creating the Hapa Dreamer app and draining `hapa-app-hapa-dreamer` on November 4, 2026. This supersedes the earlier planning-only scope for Dreamer implementation. It does not resume paused native workers, renew expired media deadlines, create paid model budgets, publish private content or override owner-delivery controls. Preserve these boundaries per action; continue independent authorized work.
