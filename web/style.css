@@ -6,3 +6,5 @@
 .context-message{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;margin:.55rem 0}.source-row .hapa-btn{overflow-wrap:anywhere;white-space:normal}.card-foot{overflow-wrap:anywhere}
 
 .graph-table{overflow-x:auto;max-width:100%}.graph-table table{border-collapse:collapse;width:100%;min-width:580px}.graph-table th,.graph-table td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--border,#394358)}.graph-table caption{text-align:left;padding:12px;font-weight:600}
+
+.overview-item{padding:18px 0;border-top:1px solid var(--hapa-line);overflow-wrap:anywhere}.overview-item:first-of-type{border-top:0}.overview-item>.hapa-btn{margin:5px 8px 5px 0}.overview-item>.badge{margin:0 6px 6px 0}

@@ -58,7 +58,10 @@ class Dreamer:
             source['body'].pop('record_ids', None)
         from .narrative import current
         narrative_current=current(self)
+        from .dashboard import project
+        dashboard=project(self,counts,sources,runs)
         return {'owner': 'hapa-dreamer', 'observed_at': now(), 'sources': sources, 'record_counts': counts,
+                'dashboard': dashboard,
                 'runs': runs, 'card_queue': queue, 'last_durable_advance': last[0] if last else None,
                 'synopsis': narrative_current['items'], 'synopsis_state':{k:v for k,v in narrative_current.items() if k!='items'}, 'capabilities': self.capabilities(),
                 'limits': {'local_control_bytes': self.store.footprint(), 'local_ceiling_bytes': 128 * 1024 * 1024},

@@ -7,6 +7,11 @@ overview/review journey and cycle/output/Card queue. Restoration is deferred by
 Calder. Read the [delivery review](docs/DELIVERY_REVIEW.md) before resuming;
 historical progress sections do not override that direction.
 
+The [application architecture](docs/ARCHITECTURE.md) maps every requirement 0–11
+to owners, data, stages and acceptance. The [integrated overview](docs/OVERVIEW.md)
+connects synopsis, intentions and outcome evidence, next work, recent outputs,
+runs, Cards and native media progress. Full cycle composition remains in progress.
+
 **Turn Miner capture telemetry** in Dreaming and Discussions exposes native
 controls, dated capture receipts, byte progress, quarantine and paged event
 history. The native importer now honors frozen byte boundaries and keyed,
