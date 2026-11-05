@@ -1,14 +1,17 @@
 # Context handoff v2
 
-## Current inception priority — November 4 correction
+## Current inception priority — November 5 correction
 
 Start with the latest user instruction and the concise current HANDOFF, then
 verify the exact owner state needed for the next deliverable. See
 [delivery review](DELIVERY_REVIEW.md) and Hapa's
 [delivery-focused inception](/Users/calderwong/Desktop/hapa/docs/AGENT_ONBOARDING.md#delivery-focused-context-inception--2026-11-04).
-Application architecture and the integrated overview are delivered. Reuse them;
-continue from the selected review/handoff into connected cycle/outputs/Card queue
-work. Restoration remains outside the current delivery sequence.
+Application architecture, integrated overview and selected review/handoff are
+delivered. Reuse them. Take the active unfinished journey from the
+[current handoff](../../outputs/hapa-dreamer/HANDOFF.md), not this document's
+historical examples. Inspect uncommitted work before choosing another task;
+carry its remaining integration and acceptance forward across context changes.
+Restoration remains outside the current delivery sequence.
 Preserve the full0–11 objective and existing native pauses. Reuse delivered
 visibility; do not reinterpret every new record integration as a new visibility
 feature. Older handoffs are historical evidence, not current dispatch direction.
@@ -19,6 +22,12 @@ completion evidence. Source counters, tests and progress notes support that
 decision; they do not replace application completion. This is the current
 authoring/consumption requirement, not a claim that the existing compiler already
 incorporates every future user correction automatically.
+
+Keep dynamic priorities in that single handoff. Reference docs describe stable
+contracts and link to it; they must not preserve an obsolete next task as a
+standing instruction. A documentation correction finishes with checked links
+and scoped discovery readback. It does not reset the app's active work, trigger
+another broad test run, or complete an implementation card.
 
 The [first integrated review](READ_ONLY_REVIEW.md) records the real selected
 journeys and their remaining full-application gaps.
