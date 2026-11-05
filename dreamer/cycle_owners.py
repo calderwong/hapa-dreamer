@@ -74,6 +74,10 @@ def outcome(app, db, ref):
     if kind == 'media_ingest':
         unit=unpack(db.execute('SELECT * FROM units WHERE run_id=?',(r['id'],)).fetchone())['result']
         receipt=unit.get('receipt') or {};counts=receipt.get('counts') or {};total=sum(counts.values())
+        if m.get('mode')=='discovery':
+            return {**base,'criterion':'metadata_discovery_only','satisfied':False,'selected':total,'accepted':0,
+                    'native_request':m['native_request'],'receipt_digest':digest(receipt),
+                    'reason':'A saved metadata sweep is not backup/index acceptance. Follow selected candidates through their revision requests.'}
         accepted=sum(x.get('satisfied') is True for x in unit.get('resources',[]))
         finished=(receipt.get('cycle') or {}).get('state') in {'complete','complete_with_exceptions'}
         video=m.get('lane')=='video'

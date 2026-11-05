@@ -107,7 +107,7 @@ class IngestTests(unittest.TestCase):
 
     def test_video_selection_uses_video_route_packet_and_cycle_criterion(self):
         rid=ingest.prepare(self.app,{'purpose':'New video journey','max_items':4,'lane':'video','max_video_seconds':120},'video-ingest-prepare')['run_id']
-        self.patch_config.target.configuration.assert_called_with(self.app,'video')
+        self.patch_config.target.configuration.assert_called_with(self.app,'video','new')
         self.advance(rid,'prepare')
         from pathlib import Path
         packet=json.loads(Path(self.app.run(rid)['manifest']['packet']).read_text())

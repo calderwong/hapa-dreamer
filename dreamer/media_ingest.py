@@ -22,13 +22,15 @@ VIDEO_SCOPE='Finite new original videos through Raw Library: external backup, sp
 
 
 REVISION_FILES={'dreamer_ingest/'+n for n in ('owner.py','launch.py','video.py','video_launch.py','revisions.py','revision_catalog.py','revision_photos.py','revision_launch.py','revision_stills.py','revision_video.py')}
+DELTA_FILES=REVISION_FILES|{'dreamer_ingest/'+n for n in ('delta.py','delta_catalog.py','delta_photos.py','delta_launch.py','delta_stills.py','delta_video.py')}
+DELTA_SCOPE='Inspect the next persistent known-Photos identity page for metadata changes. Older and backdated items remain in scope; original-byte verification and indexing are separate revision requests.'
 REVISION_SCOPE='Recheck selected known Photos items, preserve original-resource and metadata editions, and reuse exact bytes/index results. Edited renditions, Live Photo motion and deletion propagation remain outside this action.'
 
 
 def configuration(app,lane='stills',mode='new'):
     if lane not in {'stills','video'}:raise Refusal('media_ingest_lane','Choose still images or videos.',400)
-    if mode not in {'new','revisions'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
-    path=app.store.root/((lane+'-revisions-owner.json') if mode=='revisions' else ('media-ingest-owner.json' if lane=='stills' else 'video-ingest-owner.json'))
+    if mode not in {'new','revisions','discovery'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
+    path=app.store.root/((lane+'-'+mode+'-owner.json') if mode in {'revisions','discovery'} else ('media-ingest-owner.json' if lane=='stills' else 'video-ingest-owner.json'))
     if path.is_symlink() or not path.is_file() or path.stat().st_size>16384:raise Refusal('media_ingest_unconfigured','The finite native media request route is not configured.')
     c=json.loads(path.read_text());root=Path(c['root'])
     _,journal=media_delivery.configuration(app,lane)
@@ -37,6 +39,7 @@ def configuration(app,lane='stills',mode='new'):
     if lane=='video':files.update({'dreamer_ingest/video.py','dreamer_ingest/video_launch.py'})
     entrypoint='dreamer_ingest/owner.py' if lane=='stills' else 'dreamer_ingest/video.py'
     if mode=='revisions':files=REVISION_FILES;entrypoint='dreamer_ingest/revision_'+lane+'.py'
+    if mode=='discovery':files=DELTA_FILES;entrypoint='dreamer_ingest/delta_'+lane+'.py'
     if set(c['files'])!=files or c.get('entrypoint','dreamer_ingest/owner.py')!=entrypoint:raise Refusal('media_ingest_owner_changed','The reviewed native request modules changed.')
     for name,sha in c['files'].items():
         p=root/name
@@ -49,7 +52,7 @@ def configuration(app,lane='stills',mode='new'):
 
 
 def route(app,m):
-    return configuration(app,m.get('lane','stills'),'revisions') if m.get('mode')=='revisions' else configuration(app,m.get('lane','stills'))
+    return configuration(app,m.get('lane','stills'),m.get('mode','new'))
 
 
 def permission(app,m):
@@ -110,21 +113,33 @@ def latest(app):
 
 def prepare(app,p,key):
     purpose=required_text(p,'purpose',500);n=p.get('max_items');lane=p.get('lane','stills');duration=p.get('max_video_seconds',600);mode=p.get('mode','new');uuids=p.get('uuids')
-    if mode not in {'new','revisions'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
+    if mode not in {'new','revisions','discovery'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
     if mode=='revisions':
         import re
         if not isinstance(uuids,list) or not 1<=len(uuids)<=8 or any(not isinstance(x,str) or not re.fullmatch(r'[A-Za-z0-9-]{1,100}',x) for x in uuids) or len(set(uuids))!=len(uuids):raise Refusal('media_revision_selection','Choose 1–8 distinct known Photos items.',400)
         n=len(uuids)
     if lane not in {'stills','video'}:raise Refusal('media_ingest_lane','Choose still images or videos.',400)
-    if type(n) is not int or not 1<=n<=8:raise Refusal('media_ingest_limit','Choose 1–8 new items.',400)
+    if type(n) is not int or not 1<=n<=(512 if mode=='discovery' else 8):raise Refusal('media_ingest_limit','Choose 1–512 metadata observations or 1–8 originals.',400)
     if lane=='video' and (type(duration) is not int or not 1<=duration<=3600):raise Refusal('media_ingest_duration','Choose a maximum video length of 1–3600 seconds.',400)
     def save(db):
-        c=configuration(app,lane,'revisions') if mode=='revisions' else configuration(app,lane);rid='media-ingest:'+digest([key,p])[:24];native='dreamer-'+digest(rid)[:32]
+        c=configuration(app,lane,mode);rid='media-ingest:'+digest([key,p])[:24];native='dreamer-'+digest(rid)[:32]
         m={'kind':KIND,'schema':'hapa.dreamer.media-ingest.v1','owner_config':c,'native_request':native,'max_items':n,
            'lane':lane,'mode':mode,
            'source_config_digest':digest(app.sources.config.get(media_delivery.SOURCE)),
            'catalog_config_digest':digest(app.sources.config.get('photos-catalog')),'scope':VIDEO_SCOPE if lane=='video' else STILL_SCOPE}
         if mode=='revisions':m.update(uuids=uuids,scope=REVISION_SCOPE)
+        if mode=='discovery':m['scope']=DELTA_SCOPE
+        if p.get('discovered_in'):
+            source=row(db,required_text(p,'discovered_in',200));permission(app,source['manifest'])
+            unit=unpack(db.execute('SELECT * FROM units WHERE run_id=?',(source['id'],)).fetchone())['result']
+            receipt=unit.get('receipt') or {}
+            if mode!='revisions' or source['manifest'].get('mode')!='discovery' or source['manifest']['lane']!=lane or unit.get('error'):
+                raise Refusal('media_delta_selection','Select a verified discovery page in the same media lane.')
+            from .media_deltas import verify_page
+            verify_page(app,source['manifest'],receipt)
+            candidates={x['uuid'] for x in (receipt.get('page') or {}).get('items',[]) if x['state']=='metadata_changed'}
+            if not set(uuids)<=candidates:raise Refusal('media_delta_selection','Selected items are not changed candidates on that page.')
+            m['discovered_in']={'run_id':source['id'],'native_request':source['manifest']['native_request'],'page_digest':digest(receipt['page'])}
         if app.store.footprint()+COMMIT_RESERVE+2*1024*1024>MAX_LOCAL_BYTES:raise Refusal('storage_held','The request does not fit the shared control reservation.')
         folder=app.store.root/'media-ingest'/native
         if folder.resolve()!=folder:raise Refusal('storage_symlink','The request folder is redirected.')
@@ -132,6 +147,7 @@ def prepare(app,p,key):
         packet={'request_id':native,'purpose':purpose,'max_items':n,'new_additions_only':True}
         if lane=='video' and mode=='new':packet['max_video_seconds']=duration;m['max_video_seconds']=duration
         if mode=='revisions':packet={'request_id':native,'purpose':purpose,'uuids':uuids}
+        if mode=='discovery':packet={'request_id':native,'purpose':purpose,'page_size':n}
         raw=encoded(packet).encode();immutable(folder/'packet.json',raw);m.update(packet=str(folder/'packet.json'),packet_digest=hashlib.sha256(raw).hexdigest())
         at=now();db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,NULL)',(rid,'planned',purpose,encoded(m),at,at))
         db.execute('INSERT INTO units VALUES(?,?,?,?,?,?)',(rid,'request',KIND,'planned',encoded({'receipt':None,'pending':None,'error':None,'resources':[]}),at))
@@ -141,6 +157,9 @@ def prepare(app,p,key):
 
 
 def resources(app,m,receipt):
+    if m.get('mode')=='discovery':
+        from .media_deltas import verify_page
+        return verify_page(app,m,receipt)
     cycle=receipt.get('cycle')
     if not cycle:return []
     if m.get('mode')=='revisions':
