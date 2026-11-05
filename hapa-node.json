@@ -15,7 +15,8 @@
     "Navigate native semantic Chapters, Topics, Bodies and Libraries to exact source messages",
     "Connect layered story graphs to actionable gaps and finite research briefs",
     "Track finite agent-assisted research, checkpoints, cited dossiers and hidden or unavailable run details",
-    "Inspect exact private knowledge deliveries, unresolved attempts and verified Second Brain receipts"
+    "Inspect exact private knowledge deliveries, unresolved attempts and verified Second Brain receipts",
+    "Trace observed changes through frozen outputs and inspect attributed review history"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -37,7 +38,8 @@
     "docs/SEMANTIC_HISTORY.md",
     "docs/STORY_RESEARCH.md",
     "docs/RESEARCH_EXECUTION.md",
-    "docs/KNOWLEDGE_DELIVERY.md"
+    "docs/KNOWLEDGE_DELIVERY.md",
+    "docs/LINEAGE.md"
   ],
   "interfaces": {
     "ui": {
@@ -73,7 +75,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "82 Python cases and six transport cases; finite agent-assisted research interruption/replay plus a real three-pass cited dossier and live run telemetry",
+    "scope": "99 Python cases qualified across the source suite and corrected HTTP assertion, six transport cases; live knowledge delivery and lineage observation/review history, keyboard and narrow-screen checks",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [

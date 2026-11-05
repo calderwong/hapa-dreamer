@@ -264,3 +264,13 @@ correction of one outdated context-text assertion; six transport and ten owner
 catalog scenarios passed. Two additional child-policy/concurrency tests are scoped
 checks, not proof of every OS crash. Native article retraction after a later source
 withdrawal, independent-device restoration and full-cycle acceptance remain open.
+
+
+Observed-lineage slice (November 4): source c8cd78d adds saved-change propagation,
+exact frozen dependencies/replacements, attributed reviews and inspectable event
+history through UI/API/CLI. A real proposal review and observation were saved and
+reopened in the live dashboard. Narrow 390px layout and keyboard close verified.
+See [LINEAGE.md](LINEAGE.md) for source scope, explicit omissions and qualification.
+The board has 52 tasks: 17 done, 11 in progress, 24 backlog after six native events;
+126 dependency edges remain valid. Full attribution, native retraction, independent
+recovery and complete 0–11 execution remain open.
