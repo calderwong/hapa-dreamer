@@ -18,7 +18,8 @@
     "Inspect exact private knowledge deliveries, unresolved attempts and verified Second Brain receipts",
     "Trace observed changes through frozen outputs and inspect attributed review history",
     "Apply exact authorized board proposals with atomic conflict checks and visible native receipts",
-    "Search across saved ecosystem outputs, retain reusable criteria and reopen exact frozen selections"
+    "Search across saved ecosystem outputs, retain reusable criteria and reopen exact frozen selections",
+    "Curate attributed narrative editions, inspect omissions and keep the last accepted synopsis while replacements are drafted"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -43,7 +44,8 @@
     "docs/KNOWLEDGE_DELIVERY.md",
     "docs/LINEAGE.md",
     "docs/BOARD_DELIVERY.md",
-    "docs/DISCOVERY.md"
+    "docs/DISCOVERY.md",
+    "docs/NARRATIVE.md"
   ],
   "interfaces": {
     "ui": {
@@ -79,7 +81,7 @@
   },
   "verification": {
     "date": "2026-11-04",
-    "scope": "114 Python cases and six transport cases; follow-up eight discovery cases; live unified search, saved query and exact two-member selection, research drill-down, keyboard and 390px layout; prior scoped native board/knowledge proofs retained",
+    "scope": "123 Python cases and six transport cases; follow-up nine narrative cases after member validation; narrative live UI qualification pending. Prior scoped board, knowledge and discovery proofs retained",
     "result": "scoped slices passed; complete 0\u201311 cycle remains open"
   },
   "limitations": [

@@ -11,6 +11,7 @@ function mediaDetail(body){
  nodes.push(el('p','muted','This saved receipt does not establish a currently running process, new backup protection, or fresh indexing.'),jsonDetails('Complete saved owner receipt',body));return nodes;
 }
 async function openCollectionEditor(kind){
+ if(narrativeKinds.includes(kind))return openNarrativeEditor(kind);
  const memberKind={chapter:'narrative_entry',book:'chapter',volume:'book',card_set:'card_design'}[kind];
  const form=el('form','inline-form');const title=field('title',kind==='card_set'?'Set name':'Collection title');const choices=el('div','ordered-picker');const selected=el('div','ordered-picker');const status=el('p','muted','Loading eligible editions…');status.setAttribute('role','status');
  const submit=el('button','hapa-btn','Save pinned collection');submit.type='submit';form.append(title,el('p','muted','Choose members, then arrange their order. Saving pins the displayed editions; later edits to a member do not silently rewrite this collection.'),choices,el('h3','','Selected order'),selected,status,submit);

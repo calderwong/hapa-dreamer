@@ -17,10 +17,11 @@ from . import truth
 from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
-from . import research, knowledge, discovery
+from . import research, knowledge, discovery, narrative
 
 APP_ROOT=Path(__file__).resolve().parents[1]
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
+STATIC['/narrative.js']=('narrative.js','text/javascript; charset=utf-8')
 STATIC['/discovery.js']=('discovery.js','text/javascript; charset=utf-8')
 STATIC['/workflows.js']=('workflows.js','text/javascript; charset=utf-8')
 STATIC['/reading.js']=('reading.js','text/javascript; charset=utf-8')
@@ -127,6 +128,10 @@ class Handler(BaseHTTPRequestHandler):
             if not mutation:
                 if path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/overview':result=app.overview()
+                elif path=='/v1/dreamer/narrative':result=narrative.catalog(app,param('kind'),param('layer'),int(param('after','0')),int(param('limit','30')),param('watermark') or None)
+                elif path=='/v1/dreamer/narrative/current':result=narrative.current(app)
+                elif path=='/v1/dreamer/narrative/detail':result=narrative.detail(app,param('id'),int(param('revision')) if param('revision') else None)
+                elif path=='/v1/dreamer/narrative/changes':result=narrative.changes(app,int(param('after','0')))
                 elif path=='/v1/dreamer/discovery':result=discovery.search(app,{k:param(k) for k in discovery.FIELDS if k in q},int(param('after','0')),int(param('limit','30')),param('watermark') or None)
                 elif path=='/v1/dreamer/discovery/saved':result=discovery.saved(app,int(param('before')) if param('before') else None)
                 elif path=='/v1/dreamer/discovery/detail':result=discovery.detail(app,param('id'))
@@ -170,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md'}
+                    allowed={'README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -178,6 +183,8 @@ class Handler(BaseHTTPRequestHandler):
                 body=self.body();key=self.headers.get('Idempotency-Key','')
                 if not 8<=len(key)<=200:raise Refusal('request_key_required','A stable request key is required.',400)
                 if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
+                elif path=='/v1/dreamer/narrative/review':result=narrative.review(app,body,key)
+                elif path=='/v1/dreamer/narrative/export':result=narrative.export(app,body)
                 elif path=='/v1/dreamer/discovery/save':result=discovery.save(app,body,key)
                 elif path=='/v1/dreamer/lineage/review':result=lineage.review(app,body,key)
                 elif path=='/v1/dreamer/lineage/observe':result=lineage.observe(app,key)

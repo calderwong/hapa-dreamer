@@ -1,0 +1,11 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-narrative-v1",
+      "title": "Hapa Dreamer \u2014 narrative editions, local curation and maintained synopsis",
+      "path": "docs/NARRATIVE.md"
+    }
+  ]
+}

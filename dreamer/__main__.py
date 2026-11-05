@@ -13,6 +13,12 @@ def main():
     parser.add_argument('--data',default=str(Path(__file__).resolve().parents[1]/'data'))
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('queue');sub.add_parser('coverage')
+    p=sub.add_parser('narrative');p.add_argument('--kind',default='');p.add_argument('--layer',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark')
+    sub.add_parser('current-synopsis')
+    p=sub.add_parser('narrative-detail');p.add_argument('id');p.add_argument('--revision',type=int)
+    p=sub.add_parser('narrative-changes');p.add_argument('--after',type=int,default=0)
+    for name in ['narrative-review','narrative-export']:
+        p=sub.add_parser(name);p.add_argument('file');p.add_argument('--request-key',required=name=='narrative-review');p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('discover');p.add_argument('file');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=30);p.add_argument('--watermark')
     p=sub.add_parser('save-discovery');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('saved-discovery');p.add_argument('--before',type=int)
@@ -69,6 +75,17 @@ def main():
         elif cmd=='serve':
             from .server import serve
             serve(args.data,args.port);return 0
+        elif cmd.startswith('narrative') or cmd=='current-synopsis':
+            from . import narrative
+            if cmd=='narrative':result=narrative.catalog(app,args.kind,args.layer,args.after,watermark=args.watermark)
+            elif cmd=='current-synopsis':result=narrative.current(app)
+            elif cmd=='narrative-detail':result=narrative.detail(app,args.id,args.revision)
+            elif cmd=='narrative-changes':result=narrative.changes(app,args.after)
+            else:
+                p=Path(args.file)
+                if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds256 KiB.',413)
+                payload=json.loads(p.read_text())
+                result={'ok':True,'dry_run':True,'effects':'Local narrative review or authorized selected export; no native publication'} if args.dry_run else (narrative.review(app,payload,args.request_key) if cmd=='narrative-review' else narrative.export(app,payload))
         elif cmd in {'discover','save-discovery','saved-discovery','discovery-detail'}:
             from . import discovery
             if cmd in {'discover','save-discovery'}:

@@ -93,6 +93,18 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request('GET','/discovery.js')[0],200)
         self.assertEqual(self.request('GET','/v1/dreamer/discovery?sort=unsupported',h)[0],400)
 
+    def test_narrative_routes_keep_reading_passive_and_reviews_authenticated(self):
+        h={'Authorization':'Bearer '+self.token}
+        before=self.request('GET','/v1/dreamer/history/verify',h)[2]
+        for path in ['/v1/dreamer/narrative','/v1/dreamer/narrative/current','/v1/dreamer/narrative/changes']:
+            self.assertEqual(self.request('GET',path)[0],401)
+            self.assertEqual(self.request('GET',path,h)[0],200)
+        self.assertEqual(self.request('GET','/narrative.js')[0],200)
+        h.update({'Content-Type':'application/json','Idempotency-Key':'http-narrative-review'})
+        self.assertEqual(self.request('POST','/v1/dreamer/narrative/review',h,'{}')[0],400)
+        self.assertEqual(self.request('POST','/v1/dreamer/narrative/export',h,'{}')[0],400)
+        self.assertEqual(before,self.request('GET','/v1/dreamer/history/verify',h)[2])
+
     def test_research_routes_require_authority_and_valid_frozen_inputs(self):
         h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'http-research-prepare'}
         self.assertEqual(self.request('POST','/v1/dreamer/research/prepare',{'Content-Length':'2'},'{}')[0],401)

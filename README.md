@@ -116,3 +116,10 @@ items together, with type/kind/source/state filters, explicit UTC date meanings
 and stable pagination. Save reusable criteria or freeze exact selected identities;
 reopen each with current access checks. Native full discussions and Library retain
 their dedicated readers. See [discovery contracts](docs/DISCOVERY.md).
+
+**Narrative** now supports attributed entries, ordered and sealable Chapter →
+Book → Volume editions, preserved amendments and local curation reviews. The
+living synopsis keeps the last accepted edition while replacements are drafted;
+its plain text body is limited to 500 Unicode-whitespace words. Compare versions,
+inspect omissions, follow exact citations and prepare a private selected export.
+See [narrative contracts and limits](docs/NARRATIVE.md).

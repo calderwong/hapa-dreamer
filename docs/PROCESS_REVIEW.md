@@ -169,3 +169,14 @@ to baseline; full suite114 cases passed. Source preview follow-up passed all eig
 discovery cases. Prior foreground PID41648/session52020 and PID45138/session46071
 were identity-verified, terminated, reaped143 and their port closed before the
 current PID45563/session52818. No unrelated workers were changed.
+
+Narrative curation adds no process path, native write, schema migration or model
+call. It reuses immutable records and transactional review events within the
+128 MiB private allocation. Source recovery c4b21a2 plus retained event prefixes;
+full bounds and selected workload are in NARRATIVE.md. The reviewed existing
+server/recovery harness returned to its process baseline after 123 passing cases
+(4.627 s). Nine narrative cases passed after exact member input validation; six
+transport cases passed. A newly added test initially misplaced withdrawal checks
+into another test; moving them back restored the intended coverage. No runtime
+or native data failure resulted. The prior suite result was unavailable after
+output truncation; this recorded run followed confirmed process cleanup.

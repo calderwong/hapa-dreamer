@@ -56,9 +56,11 @@ class Dreamer:
             last = db.execute('SELECT at FROM events ORDER BY seq DESC LIMIT 1').fetchone()
         for source in sources:
             source['body'].pop('record_ids', None)
+        from .narrative import current
+        narrative_current=current(self)
         return {'owner': 'hapa-dreamer', 'observed_at': now(), 'sources': sources, 'record_counts': counts,
                 'runs': runs, 'card_queue': queue, 'last_durable_advance': last[0] if last else None,
-                'synopsis': self.records(kind='synopsis', limit=1)['items'], 'capabilities': self.capabilities(),
+                'synopsis': narrative_current['items'], 'synopsis_state':{k:v for k,v in narrative_current.items() if k!='items'}, 'capabilities': self.capabilities(),
                 'limits': {'local_control_bytes': self.store.footprint(), 'local_ceiling_bytes': 128 * 1024 * 1024},
                 'note': 'Saved source observations retain their own dates; opening this view starts no work.'}
 
@@ -220,6 +222,9 @@ class Dreamer:
         if row['kind'] in {'story_frame','gap','research_brief'} and body.get('schema'):
             from .story import check_targets
             check_targets(self,db,body,json.loads(row['source_refs']))
+        if body.get('schema')=='hapa.dreamer.narrative.v1':
+            for linked in body.get('targets',[]):
+                self.permitted_record(db,linked['id'],linked['revision'],seen)
         for member in body.get('members',[])+(body.get('objectives',[]) if row['kind'] in {'history_review','board_proposal'} else []):
             self.permitted_record(db,member['id'],member['revision'],seen)
 
@@ -282,6 +287,9 @@ class Dreamer:
             if row['kind']=='board_proposal':
                 linked=db.execute("SELECT * FROM runs WHERE json_extract(manifest,'$.kind')='board_delivery' AND json_extract(manifest,'$.record.id')=? AND json_extract(manifest,'$.record.revision')=?",(record_id,revision)).fetchone()
                 row['board_delivery']=self.run_summary(db,unpack(linked)) if linked else None
+            if row['kind'] in {'narrative_entry','chapter','book','volume','synopsis'}:
+                from .narrative import reviews,disposition
+                row['curation']=disposition(reviews(db),row['id'],row['revision'])
             from .lineage import attach
             attach(self,db,[row],'record')
             row['history']=[dict(r) for r in db.execute('SELECT revision,at,digest FROM records WHERE id=? ORDER BY revision',(record_id,))]
@@ -301,10 +309,15 @@ class Dreamer:
             head=db.execute('SELECT revision FROM heads WHERE id=?',(rid,)).fetchone();expected=payload.get('expected_revision',0)
             if (head[0] if head else 0)!=expected:raise Refusal('stale_revision','Read the current revision before changing it.')
             if head:
-                old=db.execute('SELECT kind,body FROM records WHERE id=? AND revision=?',(rid,head[0])).fetchone()
+                old=db.execute('SELECT * FROM records WHERE id=? AND revision=?',(rid,head[0])).fetchone()
                 if old['kind']!=kind:raise Refusal('record_kind_changed','A record identity cannot change its kind.',400)
                 if kind=='truth_review' and any(json.loads(old['body']).get(k)!=body.get(k) for k in ['entity_id','evidence_id','dimension']):
                     raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
+            if head and json.loads(old['body']).get('schema')=='hapa.dreamer.narrative.v1' and body.get('schema')!='hapa.dreamer.narrative.v1':
+                raise Refusal('narrative_schema_required','Keep the typed narrative contract on subsequent editions.',400)
+            if kind in {'narrative_entry','chapter','book','volume','synopsis'} and body.get('schema')=='hapa.dreamer.narrative.v1':
+                from .narrative import validate
+                validate(self,db,kind,body,refs,unpack(old) if head else None)
             if kind=='research' and body.get('schema')=='hapa.dreamer.research-dossier.v1':
                 raise Refusal('research_owner_route','Use research finalization to commit a dossier and its run atomically.',400)
             if kind in {'story_frame','gap','research_brief'}:
@@ -333,6 +346,8 @@ class Dreamer:
                 seen=set()
                 for member in members:
                     if not isinstance(member,dict):raise Refusal('invalid_members','Members require ID and exact revision.',400)
+                    required_text(member,'id',160)
+                    if type(member.get('revision')) is not int or member['revision']<1:raise Refusal('invalid_members','Members require a positive exact revision.',400)
                     pair=(member.get('id'),member.get('revision'))
                     if pair in seen:raise Refusal('duplicate_member','A member occurs twice in this ordered set.',400)
                     seen.add(pair)

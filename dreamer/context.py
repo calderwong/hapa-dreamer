@@ -12,7 +12,7 @@ STAGES=[
  (6,'New-context handoff','implemented_projection','This bounded packet preserves selected source versions, controls, output editions and all stage dispositions. Full-cycle comprehension acceptance remains open.','/v1/dreamer/context'),
  (7,'Photos backup, index and cultivation','read_only','Saved still/video coverage and holds; no backup/index resume, delta dispatch or media synthesis.','/v1/dreamer/evidence?kind=media_status'),
  (8,'Maintained Hapa Truth','partial','Prior-view adoption map, independent dimensions and cited overlays; wider impact propagation remains open.','/v1/dreamer/truth/sources'),
- (9,'Narrative ledger and synopsis','partial','Source-linked drafts, pinned Chapter/Book/Volume membership and <=500-word synopsis; automated cultivation and full correction review remain open.','/v1/dreamer/records'),
+ (9,'Narrative ledger and synopsis','partial','Attributed layered editions, exact hierarchy, local review/sealing and accepted <=500-word synopsis selection; native publication and cycle-generated cultivation remain open.','/v1/dreamer/records'),
  (10,'Card design and illustration queue','partial','Six-field candidates, exact sets and model-run preparation; no model dispatch, artwork or native Card custody delivery.','/v1/dreamer/queue'),
  (11,'Dashboard and discovery','partial','Local private UI, source/Library/Truth readers and finite review controls; full discovery, galleries and human usability qualification remain open.','/')]
 
@@ -35,7 +35,9 @@ def compile_packet(app,purpose,max_bytes):
     latest={}
     for r in visible:
         if r['kind'] not in latest:latest[r['kind']]={k:r[k] for k in ['id','revision','digest']}
-    synopsis=next((r for r in visible if r['kind']=='synopsis'),None)
+    synopsis=overview['synopsis'][0] if overview['synopsis'] else None
+    if synopsis:latest['synopsis']={k:synopsis[k] for k in ['id','revision','digest']}
+    else:latest.pop('synopsis',None)
     packet={'schema':'hapa.dreamer.context.v2','purpose':purpose[:500],'generated_at':now(),
             'executive_brief':'Dreamer has a usable private review and authoring app. The complete 0–11 process and board drain remain in progress. Existing evidence is useful independently of held native execution.',
             'stages':[{'step':n,'name':title,'disposition':state,'scope':scope,'route':route} for n,title,state,scope,route in STAGES],
@@ -44,6 +46,7 @@ def compile_packet(app,purpose,max_bytes):
                 'limit':'Known source families and saved observations are not a complete account/window census.'},
             'record_counts':overview['record_counts'],'latest_synopsis':({'id':synopsis['id'],'revision':synopsis['revision'],'text':synopsis['body']['text'],
                 'word_count':synopsis['body']['word_count'],'lineage':synopsis.get('lineage',{'state':'unknown'}),'evidence_ids':synopsis['source_refs']} if synopsis else None),
+            'synopsis_selection':overview['synopsis_state'],
             'media_controls':media,'card_queue':overview['card_queue'],
             'visibility':{'excluded_authored_records':len(records)-len(visible),'scope':'latest 100 authored records considered by this packet','audit_route':'/v1/dreamer/visibility','reason':'Restricted or unavailable lineage omitted from content; exact rules, causes and observed history are available in Hidden & Restricted.'},
             'recent_runs':[{'id':r['id'],'state':r['effective_state'],'purpose':r['purpose'],'last_change':r['updated_at'],'lineage_state':r.get('lineage',{}).get('state','unknown'),'route':'/v1/dreamer/runs/detail?id='+r['id']} for r in overview['runs']],
