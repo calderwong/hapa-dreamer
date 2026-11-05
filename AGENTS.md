@@ -4,96 +4,64 @@ Read shared grounding and Agent Start at `/Users/calderwong/Desktop/hapa/docs/`,
 
 ## Delivery-focused pickup — November 5
 
-The goal is a working application covering requirements 0–11 and the dashboard,
-with board tasks closed only against their actual acceptance. Recover the latest
-user correction, inspect current implementation, then finish one connected user
-journey. Read [current status](docs/IMPLEMENTATION_STATUS.md) and the concise
-[current handoff](../outputs/hapa-dreamer/HANDOFF.md); source and native owner
-readback take precedence over stale handoffs. Historical notes are evidence,
-not a queue of instructions to repeat.
+**Finish the working application covering requirements 0–11 and the dashboard.**
+Close board tasks only against their actual acceptance. Read the
+[current handoff](../outputs/hapa-dreamer/HANDOFF.md) for the unfinished user
+journey and [implementation status](docs/IMPLEMENTATION_STATUS.md) for its
+boundary. Verify affected source, unfinished edits and native owner state;
+newer evidence takes precedence over a stale handoff. Resume at the first
+unfinished acceptance step, not the start of the feature.
 
-**Pickup decision:** recover the unfinished user action, existing implementation,
-next change and observable acceptance from the current handoff. Verify affected
-state and continue that journey. Use the shared
-[delivery procedure](/Users/calderwong/Desktop/hapa/docs/AGENT_ONBOARDING.md#delivery-focused-context-inception--2026-11-04);
-do not create another discovery, protocol or audit pass. Prioritize actual user
-impact and dependency-unblocking work over easy isolated additions.
+Use the shared
+[delivery procedure](/Users/calderwong/Desktop/hapa/docs/AGENT_ONBOARDING.md#delivery-focused-context-inception--2026-11-04).
+The next action must connect **a missing user action → existing implementation
+→ concrete change → observable acceptance**. Recover that connection from the
+handoff rather than produce a new discovery, protocol or audit report.
 
-**Work unit = an accepted user journey.** Finish implementation, integration,
-the usable app surface and relevant checks against existing board acceptance.
-Carry unfinished edits forward across contexts. Commits, tests, receipts and
-status notes are intermediate evidence. Do not weaken acceptance or switch away
-from unfinished integration to manufacture progress. If concretely blocked,
-retain the exact remainder and continue the highest-impact authorized work.
+**Choose work that completes the product.** Finish the active integrated journey
+before expanding another feature. Then choose the highest-impact missing outcome
+and its actual dependencies from the existing requirements and board. A priority
+label alone does not justify repeating an already delivered subtask: identify
+its exact remaining acceptance gap. Extend an accepted feature only for a real
+defect, unmet requirement or dependency of the current journey. Keep the full
+0–11 objective; do not shrink acceptance to manufacture completion.
 
-Reuse existing visibility collectors/views. A telemetry change must answer a new
-operator question and demonstrate its new fact, control or result. Keep hidden,
-restricted, failed and held work visible; repeating their known reasons is not a
-new feature. If no useful behavior or concrete blocker changed, say so and change
-approach. Update one current handoff; report each actual outcome once.
+**Work unit = an accepted user journey.** Carry implementation through integration,
+the usable app surface and relevant checks. Commits, test totals, receipts and
+status notes are intermediate evidence. Context changes preserve unfinished
+edits and accepted results. A lost tool response does not mean a write failed;
+inspect the exact durable outcome before replay. If concretely blocked, retain
+the exact remainder and continue the highest-impact authorized work.
 
-A documentation-only request ends with checked, discoverable docs. Preserve the
-application's next priority and do not close implementation tasks for it. Future
-contexts use the guidance rather than repeat its creation or validation.
+**Reuse what already works.** The [README](README.md) routes to existing capability
+contracts; status and the current handoff hold dated evidence. Do not copy their
+delivery catalog into this entry guide. Reuse existing visibility collectors,
+source readers, cycle and run stores, Card queues and native outcome integration.
+New telemetry must answer an unanswered operator question and demonstrate a new
+fact, control or result. Keep held, hidden, restricted and failed work visible.
+Repeating their known reasons is not another feature.
 
-Already delivered: the architecture and integrated overview (`9dd2efa`), selected
-review/handoff (`d4b7bdd`), finite cycle composition, Lore/Card authoring and queue,
-exact Builder handoff and receipt integration, native Card review, saved artwork
-and comparison controls, and bounded native Codex capture (`da69aac`). The new
-native reading edition and passage → Lore/Card queue → context journey are also
-verified. Reuse their existing modules and [reference routes](README.md).
-Do not rebuild the visibility feature, cycle store or owner outcome integration.
+**Change course when work stalls.** Ask what the user can now do or which observed
+blocker was removed. If neither changed, do not repeat the inspection, unchanged
+retry or status write as progress. Repair the cause within current authority,
+or record the exact blocker and proceed with useful independent work. Avoid
+speculative prerequisites. Reuse still-valid verification evidence.
 
-Selected candidate mining is now implemented and live-qualified in
-[MINING.md](docs/MINING.md): exact anchors, required categories, immutable review,
-accepted concepts into Lore/Card reuse, queue and context. Reuse this route;
-agent-assisted execution is distinct from unattended model scheduling.
+**One current handoff, one report per outcome.** Keep changing task IDs, runtime
+handles, unfinished edits and next acceptance there. Report the usable change,
+evidence and remaining gap once, labeled as functionality, integration, repair
+or documentation. Historical notes remain evidence, not executable assignments.
+A documentation-only request ends with checked, discoverable docs; it neither
+closes implementation tasks nor changes the application's next priority.
+Future contexts use this guidance rather than recreate or revalidate this pass.
 
-Media discovery and selected cultivation are now delivered in [MEDIA.md](docs/MEDIA.md):
-query-only native catalog, exact revision/interval/review evidence, shared Search,
-and a real media-plus-turn cycle producing Frame Witness, Lore, queue and context.
-Reuse these paths. Do not rebuild the reader or count it as native backup/index
-execution. Search pages are bounded candidates, not frozen full-corpus results.
-
-Exact native delivery selection/result integration is now delivered in
-[MEDIA.md](docs/MEDIA.md#exact-native-delivery-selections-and-cycle-outcomes):
-reuse `media_delivery.py`, the existing run store and cycle stage 7. It freezes
-selected native identities, records dated receipt/catalog correspondence and
-opens exact media evidence. Source-built and live-qualified for saved results;
-new backup/index dispatch remains open under current native holds.
-
-Captured NotebookLM/Antigravity reading and cultivation are integrated through
-`secondbrain_chats.py` and the shared evidence/mining/cycle path. Reuse the
-[source-reading contract](docs/SOURCE_READING.md#captured-second-brain-conversations).
-The browser verified exact source → citation → seeded mining; the saved real-data
-cycle completed mining/review/narrative/context. Do not recreate that cycle or
-claim new capture from reading an existing export.
-
-Finite cycles now stop recording unchanged owner observations after one explicit
-no-progress transition. Reuse `cycle.py`/`cycle_owners.py` and the existing controls;
-do not create a second monitor. Preserve accepted outputs, consumed observations,
-native holds and the absolute deadline. See [the contract](docs/CYCLES.md#changed-results-and-no-progress).
-
-**The current handoff owns the next action.** Keep changing task IDs, runtime
-handles and unfinished edits there, not in this durable entry guide. At pickup,
-reconcile its claims with the working tree and saved results before repeating an
-operation. A lost tool response or context reset does not mean a write failed.
-Preserve completed outputs and continue the unfinished acceptance step. Whole-app
-acceptance and all requirements 0–11 remain the goal; restoration stays deferred.
-
-Before adding a prerequisite, identify the requested operation it enables and
-its observed blocker. Verification should establish the changed user behavior;
-reuse still-valid evidence. Report each outcome once as new functionality,
-integration, repair or documentation. If a checkpoint changed no usable behavior
-and removed no concrete blocker, say so and simplify the approach. Do not count
-comments, test totals or repeated telemetry descriptions as separate deliveries.
-
-Calder explicitly said: “Don't work on restoration things until you have a
-completed application architecture to actually restore.” The architecture design
-is delivered; restoration remains deferred in this delivery sequence. Do not
-resume restoration implementation, tests or runs from an old handoff. Preserve
-existing work and finish the application. [Delivery review](docs/DELIVERY_REVIEW.md)
-records the reason for this correction, not a new audit assignment.
+**Restoration stays deferred.** Calder directed: “Don't work on restoration things
+until you have a completed application architecture to actually restore.” The
+architecture is delivered, but that milestone alone does not make restoration
+the next task. Preserve the current delivery sequence and existing work; finish
+the application. Do not resume restoration implementation, tests or runs from an
+old handoff. The [delivery review](docs/DELIVERY_REVIEW.md) explains the correction
+and is historical reference, not a recurring pickup assignment.
 
 ## Ownership and scope
 

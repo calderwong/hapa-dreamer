@@ -23,9 +23,10 @@ control readback; see [Card controls](docs/CARD_CONTROLS.md).
 **Allocate artwork requests** starts an explicitly authorized, finite Builder run
 while Dreamer stays responsive. Native pause and separate execution reconciliation
 retain receipts and consumed permits; see [artwork execution](docs/CARD_EXECUTION.md).
-Restoration remains outside the current delivery sequence. Read the
-[delivery review](docs/DELIVERY_REVIEW.md) before resuming;
-historical progress sections do not override that direction.
+Restoration remains outside the current delivery sequence. Continue from the
+[current handoff](../outputs/hapa-dreamer/HANDOFF.md) and [agent entry](AGENTS.md).
+The [delivery review](docs/DELIVERY_REVIEW.md) preserves the historical rationale;
+its dated work sequence is not a pickup assignment.
 
 The [application architecture](docs/ARCHITECTURE.md) maps every requirement 0–11
 to owners, data, stages and acceptance. The [integrated overview](docs/OVERVIEW.md)

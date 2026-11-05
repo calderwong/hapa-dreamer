@@ -1,20 +1,13 @@
 # Delivery and efficiency review — November 4, 2026
 
-**Historical review, current routing updated November 5.** The architecture,
-integrated overview, selected review, cycle composition, native Codex capture and
-selected passage → Lore/Card queue journey have since been delivered. Do not
-execute the numbered sequence below from its beginning. Use [agent entry](../AGENTS.md)
-for operating guidance, the [current handoff](../../outputs/hapa-dreamer/HANDOFF.md)
-for the next deliverable, and [current status](IMPLEMENTATION_STATUS.md) for the
-implementation boundary. The findings and original correction remain below as
-evidence; their task counts and runtime identifiers are dated observations.
-
-**Future-context instruction:** this historical review is evidence, not a recurring
-work assignment. Follow the consolidated [agent entry](../AGENTS.md) and its
-shared delivery procedure. Recover the current handoff's unfinished user journey,
-reuse existing modules and finish its actual acceptance. Do not replay the dated
-sequence below, repeat visibility work, or count documentation as app delivery.
-Restoration remains deferred in the current delivery sequence.
+**Historical evidence; current routing updated November 5.** The architecture
+and several integrated journeys described as missing below have since shipped.
+Their dated findings, task counts and runtime identifiers are preserved here.
+For execution, use [agent entry](../AGENTS.md), the
+[current handoff](../../outputs/hapa-dreamer/HANDOFF.md) and
+[implementation status](IMPLEMENTATION_STATUS.md). Resume the current unfinished
+acceptance step. Do not replay this review's numbered sequence, repeat visibility
+work or count documentation as app delivery. Restoration remains deferred.
 
 Calder asked whether repeated “hidden and restricted reasons” updates meant
 duplicate implementation, then directed: **“Don't work on restoration things
