@@ -306,3 +306,27 @@ requires the accepted mining stage and an exact reviewed finding edition; only
 accepted concepts enter its Card set. The original mining output remains pinned
 in stage 0, while Lore retains the exact review used. Existing cycle histories
 are not rewritten to point at later reviews.
+
+
+## Withdrawn knowledge and historical cycle receipts
+
+A linked knowledge delivery can subsequently receive an explicit withdrawal.
+The current owner projection then names `withdrawal_pending` or `withdrawn`,
+links the exact withdrawal run and stops counting the original delivery as a
+current satisfied outcome. Preparation alone is a pending request, not proof
+that the native article changed. Historical accepted stages and saved context
+retain their original dated receipt. Reading adds no event; a new cycle cannot
+satisfy its knowledge stage from the old delivery acknowledgement. This reuses
+the existing current-versus-recorded owner comparison and performs no native
+operation. The integration fixture verifies pending/acknowledged withdrawal,
+unchanged prior context, passive reads and held admission in a later cycle.
+
+Verification: 330 non-HTTP cases passed in the initial complete-suite attempt;
+local-port restrictions prevented the 21-case HTTP class and one responsiveness
+case. Both were rerun with local-port permission: 21/21 and 1/1 passed (352 distinct
+application cases total). The new targeted withdrawal/cycle case also passed.
+Synthetic browser verification showed the changed current outcome and followed
+its exact withdrawal receipt; the original saved context retained its earlier
+acknowledgement. Passive readback appended nothing, sampled console was empty,
+and the temporary server exited with its fixture removed. No actual research was
+withdrawn. See the parent outputs/hapa-dreamer/knowledge-withdrawal-cycle-acceptance.json.

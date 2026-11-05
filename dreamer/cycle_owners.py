@@ -95,6 +95,16 @@ def outcome(app, db, ref):
         docs = receipt.get('documents', [])
         exact = len(docs) == 1 and all(docs[0].get(k) == v for k, v in m['article'].items())
         base['satisfied'] = acknowledged and receipt.get('ok') is True and exact
+        from .knowledge_withdrawal import linked
+        withdrawal = linked(db, r['id'])
+        if withdrawal:
+            # Keep the original receipt as dated evidence, but never count it
+            # as an unqualified current outcome once withdrawal is requested.
+            base.update(satisfied=False, withdrawal=withdrawal,
+                        state='withdrawn' if withdrawal['status']=='acknowledged' else 'withdrawal_pending',
+                        reason='The current knowledge article is withdrawn; the original delivery receipt is historical.'
+                        if withdrawal['status']=='acknowledged' else
+                        'Withdrawal is requested but not acknowledged. The original delivery is historical; inspect the withdrawal before relying on the current article.')
     elif kind == 'board_delivery':
         exact = {'schema': 'hapa.board-proposal-apply.v1', 'project_id': m['baseline']['project_id'], 'event_id': m['event_id'], 'event_digest': m['event_digest'], 'proposal': {'owner': 'hapa-dreamer', **m['record']}}
         base['satisfied'] = acknowledged and receipt.get('ok') is True and receipt.get('state') == 'acknowledged' and all(receipt.get(k) == v for k, v in exact.items())

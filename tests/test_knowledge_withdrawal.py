@@ -69,3 +69,31 @@ class WithdrawalTests(unittest.TestCase):
             db.execute('DROP TRIGGER refuse_withdrawal');db.commit();owner['withdraw'](db,request,True)
             with self.assertRaises(ValueError):owner['withdraw'](db,{**request,'reason':'Different decision'},True)
             self.assertEqual(owner['withdraw'](db,request)['changed'],0)
+
+    def test_cycle_distinguishes_historical_delivery_from_current_withdrawal(self):
+        from datetime import datetime,timedelta,timezone
+        from dreamer import cycle
+        payload={'purpose':'Track delivered knowledge','sources':['source'],'source_refs':[self.f.ref],
+                 'deadline':(datetime.now(timezone.utc)+timedelta(minutes=15)).isoformat(),
+                 'stages':[{'step':4,'action':'owner_run','owner_run':{'id':self.f.rid}},
+                           {'step':6,'action':'context'}]}
+        rid=cycle.prepare(self.app,payload,'withdrawal-cycle')['run_id']
+        cycle.advance(self.app,{'run_id':rid,'step':4},'withdrawal-cycle-delivery')
+        saved=cycle.advance(self.app,{'run_id':rid,'step':6},'withdrawal-cycle-context')
+        context=self.app.record(saved['outputs'][0]['id'])
+        self.assertEqual(self.app.run(rid)['cycle_telemetry']['owner_outcomes_met'],1)
+        self.prepare()
+        pending=self.app.run(rid)['owner_progress'][0]
+        self.assertEqual(pending['state'],'withdrawal_pending');self.assertFalse(pending['satisfied'])
+        for action,key in [('check','cycle-withdraw-check'),('apply','cycle-withdraw-apply'),('check','cycle-withdraw-readback')]:self.action(action,key)
+        before=self.app.store.verify_history();current=self.app.run(rid)
+        self.assertEqual(current['owner_progress'][0]['state'],'withdrawn')
+        self.assertTrue(current['owner_progress'][0]['changed_since_recorded'])
+        self.assertEqual(current['cycle_telemetry']['owner_outcomes_met'],0)
+        self.assertEqual(context,self.app.record(context['id']))
+        self.assertEqual(before,self.app.store.verify_history())
+        # A new cycle cannot complete knowledge delivery using the old receipt.
+        newer=cycle.prepare(self.app,payload,'withdrawal-new-cycle')['run_id']
+        outcome=cycle.advance(self.app,{'run_id':newer,'step':4},'withdrawal-new-observe')
+        self.assertIsNone(outcome['accepted_step'])
+        self.assertEqual(next(u for u in self.app.run(newer)['units'] if u['stage']=='4')['status'],'held')

@@ -8,8 +8,10 @@ Explicit knowledge withdrawal now has source and synthetic browser qualification
 prepare → check → apply → independent readback replaces a current research/search
 projection with an attributed notice while retaining original history. One write,
 two checks, native revision/search readback, narrow layout and 351 app tests passed.
-Live owner registration/deployment is tracked in the current handoff; no real user
-dossier was withdrawn. See [knowledge delivery](KNOWLEDGE_DELIVERY.md).
+The separate owner route is registered and deployed; no real user dossier was
+withdrawn. Current cycles now stop counting a pending/acknowledged withdrawal as
+a satisfied knowledge outcome while retaining dated stage/context receipts.
+The integrated source passed 352 distinct app cases across complete/scoped checks. See [knowledge delivery](KNOWLEDGE_DELIVERY.md).
 
 Search now connects the same phrase to native discussions, media analysis,
 Library Volumes and captured conversation titles alongside saved work, Lore and
