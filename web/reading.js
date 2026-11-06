@@ -77,14 +77,15 @@ function pageControls(result,go){
  if(result.next_offset!==null)row.append(button('Next passage',()=>go(result.next_offset),true));
  return row;
 }
-async function expandEvidence(item,offset=0){
+async function expandEvidence(item,offset=0,navigation=null){
+ const back=navigation||{returnTo:()=>evidenceDetail(item),returnLabel:"Back to saved observation"};
  const token=++readerRequest;showDetail(item.title||'Exact source',[el('p','loading','Verifying the pinned source and reading its passage…')],'Exact source expansion');
  try{
   const r=await api('/v1/dreamer/evidence/expand?'+new URLSearchParams({id:item.id,offset:String(offset)}));if(token!==readerRequest)return;
-  const nodes=[el('p','muted',r.verification),pageControls(r,n=>expandEvidence(item,n)),el('div','prose',r.text),pageControls(r,n=>expandEvidence(item,n)),button('Back to saved observation',()=>evidenceDetail(item),true)];
+  const nodes=[el('p','muted',r.verification),pageControls(r,n=>expandEvidence(item,n,back)),el('div','prose',r.text),pageControls(r,n=>expandEvidence(item,n,back)),button(back.returnLabel,back.returnTo,true)];
   if(r.message_id)nodes.push(button('Read native placement and neighboring context',()=>readNativeMessage(r.message_id,r.offset),true));
   showDetail(item.title||'Exact source',nodes,'Exact source expansion');
- }catch(e){if(token===readerRequest)showDetail('Exact source unavailable',[empty('Saved observation retained',e.message),button('Back to saved observation',()=>evidenceDetail(item),true)],'Source revision check');}
+ }catch(e){if(token===readerRequest)showDetail('Exact source unavailable',[empty('Saved observation retained',e.message),button(back.returnLabel,back.returnTo,true)],'Source revision check');}
 }
 async function readNativeMessage(id,offset=0,placement=null,back=null){
  const token=++readerRequest;showDetail('Native message',[el('p','loading','Reading this exact message and its placement context…')],'Native Ledger reader');

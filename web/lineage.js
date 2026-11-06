@@ -2,7 +2,8 @@ function lineageParams(t){return new URLSearchParams({kind:t.kind,id:t.id,...(t.
 function openLineageTarget(t){return t.kind==='record'?recordDetail(t):t.kind==='evidence'?evidenceDetail(t):t.kind==='run'?runDetail(t.id):render('cards');}
 function lineageNotice(value){
  if(!value||value.state==='no_observed_change')return [];
- const n=el('div','attention');n.append(badge(value.state),el('p','',value.reason||'Observed changes affect this frozen history. The original edition and its citations remain unchanged.'));
+ const meanings={unknown:'The available source check is incomplete. Whether this edition is affected by a change is not established.',unavailable:'A source needed to assess this edition is unavailable.',restricted:'A cited source has an access restriction. Inspect the owner rule and affected references.',needs_review:'Observed source or membership changes need review against this frozen edition.',reviewed_frozen_scope:'An attributed review found this edition valid for its frozen scope; it does not establish current source state.'};
+ const n=el('div','attention');n.append(badge(value.state),el('p','',value.reason||meanings[value.state]||'Inspect the recorded source assessment for this edition.'),el('p','muted','The original edition and its citations remain unchanged.'));
  if(value.target)n.append(button('Inspect changes and exact lineage',()=>lineageDetail(value.target),true));
  else n.append(button('Open Changes & Lineage',()=>render('lineage'),true));return [n];
 }

@@ -278,3 +278,26 @@ that passage into the same cycle with stage 0 mining before reviewed Lore/Card
 co-production. See [MINING.md](MINING.md) for the delivered agent-assisted route.
 The earlier unattended-mining limitation remains: this does not dispatch a model
 or mine the corpus on page load.
+
+
+## Named citations and return context — November 5
+
+Authored records now return ordered `citations` metadata (exact evidence ID,
+title, source, kind and revision) through the existing record reader shared by
+API/CLI. Inherited/native access checks precede this metadata; no source body or
+new store is added. Narrative reuses its existing citation metadata.
+
+Source buttons name their destination. Returning through exact source expansion,
+saved evidence and the original record keeps the selected edition, scroll and
+keyboard focus. Truth corrections and claim-review forms return to the original
+observation. Unknown lineage coverage is described as unknown; it no longer
+asserts observed changes. The requested prose precedes supporting notices.
+
+Qualification reuses the413-test passing suite from this change, including two
+exact-citation/access cases, and the in-process navigation proof covering duplicate
+labels, missing sources and unknown-state language. Live catch-up returned to
+synopsis5/source5 at scroll2895; Truth correction→named assessment→exact7,302-
+character expansion→return restored the original control, and keyboard runtime
+review return preserved scroll2278. No review, source or owner job was created
+for these navigation checks. This closes the observed reading defects; complete
+six-journey release acceptance remains open.

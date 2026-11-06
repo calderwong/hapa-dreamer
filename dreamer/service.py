@@ -317,9 +317,13 @@ class Dreamer:
             if row['kind']=='research':
                 linked=db.execute("SELECT * FROM runs WHERE json_extract(manifest,'$.kind')='knowledge_delivery' AND json_extract(manifest,'$.record.id')=? AND json_extract(manifest,'$.record.revision')=?",(record_id,revision)).fetchone()
                 row['knowledge_delivery']=self.run_summary(db,unpack(linked)) if linked else None
+            row['citations']=[]
             for ref in row['source_refs']:
-                ev=db.execute('SELECT restricted FROM evidence WHERE id=?',(ref,)).fetchone()
-                if not ev or ev[0]:raise Refusal('source_restricted','A cited source is unavailable or restricted.',403)
+                ev=db.execute('SELECT id,title,source_id,kind,revision,restricted FROM evidence WHERE id=?',(ref,)).fetchone()
+                if not ev or ev['restricted']:raise Refusal('source_restricted','A cited source is unavailable or restricted.',403)
+                # permitted_record above checks inherited/native access before any
+                # metadata is returned. Preserve exact citation order and editions.
+                row['citations'].append({k:ev[k] for k in ['id','title','source_id','kind','revision']})
             if row['kind']=='history_review':
                 row['objective_states']=[]
                 for objective in row['body'].get('objectives',[]):

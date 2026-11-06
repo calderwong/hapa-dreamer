@@ -1,0 +1,11 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-source-reading-v1",
+      "title": "Hapa Dreamer source reading and passage to Lore and Card workflow",
+      "path": "docs/SOURCE_READING.md"
+    }
+  ]
+}
