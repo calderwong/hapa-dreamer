@@ -1,7 +1,8 @@
 # Changes, consequences and preserved history
 
-Status: implemented bounded projection; full ecosystem correction and recovery
-qualification remain open. Contract: `hapa.dreamer.lineage-impact.v1`.
+Status: bounded correction/withdrawal and retained-reference behavior qualified;
+see [invariant acceptance](INVARIANT_ACCEPTANCE.md). Whole-ecosystem and independent
+recovery qualification remain separate. Contract: `hapa.dreamer.lineage-impact.v1`.
 Owner: Dreamer for this audit and its reviews; originals retain native custody.
 
 The dashboard's **Changes & Lineage** view compares saved source observations and
@@ -48,7 +49,7 @@ New research preparation/claims and knowledge preparation/writes require an
 observed-current or explicitly reviewed frozen input. Already accepted research
 results remain readable and can finish; exact owner readback can reconcile an
 earlier write despite later observed changes. Source withdrawal still applies.
-Native article retraction and automatic corrected-output regeneration are open.
+Explicit native article withdrawal is qualified in [knowledge delivery](KNOWLEDGE_DELIVERY.md#explicit-withdrawal--november-5). Automatic corrected-output regeneration remains outside this saved-observation audit.
 
 ## UI, API and CLI
 

@@ -1,0 +1,16 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-lineage-impact-v1",
+      "title": "Hapa Dreamer changes, consequences and preserved history",
+      "path": "docs/LINEAGE.md"
+    },
+    {
+      "slug": "hapa-dreamer-invariant-acceptance-v1",
+      "title": "Hapa Dreamer correction, interruption and retained-reference qualification",
+      "path": "docs/INVARIANT_ACCEPTANCE.md"
+    }
+  ]
+}
