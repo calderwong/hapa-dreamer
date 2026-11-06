@@ -145,7 +145,40 @@ def outcome(app, db, ref):
     return base
 
 
+def composition_outcome(app,db,plan):
+    """Retain every selected owner result; composing never dispatches or clones it."""
+    import json
+    members=[]
+    for ref in plan['owner_runs']:
+        if ref['kind']!='illustration':members.append(outcome(app,db,ref));continue
+        run=linked_run(app,db,ref);m=run['manifest'];rows=list(db.execute('SELECT id,set_id,body,state FROM queue WHERE run_id=? ORDER BY id LIMIT 129',(run['id'],)))
+        by_id={row['id']:row for row in rows};exact=len(rows)==len(m['members'])
+        for member in m['members']:
+            row=by_id.get(run['id']+':'+member['id']);body=json.loads(row['body']) if row else {}
+            exact=exact and bool(row) and row['set_id']==m['set_id'] and all(body.get(k)==v for k,v in member.items())
+        native=[]
+        for row in rows:
+            saved=json.loads(row['body']).get('custody_receipt')
+            if saved:
+                publication=saved.get('publication') or {}
+                native.append({'card_id':saved.get('nativeCardId'),'observed_at':saved.get('observed_at'),
+                               'origin_verified':saved.get('exists') is True,
+                               'publication':{k:publication.get(k) for k in ['state','durableAcknowledgement','precedingUnacknowledged','firstUnacknowledgedSequence']}})
+        members.append({'run':ref,'observed_at':now(),'state':'prepared_queue_verified' if exact else 'queue_mismatch',
+                        'criterion':'existing_frozen_queue','satisfied':bool(exact),'selected':len(m['members']),
+                        'saved_native_observations':native,
+                        'queue_commitment':digest([{'id':run['id']+':'+member['id'],'body':member} for member in m['members']]) if exact else None,
+                        'reason':'Exact saved designs/prompts and queue membership; no new queue, artwork, custody or publication acceptance.',
+                        'basis':'Current Dreamer queue compared with the immutable illustration manifest; no native action.'})
+    satisfied=all(m['satisfied'] for m in members)
+    return {'state':'composed_results_verified' if satisfied else 'waiting_for_owner','criterion':'all_selected_saved_results',
+            'satisfied':satisfied,'members':members,'observed_at':now(),
+            'reason':'Exact selected records and owner criteria retained.' if satisfied else 'Some selected owner results remain incomplete; accepted members and exact records are retained.',
+            'basis':'Reused saved results with independent per-owner criteria. This is not fresh execution or whole-requirement acceptance.'}
+
+
 def stage_outcome(app, db, plan, unit):
+    if plan['action']=='compose':return composition_outcome(app,db,plan)
     if plan['action'] == 'owner_run':return outcome(app, db, plan['owner_run'])
     if plan['action'] == 'card_queue':
         refs = [r for r in unit['result'].get('outputs', []) if r.get('kind') == 'illustration']
@@ -167,5 +200,6 @@ def project(app, db, run):
             prior=unit['result'].get('owner_progress')
             observed.append({'step': plan['step'], **value, 'changed_since_recorded':not prior or outcome_digest(prior)!=outcome_digest(value)})
     run['owner_progress'] = observed
-    run['cycle_telemetry']['owner_outcomes_met'] = sum(o['satisfied'] for o in observed)
-    run['cycle_telemetry']['owner_outcomes_linked'] = len(observed)
+    individual=[member for o in observed for member in o.get('members',[o])]
+    run['cycle_telemetry']['owner_outcomes_met'] = sum(o['satisfied'] for o in individual)
+    run['cycle_telemetry']['owner_outcomes_linked'] = len(individual)

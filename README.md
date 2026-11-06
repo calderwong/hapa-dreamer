@@ -117,6 +117,9 @@ services with atomic output links, pause/resume and all0–11 stage dispositions
 Cycles now follow exact research, knowledge/board delivery and artwork outcomes.
 Preparation and import remain distinct from completed output receipts; saved
 handoffs retain their original dated state.
+**Compose saved records and owner results** now retains multiple photo/video,
+research/delivery and existing Card queue results in one stage. Each owner keeps
+its own completion criterion; the cycle creates no duplicate queues or native work.
 Dreaming → Prepare dreaming cycle is the shared UI/API/CLI entry.
 Cycles now distinguish **No progress** when an owner result is unchanged.
 Repeated advances stop appending activity; independent work can finish, and

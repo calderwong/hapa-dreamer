@@ -51,6 +51,9 @@ def permission(app, db, manifest, stage_units):
         if plan.get('owner_run'):
             from .cycle_owners import linked_run
             linked_run(app, db, plan['owner_run'])
+        for ref in plan.get('owner_runs',[]):
+            from .cycle_owners import linked_run
+            linked_run(app,db,ref)
         if plan.get('action') == 'card_queue' and 'set_id' in plan:
             record_ref(app, db, {'id': plan['set_id'], 'revision': plan['set_revision']}, {'card_set'})
     for unit in stage_units:
@@ -118,7 +121,7 @@ def prepare(app, payload, key):
             p = selected.get(step, {'step': step, 'action': 'not_requested'})
             action = p.get('action');plan = {'step': step, 'name': STAGES[step][1], 'action': action}
             allowed = {'not_requested', 'native'}
-            if step in KINDS:allowed |= {'reuse', 'author'}
+            if step in KINDS:allowed |= {'reuse', 'author', 'compose'}
             if step == 0:allowed.add('mine')
             if step == 9:allowed.add('lore_cards')
             if step == 10:allowed.add('card_queue')
@@ -139,6 +142,15 @@ def prepare(app, payload, key):
             if action == 'owner_run':
                 from .cycle_owners import freeze, KINDS as OWNER_KINDS
                 plan['owner_run'] = freeze(app, db, p.get('owner_run'), OWNER_KINDS[step])
+            if action=='compose':
+                from .cycle_owners import freeze,KINDS as OWNER_KINDS
+                records=p.get('outputs',[]);owners=p.get('owner_runs',[])
+                if not isinstance(records,list) or not isinstance(owners,list) or len(records)>8 or len(owners)>8 or not records and not owners:raise Refusal('composition_limit','Choose up to eight exact records and eight existing runs; at least one result is required.',400)
+                if owners and step not in OWNER_KINDS:raise Refusal('wrong_child','This stage accepts record editions only.',400)
+                plan['outputs']=[record_ref(app,db,r,KINDS[step]) for r in records]
+                allowed_owners=OWNER_KINDS.get(step,set())|({'illustration'} if step==10 else set())
+                plan['owner_runs']=[freeze(app,db,r,allowed_owners) for r in owners]
+                if len({(r['id'],r['revision']) for r in plan['outputs']})!=len(records) or len({r['id'] for r in plan['owner_runs']})!=len(owners):raise Refusal('duplicate_output','Each exact result may occur once within a stage.',400)
             if action == 'reuse':
                 outputs = p.get('outputs', [])
                 if not isinstance(outputs, list) or not 1 <= len(outputs) <= 8:raise Refusal('output_limit', 'Choose 1–8 exact outputs for a stage.', 400)
@@ -166,7 +178,7 @@ def prepare(app, payload, key):
         manifest = {'kind': 'dream_cycle', 'schema': 'hapa.dreamer.cycle.v1', 'deadline': payload['deadline'],
             'sources': frozen, 'source_refs': refs, 'goals': pinned_goals, 'stages': normalized,
             'execution_budget_seconds': 5, 'estimated_unit_seconds': .5, 'commit_reserve_seconds': 1,
-            'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 8, 'native_dispatch': False,
+            'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 16 if any(p['action']=='compose' for p in normalized) else 8, 'native_dispatch': False,
             'scope': 'Finite local composition. Authored inputs require an agent/operator; no autonomous semantic model execution.'}
         if payload.get('media_review') is not None:
             from .media_review import freeze_cultivation
@@ -201,9 +213,15 @@ def context_record(app, db, run, current_units, event_key):
         outputs.extend(o for o in u['result'].get('outputs', []) if o['type'] == 'record')
         targets.extend({**o,'kind':o['type']} for o in u['result'].get('outputs',[]) if o['type'] in {'record','run'})
         if owner:
-            targets.append({**owner['run'], 'kind': 'run'})
-            if owner.get('dossier'):targets.append({**owner['dossier'], 'kind': 'record'})
+            for member in owner.get('members',[owner]):
+                if member.get('run'):targets.append({**member['run'], 'kind': 'run'})
+                if member.get('dossier'):targets.append({**member['dossier'], 'kind': 'record'})
+    # These are routing indexes, not another copy of every stage commitment.
+    # Stage receipts retain full fingerprints and every meaningful occurrence.
+    outputs=list({(r['id'],r['revision']):{'id':r['id'],'revision':r['revision']} for r in outputs}.values())
+    targets=list({(r['kind'],r['id'],r.get('revision')):{k:r[k] for k in ('kind','id','revision','manifest_digest') if k in r} for r in targets}.values())
     packet = {'schema': 'hapa.dreamer.cycle-context.v1', 'cycle_id': run['id'], 'purpose': run['purpose'],
+        'reference_catalog':'Deduplicated routing indexes. Exact commitments and ordered occurrences remain in the stage receipts.',
         'generated_at': now(), 'stages': dispositions, 'sources': run['manifest']['sources'],
         'goals': run['manifest']['goals'], 'outputs': outputs, 'targets': targets,
         'text': 'Cycle handoff: '+run['purpose']+'. '+str(sum(u['status']=='accepted' for u in current_units))+' local actions committed; '+str(sum(u['status']=='held' for u in current_units))+' requested stages held. Follow exact output editions below. Reused outputs are not newly generated work.',
@@ -246,6 +264,8 @@ def advance(app, payload, key):
         permission(app, db, m, us)
         action = plan['action'];out = [];origin = 'generated';details = {};unit_state = 'accepted'
         if action == 'reuse':out = [record_ref(app, db, r, KINDS[n]) for r in plan['outputs']];origin = 'reused'
+        elif action=='compose':
+            out=[record_ref(app,db,r,KINDS[n]) for r in plan['outputs']]+plan['owner_runs'];origin='reused'
         elif action == 'author' and payload.get('outputs') is not None:
             refs=payload['outputs']
             if payload.get('records') or not isinstance(refs,list) or not 1<=len(refs)<=8:raise Refusal('invalid_output','Link 1–8 exact editions or submit authored records, not both.',400)
@@ -319,10 +339,10 @@ def advance(app, payload, key):
         elif action == 'context':out = [record_ref(app, db, context_record(app, db, run, us, rid+':context'))]
         elif action == 'dashboard':
             out = [{'type': 'projection', 'id': rid, 'route': '/v1/dreamer/runs/detail?id='+rid, 'scope': 'Cycle stages, outputs and retained history are projected from the shared run store.'}]
-        if action == 'owner_run' or action == 'card_queue' and out:
-            from .cycle_owners import outcome, outcome_digest
-            owner = outcome(app, db, out[0]);details['owner_progress'] = owner
-            if action == 'owner_run' or plan.get('completion') == 'owner_registered':
+        if action in {'owner_run','compose'} or action == 'card_queue' and out:
+            from .cycle_owners import outcome, outcome_digest, composition_outcome
+            owner = composition_outcome(app,db,plan) if action=='compose' else outcome(app, db, out[0]);details['owner_progress'] = owner
+            if action in {'owner_run','compose'} or plan.get('completion') == 'owner_registered':
                 unit_state = 'accepted' if owner['satisfied'] else 'held'
                 details['reason'] = owner['reason']
             prior=chosen['result'].get('owner_progress')

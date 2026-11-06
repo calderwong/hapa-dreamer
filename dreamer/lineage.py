@@ -49,6 +49,7 @@ def run_dependencies(r,unit_refs,cycle_refs):
     for p in json.loads(r['stages'] or '[]'):
         if p.get('set_id'):refs.append(identity('record',p['set_id'],p['set_revision']))
         if p.get('owner_run'):refs.append(identity('run',p['owner_run']['id']))
+        for owner_ref in p.get('owner_runs',[]):refs.append(identity('run',owner_ref['id']))
     for source in json.loads(r['sources'] or '[]'):
         refs.extend(identity('evidence',x) for x in source.get('body',{}).get('record_ids',[]))
     return list(dict.fromkeys(refs))

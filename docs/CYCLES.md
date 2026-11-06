@@ -27,6 +27,21 @@ parameters are present. This entry reuses the API/CLI contract below.
 
 Actions:
 
+- `compose`: retain up to eight exact record editions and eight existing owner
+  runs in one stage, using `outputs` and `owner_runs`. At least one result is
+  required. Records use that stage's existing type rules; owner runs use the
+  existing stage-specific criteria. Multiple photo/video/revision receipts and
+  research/delivery receipts can now remain distinct within one frozen stage.
+  Stage10 additionally accepts existing illustration runs: their saved queue
+  members and prompts must match the frozen manifest, with no new queue created.
+  This queue criterion does not accept artwork or publication; selecting a native
+  Builder delivery retains its stricter artwork/custody criterion. Saved native
+  origin/publication observations remain dated and visible separately.
+  All selected owner criteria must pass for the stage to accept. Partial groups
+  preserve each result, share existing no-progress handling, and remain explicit
+  in context. Source permissions, exact manifest fingerprints and all record/run
+  lineage apply before and after acceptance. The UI action is **Compose saved
+  records and owner results**; API/CLI use the same existing cycle routes.
 - `reuse`: attach 1–8 exact existing output editions. Their earlier authorship
   and review state remain unchanged; this is reuse, not new synthesis.
 - `author`: submit 1–8 ordinary domain record payloads in an advance request.
@@ -155,6 +170,55 @@ Lore/Card bundle), 64 explicit
 evidence refs, 8 goals and 16 source watermarks. Request size is at most256KiB;
 manifest at most32KiB; context body at most24,000 UTF-8 bytes. Card sets retain
 the existing128-design bound. Shared store admission applies to every transaction.
+
+Saved-result composition adds at most eight existing run references per stage;
+it stores references and bounded receipt summaries, not their input/media payloads.
+The unchanged32KiB manifest,24KiB handoff and128MiB aggregate limits still apply;
+an oversized selection refuses before commit. There are no new processes, owner
+dispatches, native allocations or scheduler actions. Each stage reuses the same
+five-second transaction/commit reserve. Queue verification reads only its at-most
+128 saved members per selected illustration run. Earlier accepted cycles and
+their handoffs retain their original criteria and snapshots.
+New handoffs deduplicate their routing indexes: the record index stores exact
+ID/edition pairs, and run targets retain manifest fingerprints. Every full
+commitment, per-owner qualification and ordered occurrence remains in its stage
+receipt. This removes repeated metadata without omitting sources, increasing the
+24,000-byte limit or changing previously saved handoffs.
+
+## Combined real outcomes — November 5
+
+The earlier12-stage cycle `cycle:591a55f7e0b63080971d7c96` was already completed
+for its selected scope and remains unchanged. The later composition
+`cycle:07e63b26c3076d1d5ed7a445` adds the missing combined outcomes: capture and
+reviewed mining; separate still/video/changed-photo deliveries; research and
+knowledge acknowledgement together; updated Truth/Narrative editions; and three
+existing illustration queues. It reuses11source collections,22evidence anchors,
+10independent owner/queue criteria and31exact output references across12stages.
+No capture, media, illustration or native publication work was rerun or created.
+
+The first handoff attempt refused at28,735bytes after11stages had committed.
+Compact routing indexes retained every detailed stage receipt and reduced it to
+22,975bytes. Only stage6 resumed, through the existing CLI and original request
+key; all12stages have one accepted attempt. An attributed briefing is saved as
+context `record:7706ec2ce84c169bda174b93` edition2,23,845bytes, preserving edition1.
+The selected living synopsis remains380words; exact Chapter/Book/Volume editions
+and the prior cycle stay linked. Queue identity/content was unchanged.
+
+Four new composition cases plus27affected cycle/owner/lineage cases pass.
+Pre-live checks caught and fixed two local variable-shadowing defects in source
+scope and lineage projection. Coverage includes interrupted commits, partial
+groups, quiet unchanged checks, wrong/changed references, queue fingerprint
+mismatch, recursive source restrictions, legacy semantics and exact compact
+handoff links. Source tests are distinct from the actual saved-result execution.
+Evidence: `composed-cycle-plan.json`, `composed-cycle-actions.json`,
+`composed-cycle-acceptance.json` and `composed-cycle-briefing.json` in the existing
+outputs directory. Do not replay completed actions as an acceptance ritual.
+
+The queue criterion accepts saved plans only. Its dated native observation still
+shows verified origin but `not_staged` publication and1,435preceding events.
+Paid artwork, native publication, optional watches and final release remain
+separate. DRM29's remaining DRM08 dependency is not closed by this successful
+local composition; no overall application-completion claim follows.
 
 Each explicit advance has at most5 seconds, estimated local work0.5 seconds,
 commit reserve1 second and cleanup reserve0.25 seconds. The absolute cycle
