@@ -37,7 +37,7 @@ class Dreamer:
 
     def capabilities(self):
         return {'owner': 'hapa-dreamer', 'version': 'hapa.dreamer.v1', 'stage': 'prototype-in-development',
-                'implemented': ['persistent incremental media review with cited decisions, checkpoints and cultivation selection', 'captured NotebookLM/Antigravity source reading, exact citations and shared mining/Lore/context continuation', 'exact native media selection, saved original/catalog/index readback and cycle/context linkage', 'native media observation search, exact provenance, review history and evidence-to-mining continuation', 'cited agent-assisted mining candidates with immutable output, attributed reviews and Lore/Card continuation', 'explicit finite native Codex capture with preserved cursors, stop/readback, shared controls and paged telemetry', 'unified saved/native discovery, concept membership, declared metadata facets, typed dates and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained external citations, checkpoints and cited dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', 'maintained Narrative proposals and dated review snapshots in Lore/Card cycles', '500-word synopsis validation', 'six-field Card designs', 'paged Card queue with literal search, state/model/run/set filters and stable receipt-aware ordering', 'explicit design-only native Card origin creation with exact readback and durable queue linkage', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'selected Builder batches and cooperative native pause with separate readback', 'explicit bounded native artwork execution with durable per-request permits and responsive HTTP', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff', 'exact owner outcome linkage with dated cycle observations and receipt completion criteria'],
+                'implemented': ['finite saved-source watches with meaningful-change history, limits and durable stop controls', 'persistent incremental media review with cited decisions, checkpoints and cultivation selection', 'captured NotebookLM/Antigravity source reading, exact citations and shared mining/Lore/context continuation', 'exact native media selection, saved original/catalog/index readback and cycle/context linkage', 'native media observation search, exact provenance, review history and evidence-to-mining continuation', 'cited agent-assisted mining candidates with immutable output, attributed reviews and Lore/Card continuation', 'explicit finite native Codex capture with preserved cursors, stop/readback, shared controls and paged telemetry', 'unified saved/native discovery, concept membership, declared metadata facets, typed dates and frozen selections', 'bounded native snapshots', 'restriction visibility and durable impact telemetry', 'observed-change lineage, review propagation and exact historical editions', 'owner Ledger search/reader', 'native Volume Library and source tracing', 'native semantic hierarchy and unique source coverage', 'layered story graph, routed knowledge gaps and frozen research briefs', 'finite agent-assisted research, retained external citations, checkpoints and cited dossiers', 'scoped Second Brain delivery with exact readback and visible reconciliation', 'atomic native board proposal delivery with exact conflict and receipt checks', 'dimensioned Truth projection and review overlays', 'versioned authored records', 'cited intentions and history comparisons', 'native board diagnostics and typed priority proposals', 'source-linked narrative hierarchy', 'maintained Narrative proposals and dated review snapshots in Lore/Card cycles', '500-word synopsis validation', 'six-field Card designs', 'paged Card queue with literal search, state/model/run/set filters and stable receipt-aware ordering', 'explicit design-only native Card origin creation with exact readback and durable queue linkage', 'saved owner artwork gallery with exact digest reads and native model/custody receipts', 'native Hell Week design review with preserved owner output and six-field adaptation', 'immutable Card sets', 'frozen model/settings/subset comparison and attributed output reviews', 'selected Builder batches and cooperative native pause with separate readback', 'explicit bounded native artwork execution with durable per-request permits and responsive HTTP', 'exact illustration queue with Builder design intake and dated owner receipts', 'context preparation', 'finite cycle composition with atomic authored outputs, queue preparation and handoff', 'exact owner outcome linkage with dated cycle observations and receipt completion criteria'],
                 'not_qualified': ['live all-source capture coverage', 'live paid execution through Dreamer; synthetic integration qualified', 'automatic research', 'media backup/index execution', 'canon/Overwind delivery', 'recurring operation'],
                 'startup': 'passive', 'record_owner': 'Dreamer records; source reads query-only; explicit knowledge delivery uses the Second Brain owner CLI'}
 
@@ -513,10 +513,11 @@ class Dreamer:
         from .card_queue import browse
         return browse(self, **query)
 
-    def runs(self, after=0, limit=30):
+    def runs(self, after=0, limit=30, kind=""):
+        if kind not in {'','watch'}:raise Refusal('invalid_run_filter','Supported optional filter is watch.',400)
         if not 1<=limit<=100 or after<0:raise Refusal('query_limit','Invalid run-history bounds.',400)
         with self.store.connect() as db:
-            rows=list(db.execute('SELECT rowid,* FROM runs WHERE rowid>? ORDER BY rowid LIMIT ?',(after,limit+1)))
+            rows=list(db.execute("SELECT rowid,* FROM runs WHERE rowid>? AND (?='' OR json_extract(manifest,'$.kind')=?) ORDER BY rowid LIMIT ?",(after,kind,kind,limit+1)))
             items=[self.run_summary(db,unpack(row)) for row in rows[:limit]]
             from .lineage import attach
             attach(self,db,items,'run')
@@ -599,6 +600,9 @@ class Dreamer:
                 handoff=db.execute("SELECT id,status FROM runs WHERE json_extract(manifest,'$.kind')='card_owner_delivery' AND json_extract(manifest,'$.illustration_run')=?",(run_id,)).fetchone()
                 run['card_owner_delivery']=dict(handoff) if handoff else None
             run['units']=[unpack(r) for r in db.execute('SELECT * FROM units WHERE run_id=? ORDER BY id',(run_id,))]
+            if m.get('kind')=='watch':
+                from .watches import describe
+                describe(run)
             if m.get('kind')=='media_ingest':
                 from .media_ingest import describe,permission
                 describe(run)
@@ -692,7 +696,19 @@ class Dreamer:
         from .review import parse_deadline
         import time
         m=run['manifest'];run['effective_state']=run['status']
-        if m.get('kind') in {'saved_evidence_review','dream_cycle'} and run['status'] not in {'completed','completed_for_scope','cancelled','deadline_expired'} and time.time()>=parse_deadline(m['deadline']):run['effective_state']='deadline_expired'
+        if m.get('kind') in {'saved_evidence_review','dream_cycle','watch'} and run['status'] not in {'completed','completed_for_scope','cancelled','deadline_expired'} and time.time()>=parse_deadline(m['deadline']):run['effective_state']='deadline_expired'
+
+    def prepare_watch(self,payload,key):
+        from .watches import prepare
+        return prepare(self,payload,key)
+
+    def check_watch(self,payload,key):
+        from .watches import check
+        return check(self,payload,key)
+
+    def control_watch(self,payload,key):
+        from .watches import control
+        return control(self,payload,key)
 
     def prepare_review(self,payload,key):
         from .review import prepare

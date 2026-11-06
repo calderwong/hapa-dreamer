@@ -12,7 +12,7 @@ def main():
     parser=argparse.ArgumentParser(description='Hapa Dreamer private UI/API/CLI spine')
     parser.add_argument('--data',default=str(Path(__file__).resolve().parents[1]/'data'))
     sub=parser.add_subparsers(dest='command',required=True)
-    sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('coverage')
+    sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('coverage');sub.add_parser('watch-schedules')
     p=sub.add_parser('queue')
     for field in ['q','state','model','run','set_id','concept','card_type','source','lore','review','queued_from','queued_to','admission','blocker']:p.add_argument('--'+field.replace('_','-'),default='')
     qc=sub.add_parser('queue-control');qc.add_argument('file');qc.add_argument('--request-key',required=True);qc.add_argument('--dry-run',action='store_true')
@@ -42,10 +42,10 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['media-review-prepare','media-review-decide','secondbrain-pin','media-delivery-prepare','media-delivery-advance','capture-execute','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','card-owner-custody','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-withdrawal-prepare','knowledge-withdrawal-advance','knowledge-prepare','knowledge-advance','research-cite','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
+    for command in ['watch-prepare','watch-check','watch-control','media-review-prepare','media-review-decide','secondbrain-pin','media-delivery-prepare','media-delivery-advance','capture-execute','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','card-owner-custody','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-withdrawal-prepare','knowledge-withdrawal-advance','knowledge-prepare','knowledge-advance','research-cite','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
-    p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
+    p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0);p.add_argument('--kind',choices=['watch'],default='')
     p=sub.add_parser('run');p.add_argument('id')
     p=sub.add_parser('record');p.add_argument('id');p.add_argument('--revision',type=int)
     p=sub.add_parser('expand-evidence');p.add_argument('id');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=12000)
@@ -230,7 +230,7 @@ def main():
             path=Path(args.file)
             if path.stat().st_size>65536:raise Refusal('queue_selection','Queue decision input exceeds 64 KiB.',413)
             result={'ok':True,'dry_run':True,'validation':'not executed','effects':'Save an exact queue decision; no native dispatch or spend'} if args.dry_run else operate(app,json.loads(path.read_text()),args.request_key)
-        elif cmd=='runs':result=app.runs(args.after)
+        elif cmd=='runs':result=app.runs(args.after,kind=args.kind)
         elif cmd=='run':result=app.run(args.id)
         elif cmd=='record':result=app.record(args.id,args.revision)
         elif cmd=='expand-evidence':result=app.expand_evidence(args.id,args.offset,args.limit)
@@ -375,11 +375,14 @@ def main():
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             result={'ok':True,'dry_run':True,'effects':'Local cycle records, units and existing domain actions only; no native dispatch','schema_validation':'not executed'} if args.dry_run else getattr(cycle,cmd.split('-')[1])(app,json.loads(p.read_text()),args.request_key)
-        elif cmd in {'save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic'}:
+        elif cmd=='watch-schedules':
+            from .watches import schedules
+            result=schedules()
+        elif cmd in {'watch-prepare','watch-check','watch-control','save-record','prepare-card-run','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic'}:
             p=Path(args.file)
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             payload=json.loads(p.read_text())
-            action={'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review,'pin-media':app.pin_media,'pin-message':app.pin_message,'pin-volume':app.pin_volume,'pin-semantic':app.pin_semantic}[cmd]
+            action={'watch-prepare':app.prepare_watch,'watch-check':app.check_watch,'watch-control':app.control_watch,'save-record':app.save_record,'prepare-card-run':app.prepare_card_run,'prepare-review':app.prepare_review,'advance-review':app.advance_review,'control-review':app.control_review,'pin-media':app.pin_media,'pin-message':app.pin_message,'pin-volume':app.pin_volume,'pin-semantic':app.pin_semantic}[cmd]
             result={'ok':True,'dry_run':True,'schema_validation':'not executed','effects':'Write scoped Dreamer records only; no native dispatch'} if args.dry_run else action(payload,args.request_key)
         print(json.dumps(result,ensure_ascii=False))
         return 0 if result.get('ok',True) else 1

@@ -45,6 +45,7 @@ STATIC['/native-cards.js']=('native-cards.js','text/javascript; charset=utf-8')
 STATIC['/card-owner.js']=('card-owner.js','text/javascript; charset=utf-8')
 STATIC['/knowledge.js']=('knowledge.js','text/javascript; charset=utf-8')
 STATIC['/research.js']=('research.js','text/javascript; charset=utf-8')
+STATIC['/watches.js']=('watches.js','text/javascript; charset=utf-8')
 STATIC['/story.js']=('story.js','text/javascript; charset=utf-8')
 STATIC['/semantic.js']=('semantic.js','text/javascript; charset=utf-8')
 STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
@@ -200,7 +201,10 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/records':result=app.records(param('kind'),param('q'),int(param('limit','50')))
                 elif path=='/v1/dreamer/records/detail':result=app.record(param('id'),int(param('revision')) if param('revision') else None)
                 elif path=='/v1/dreamer/queue':result=app.queue(**{k:param(k) for k in ['q','state','model','run','set_id','concept','card_type','source','lore','review','queued_from','queued_to','admission','blocker']},sort=param('sort','updated'),after=int(param('after','0')),limit=int(param('limit','40')),watermark=param('watermark') or None)
-                elif path=='/v1/dreamer/runs':result=app.runs(int(param('after','0')),int(param('limit','30')))
+                elif path=='/v1/dreamer/watches/schedules':
+                    from .watches import schedules
+                    result=schedules()
+                elif path=='/v1/dreamer/runs':result=app.runs(int(param('after','0')),int(param('limit','30')),param('kind'))
                 elif path=='/v1/dreamer/runs/detail':result=app.run(param('id'))
                 elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','24000')),param('selection_id') or None,param('next_action') or None)
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
@@ -246,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/RUN_TELEMETRY.md','docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_CUSTODY.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/WATCHES.md','docs/RUN_TELEMETRY.md','docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_CUSTODY.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
@@ -316,6 +320,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path in {'/v1/dreamer/cycles/prepare','/v1/dreamer/cycles/advance','/v1/dreamer/cycles/control'}:
                     from . import cycle
                     result=getattr(cycle,path.rsplit('/',1)[1])(app,body,key)
+                elif path=='/v1/dreamer/watches/prepare':result=app.prepare_watch(body,key)
+                elif path=='/v1/dreamer/watches/check':result=app.check_watch(body,key)
+                elif path=='/v1/dreamer/watches/control':result=app.control_watch(body,key)
                 elif path=='/v1/dreamer/reviews/prepare':result=app.prepare_review(body,key)
                 elif path=='/v1/dreamer/reviews/advance':result=app.advance_review(body,key)
                 elif path=='/v1/dreamer/reviews/control':result=app.control_review(body,key)

@@ -165,6 +165,12 @@ acknowledged research delivery history, including when the source is restricted.
 It replaces the current Second Brain article/search projection with an attributed
 notice and retains prior revisions. See [knowledge delivery](docs/KNOWLEDGE_DELIVERY.md).
 
+**Optional watches** now compare selected saved source views with a literal query,
+meaningful-change notices, freshness limits, finite check allowances and durable
+pause/cancel. Story & Research → Prepare a bounded watch; existing schedule
+inventory helps avoid overlap. No recurring schedule is installed. See
+[watch controls and remaining scheduler qualification](docs/WATCHES.md).
+
 ## Use the current local prototype
 
 Python standard library only; no package installation. Core source supports 3.9+, but the registered native delivery journals require the qualified existing Python 3.12 runtime described in [media integration](docs/MEDIA.md#exact-native-delivery-selections-and-cycle-outcomes). The Desktop launcher uses that runtime. For a core-only installation, from this repository:

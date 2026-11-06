@@ -54,6 +54,18 @@ class HttpTests(unittest.TestCase):
             for table in ('requests','events','queue','units','runs','heads','records','evidence','sources'):
                 db.execute('DELETE FROM '+table)
 
+    def test_watch_routes_static_and_auth(self):
+        self.assertEqual(self.request('GET','/watches.js')[0],200)
+        self.assertEqual(self.request('GET','/v1/dreamer/watches/schedules')[0],401)
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'watch-http-fixture'}
+        for action in ['prepare','check','control']:
+            path='/v1/dreamer/watches/'+action
+            self.assertEqual(self.request('POST',path,body='{}')[0],401)
+            status,_,raw=self.request('POST',path,h,'{}')
+            self.assertIn(status,[400,404],raw)
+        status,_,raw=self.request('GET','/v1/dreamer/runs?kind=watch',h)
+        self.assertEqual(status,200);self.assertEqual(json.loads(raw)['items'],[])
+
     def test_native_discovery_requires_auth_and_distinguishes_source_gap(self):
         path='/v1/dreamer/discovery/native?source=turns-ledger&q=Hapa'
         self.assertEqual(self.request('GET',path)[0],401)
