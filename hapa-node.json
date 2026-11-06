@@ -3,7 +3,7 @@
   "owner_id": "hapa-dreamer",
   "name": "Hapa Dreamer",
   "kind": "node",
-  "stage": "implementation-in-progress",
+  "stage": "working-local-prototype-release-incomplete",
   "intention": "Connect Hapa intentions, conversations, media, knowledge and work through an evidence-linked dashboard and durable dreaming process.",
   "use_cases": [
     "Inspect ecosystem truth and progress",
@@ -19,7 +19,11 @@
     "Trace observed changes through frozen outputs and inspect attributed review history",
     "Apply exact authorized board proposals with atomic conflict checks and visible native receipts",
     "Search across saved ecosystem outputs, retain reusable criteria and reopen exact frozen selections",
-    "Curate attributed narrative editions, inspect omissions and keep the last accepted synopsis while replacements are drafted"
+    "Curate attributed narrative editions, inspect omissions and keep the last accepted synopsis while replacements are drafted",
+    "Compose exact existing owner outcomes into a bounded12-stage handoff without repeating native work",
+    "Inspect finite capture and Photos/video acquisition outcomes with source-owned controls",
+    "Compare saved Card designs/prompts/model plans and inspect native origin/publication separately",
+    "Check saved source changes with finite watches and persistent pause/cancel"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -45,19 +49,30 @@
     "docs/LINEAGE.md",
     "docs/BOARD_DELIVERY.md",
     "docs/DISCOVERY.md",
-    "docs/NARRATIVE.md"
+    "docs/NARRATIVE.md",
+    "docs/RELEASE_REVIEW.md",
+    "docs/FEATURE_PARITY.md",
+    "docs/CAPTURE.md",
+    "docs/MEDIA.md",
+    "docs/CYCLES.md",
+    "docs/CARD_OWNER.md",
+    "docs/CARD_CUSTODY.md",
+    "docs/CARD_CONTROLS.md",
+    "docs/CARD_COMPARISON.md",
+    "docs/WATCHES.md",
+    "docs/DASHBOARD_ACCEPTANCE.md"
   ],
   "interfaces": {
     "ui": {
       "url": "http://127.0.0.1:8824/",
-      "state": "local-first-slice-live-verified"
+      "state": "served-scoped-journeys-qualified"
     },
     "api": {
       "prefix": "/v1/dreamer",
       "authentication": "bounded HttpOnly first-party session or private bearer"
     },
     "cli": {
-      "command": "python3 -B -m dreamer",
+      "command": "Registered Python runtime: -E -s -B -m dreamer; see README",
       "state": "source-built"
     },
     "launcher": {
@@ -70,7 +85,10 @@
     "hapa-overwatch-kanban",
     "hapa-turns-ledger",
     "hapa-raw-library-intelligence",
-    "hapa-design-system"
+    "hapa-design-system",
+    "hapa-avatar-builder",
+    "hapa-second-brain",
+    "hapa-overwind-node"
   ],
   "write_owner": "Dreamer control records only; native owner writes require explicit adapter qualification",
   "privacy": "local-private; no raw corpus or credentials in source control",
@@ -80,15 +98,20 @@
     "review": "docs/BUILD_SCOPE.md"
   },
   "verification": {
-    "date": "2026-11-04",
-    "scope": "123 Python cases and six transport cases; nine narrative cases after exact-member validation; live synopsis acceptance, Volume review/seal, private export, keyboard and 390px layout. Prior board, knowledge and discovery proofs retained",
-    "result": "scoped slices passed; complete 0\u201311 cycle remains open"
+    "date": "2026-11-05",
+    "scope": "Retained six dashboard journeys; real finite owner outcomes; composed12-stage scope; finite local watch. See docs/RELEASE_REVIEW.md and per-feature receipts.",
+    "result": "Selected local behavior qualified; complete application and human acceptance remain open."
   },
   "limitations": [
-    "Native model/capture/media dispatch not connected",
-    "Full 0\u201311 cycle, broader discovery and complete board acceptance remain open"
+    "Native Card origin verified; selected publication/acknowledgement pending owner scope and ordered backlog",
+    "Real paid artwork not qualified; preserved image comparison fixture-qualified",
+    "Finite saved-source watches delivered; recurring scheduler integration not authorized or qualified",
+    "Selected Codex and Photos/video scope does not establish all-harness or whole-library coverage",
+    "Full board dependencies and independent human release acceptance remain open"
   ],
   "board_ref": "hapa-app-hapa-dreamer",
   "source_ref": "/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer",
-  "supersedes": null
+  "supersedes": null,
+  "status": "working-local-prototype-release-incomplete",
+  "source_revision": "df72316"
 }

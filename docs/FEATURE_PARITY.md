@@ -1,0 +1,28 @@
+# Dreamer interface routes
+
+One domain spine serves the local UI, authenticated `/v1/dreamer` API and
+`python -B -m dreamer` JSON CLI. The registered native Python runtime is documented
+in README; private credentials stay outside browser/source. Table entries are
+implemented routes, not claims that every scope or native owner is accepted.
+
+| Requirement | UI | API beneath `/v1/dreamer` | CLI / contract |
+| --- | --- | --- | --- |
+| 0 Turns and mining | Discussions; evidence → Mine candidates | Capture, history and records routes | `capture-preview`, `capture-execute`, `history-units`, `save-record`; CAPTURE.md, MINING.md |
+| 1 History and intentions | Intentions & History | `/records`, `/records/detail` | `records`, `record`, `save-record`; INTENTIONS.md |
+| 2 Repository review | Ecosystem Truth; repository findings | `/records`, `/records/detail` | `records`, `record`; REPOSITORY_REVIEW.md |
+| 3 Story/gaps/watches | Story & Research | `/records`, `/watches/prepare`, `/watches/check`, `/watches/control` | `save-record`, `watch-prepare/check/control`; STORY_RESEARCH.md, WATCHES.md |
+| 4 Research/knowledge | Research brief → finite run → delivery | Research and knowledge routes | `research-prepare/claim/checkpoint/submit/finish`, `knowledge-prepare/advance`; RESEARCH_EXECUTION.md, KNOWLEDGE_DELIVERY.md |
+| 5 Work and priorities | Work & Research | Work and board-delivery routes | `work`, `check-proposal`, `board-prepare/advance`; WORK.md, BOARD_DELIVERY.md |
+| 6 Context | Prepare context; cycle handoff | `/context`, `/records` | `context`, `save-record`; CONTEXT.md, CYCLES.md |
+| 7 Photos/video | Media; acquisition/review/cultivation | Media ingest/review and native search routes | `media-search`, `media-ingest-prepare/advance`, `media-review-prepare/decide`; MEDIA.md |
+| 8 Truth | Ecosystem Truth | Truth and lineage routes | `truth`, `truth-entity`, `lineage`; TRUTH.md, LINEAGE.md |
+| 9 Narrative | Narrative; current synopsis | Narrative and records routes | `narrative`, `narrative-review`, `current-synopsis`; NARRATIVE.md |
+| 10 Cards | Cards; queue; comparison; native origin | Queue, Card run and owner routes | `queue`, `queue-control`, `prepare-card-run`, `compare-card-runs`, `card-owner-custody`; CARD_OWNER.md, CARD_CUSTODY.md |
+| 11 Dashboard | Overview, Search, Dreaming | `/overview`, discovery, `/runs`, `/runs/detail` | `status`, `discover`, `runs`, `run`; OVERVIEW.md, DISCOVERY.md, RUN_TELEMETRY.md |
+
+Exact request schemas and limitations live in each linked contract. Cycles reuse
+`cycle-prepare/advance/control` and `/cycles/prepare`, `/cycles/advance`,
+`/cycles/control`. Passive reads never dispatch native work. Native owner writes
+are individually typed, bounded and qualified; design, origin, publication,
+artwork and human acceptance remain separate. The [release review](RELEASE_REVIEW.md)
+records current limits, including unpublished Cards and no authorized recurrence.

@@ -1,6 +1,8 @@
 # Hapa Dreamer
 
-Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: implementation in progress; no general completion claim.**
+Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: working local prototype; full release remains open.**
+
+Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and the five remaining board tasks. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
 Architecture design and the integrated overview are delivered (`9dd2efa`), as is
 the first selected review/handoff (`d4b7bdd`). Finite local cycle composition now connects stage outputs, Card queue preparation
@@ -74,7 +76,7 @@ unknown protection and billing remain explicit. See [run telemetry](docs/RUN_TEL
 
 The [finite owner-delivery routes](docs/OWNER_DELIVERY_ACCEPTANCE.md) are qualified
 against real capture, media, research and Card-design import receipts. Native Card
-publication and the full composed cycle remain open.
+publication remains open; a full selected composed cycle is verified separately.
 
 Canonical source: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`.
 

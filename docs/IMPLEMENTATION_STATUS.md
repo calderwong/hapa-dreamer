@@ -1,6 +1,13 @@
-# Implementation status — November 4, 2026
+# Implementation status — current review and retained history
 
-**Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
+**Current state:** working local prototype, full goal not complete. The
+[release review](RELEASE_REVIEW.md) separates source, deployment, operation,
+quality and human acceptance; the current handoff holds live process/next-action
+state. Board47done/1inprogress/4backlog at this review. Finite owner integration,
+composed cycles and local watches are delivered within their named scopes.
+
+Sections below are dated historical evidence. Their old task counts, process
+handles and “not yet connected” statements are not current assignments or gates.
 
 ## Finite media and Narrative acceptance — November 5
 
