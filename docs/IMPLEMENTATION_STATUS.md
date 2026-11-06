@@ -2,6 +2,43 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
+## Acceptance scope correction and queue discovery — November 5
+
+DRM-26, DRM-18 and DRM-19 are now Done against their unchanged acceptance and
+dependencies: **35 done / 11 in progress / 6 backlog**. NFR-02 explicitly covers
+Dreamer's incremental footprint and excludes retroactive quotas on existing owner
+databases. Earlier notes incorrectly made a broad native-store quota retrofit a
+DRM-26 gate. Dreamer's stricter 128 MiB aggregate admission, inherited source
+policy and external-store refusal have retained source/fixture/live evidence.
+Native quotas and limits still govern their own executions; this is not fleet
+storage acceptance or authorization to resume a worker.
+
+Real agent-assisted research retains primary and contrary evidence, finite
+consumption and explicit inference/unknowns. The acknowledged native research
+article and search projection still match all 7,147 payload bytes. Source hashes
+match the reused 422-case baseline; storage source/tests also match e860ace.
+Withdrawal remains synthetic-owner/UI qualified, with no real dossier withdrawn.
+No tests, research writes or native pipeline actions were repeated for these
+closures. Evidence: `acceptance-scope-readback.json` and
+`acceptance-scope-board.json` in the parent workspace's `outputs/hapa-dreamer`.
+
+Queue discovery now also filters frozen concept, declared Card type/review,
+source collection, exact Lore edition and inclusive queued-date range. Reused
+designs include their selected set's Lore occurrence. Unknown metadata is explicit;
+owner import does not imply review, and later design editions do not retag a saved
+run. All filters share UI/API/CLI and current access checks. Nine queue cases and
+six other affected cases passed (15 distinct); the full suite is reused. This
+adds missing discovery behavior, not full DRM-40/44 acceptance. Native publication,
+complete queue controls and the final cross-source/human journeys remain open.
+Live API/domain filtering returns the same three Sixfold Lens queue occurrences;
+browser concept/Lore/review selection with keyboard submission finds those three.
+All new controls fit a 390px page. The 18 saved rows and 656-event history remain
+unchanged through readback. Evidence: `card-queue-metadata-checks.json` and
+`card-queue-metadata-live.json`; no provider or native pipeline action occurred.
+
+This section supersedes older pending DRM-26/18/19 statements below. Dated test
+and rollout notes remain historical evidence, not a new execution assignment.
+
 ## Integrated cycle and useful handoff — November 5
 
 One real saved-result cycle now connects all twelve stages over18 evidence
@@ -12,7 +49,8 @@ pinned. Attributed briefing editions add a≤500-word summary, gaps and next act
 without changing frozen evidence/receipts. Source permissions, competing edits,
 replay and whole-packet byte bounds are enforced. See CYCLES.md and the current
 handoff for final deployment and interface acceptance. Full product/DRM29
-qualification and native aggregate quotas remain open; restoration stays deferred.
+qualification remains open; native operations retain their own limits and
+restoration stays deferred.
 
 ## External research integration — November 5
 
@@ -167,8 +205,9 @@ Shared storage admission now reserves the full rollback allowance and delivery
 files before writes and enforces remaining database growth inside SQLite.
 Overview exposes the resulting usable headroom. Source, full-suite and browser
 checks passed; see [storage acceptance](OVERVIEW.md#space-for-the-next-operation).
-DRM-26 remains open for native-owner quota and withdrawal qualification; this
-repair does not claim fleet enforcement or resume restoration.
+DRM-26 was initially left open here; the acceptance-scope correction above closes
+its actual Dreamer requirements. This repair never claimed fleet enforcement or
+resumed restoration.
 
 Finite-run control now distinguishes no progress from pause, cancel, expiry and
 completion. After one unchanged owner transition, repeats append no observation

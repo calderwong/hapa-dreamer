@@ -25,6 +25,9 @@ control readback; see [Card controls](docs/CARD_CONTROLS.md).
 **Cards now has a searchable, paged queue** with state/model/run/set filters and
 ordering by earliest queued, latest change, name or state. Each row opens its
 exact design, frozen prompt and saved owner history. See [queue browsing](docs/CARD_OWNER.md#browse-the-saved-card-queue--november-5).
+Expand **Concept, source, Lore, review & queued dates** to find Cards by their
+frozen concept, declared type/review, source collection, exact Lore edition or
+inclusive UTC queue dates. Missing declarations remain explicitly not recorded.
 An imported design can now **Check native Card origin** and **Create native Card
 origin** before artwork. Its verified Builder identity appears in the saved queue;
 publication and subscriber acknowledgement remain separate. See

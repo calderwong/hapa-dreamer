@@ -199,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/evidence/expand':result=app.expand_evidence(param('id'),int(param('offset','0')),int(param('limit','12000')))
                 elif path=='/v1/dreamer/records':result=app.records(param('kind'),param('q'),int(param('limit','50')))
                 elif path=='/v1/dreamer/records/detail':result=app.record(param('id'),int(param('revision')) if param('revision') else None)
-                elif path=='/v1/dreamer/queue':result=app.queue(q=param('q'),state=param('state'),model=param('model'),run=param('run'),set_id=param('set_id'),sort=param('sort','updated'),after=int(param('after','0')),limit=int(param('limit','40')),watermark=param('watermark') or None)
+                elif path=='/v1/dreamer/queue':result=app.queue(**{k:param(k) for k in ['q','state','model','run','set_id','concept','card_type','source','lore','review','queued_from','queued_to']},sort=param('sort','updated'),after=int(param('after','0')),limit=int(param('limit','40')),watermark=param('watermark') or None)
                 elif path=='/v1/dreamer/runs':result=app.runs(int(param('after','0')),int(param('limit','30')))
                 elif path=='/v1/dreamer/runs/detail':result=app.run(param('id'))
                 elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','24000')),param('selection_id') or None,param('next_action') or None)

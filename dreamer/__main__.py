@@ -14,7 +14,7 @@ def main():
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('coverage')
     p=sub.add_parser('queue')
-    for field in ['q','state','model','run','set_id']:p.add_argument('--'+field.replace('_','-'),default='')
+    for field in ['q','state','model','run','set_id','concept','card_type','source','lore','review','queued_from','queued_to']:p.add_argument('--'+field.replace('_','-'),default='')
     p.add_argument('--sort',default='updated');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=40);p.add_argument('--watermark')
     p=sub.add_parser('narrative');p.add_argument('--kind',default='');p.add_argument('--layer',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark')
     sub.add_parser('current-synopsis')
@@ -223,7 +223,7 @@ def main():
             from .library import chapter
             result=chapter(app.sources,args.source,args.batch,args.ref)
         elif cmd=='verify-history':result=app.store.verify_history()
-        elif cmd=='queue':result=app.queue(**{k:getattr(args,k) for k in ['q','state','model','run','set_id','sort','after','limit','watermark']})
+        elif cmd=='queue':result=app.queue(**{k:getattr(args,k) for k in ['q','state','model','run','set_id','sort','after','limit','watermark','concept','card_type','source','lore','review','queued_from','queued_to']})
         elif cmd=='runs':result=app.runs(args.after)
         elif cmd=='run':result=app.run(args.id)
         elif cmd=='record':result=app.record(args.id,args.revision)

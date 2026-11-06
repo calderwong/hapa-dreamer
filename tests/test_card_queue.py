@@ -75,6 +75,49 @@ class CardQueueTests(unittest.TestCase):
     def test_cli_uses_identical_queue_filters_and_page(self):
         from dreamer.__main__ import main
         out=io.StringIO()
-        with patch('sys.argv',['dreamer','--data',str(self.data),'queue','--q','Card 204','--sort','name']),contextlib.redirect_stdout(out):
+        with patch('sys.argv',['dreamer','--data',str(self.data),'queue','--q','Card 204','--sort','name','--source','intent','--review','__unknown__']),contextlib.redirect_stdout(out):
             self.assertEqual(main(),0)
-        self.assertEqual(json.loads(out.getvalue()),self.app.queue(q='Card 204',sort='name'))
+        self.assertEqual(json.loads(out.getvalue()),self.app.queue(q='Card 204',sort='name',source='intent',review='__unknown__'))
+
+    def test_frozen_concept_source_lore_and_review_filters(self):
+        lore=self.app.save_record(self.narrative,'queue-lore')
+        with self.app.store.connect(write=True) as db:
+            row=db.execute('SELECT body FROM records WHERE id=? AND revision=1',(self.body['id'],)).fetchone()
+            design={**json.loads(row[0]),'concept_id':'finish-together','card_type':'practice','review_state':'proposal',
+                    'targets':[{'id':lore['id'],'revision':1}]}
+            db.execute('UPDATE records SET body=? WHERE id=?',(encoded(design),self.body['id']))
+        key=lore['id']+'@1'
+        result=self.app.queue(concept='finish-together',card_type='practice',review='proposal',source='intent',lore=key)
+        self.assertEqual(result['total'],205);self.assertEqual(result['labels']['lore'][key],'Continuity · edition 1')
+        self.assertEqual(result['labels']['source']['intent'],'Intent')
+        # A later design edition must not silently retag an already frozen run.
+        self.app.save_record({'id':self.body['id'],'expected_revision':1,'kind':'card_design','title':'Changed',
+                             'source_refs':[self.ev],'body':{**design,'review_state':'accepted'}},'queue-later-design')
+        self.assertEqual(self.app.queue(review='accepted')['total'],0)
+        self.assertEqual(self.app.queue(review='proposal')['total'],205)
+        self.assertEqual(self.app.queue(concept='__unknown__')['total'],0)
+
+    def test_lore_from_reused_set_occurrence_and_withdrawal_hides_facets(self):
+        lore=self.app.save_record(self.narrative,'queue-occurrence-lore')
+        with self.app.store.connect(write=True) as db:
+            row=db.execute('SELECT body FROM records WHERE id=?',(self.cardset['id'],)).fetchone()
+            body={**json.loads(row[0]),'targets':[{'id':lore['id'],'revision':1}]}
+            db.execute('UPDATE records SET body=? WHERE id=?',(encoded(body),self.cardset['id']))
+        key=lore['id']+'@1'
+        self.assertEqual(self.app.queue(lore=key)['total'],205)
+        self.assertEqual(self.app.queue(review='__unknown__')['total'],205)
+        with self.app.store.connect(write=True) as db:db.execute('UPDATE evidence SET restricted=1 WHERE id=?',(self.ev,))
+        result=self.app.queue()
+        for field in ['concept','card_type','source','lore','review']:self.assertEqual(result['facets'][field],[])
+        self.assertEqual(result['labels']['lore'],{});self.assertEqual(result['labels']['source'],{})
+        self.assertNotIn('Continuity',json.dumps(result));self.assertNotIn('Intent',json.dumps(result))
+
+    def test_queued_dates_are_inclusive_utc_and_unknown_is_not_a_match(self):
+        with self.app.store.connect(write=True) as db:db.execute('UPDATE runs SET created_at=? WHERE id=?',('2026-11-05T23:30:00-08:00',self.run))
+        self.assertEqual(self.app.queue(queued_from='2026-11-06',queued_to='2026-11-06')['total'],205)
+        self.assertEqual(self.app.queue(queued_to='2026-11-05')['total'],0)
+        for filters in [{'queued_from':'2026-02-30'},{'queued_from':'2026-11-06','queued_to':'2026-11-05'}]:
+            with self.assertRaises(Refusal):self.app.queue(**filters)
+        with self.app.store.connect(write=True) as db:db.execute('UPDATE runs SET created_at=? WHERE id=?',('unknown',self.run))
+        self.assertEqual(self.app.queue(queued_to='2026-12-31')['total'],0)
+        self.assertEqual(self.app.queue()['total'],205)

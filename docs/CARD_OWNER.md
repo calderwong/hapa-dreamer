@@ -156,3 +156,32 @@ source withdrawal prevents prompt matching; receipt/filter changes reject stale
 continuations; reads preserve event history. Full-suite baseline is reused.
 Live browser and process/data evidence belongs in `card-queue-live.json`; native
 Card outbox staging and acknowledgement remain separate unfinished work.
+
+### Frozen metadata and queue dates
+
+Expand **Concept, source, Lore, review & queued dates** for exact filters over
+`concept_id`, `card_type` and `review_state` declared on the frozen design, source
+collections, and Lore entry editions. Missing declarations are **Not recorded**
+(`__unknown__` in API/CLI); they are never inferred from Card prose or successful
+owner import. The original design's Lore and the selected frozen set's occurrence
+both participate, so reusing a concept does not lose its later Lore connection.
+Later design revisions do not change a queued edition's metadata.
+
+Additional API parameters: `concept`, `card_type`, `source`, `lore`, `review`,
+`queued_from`, `queued_to`; CLI uses corresponding hyphenated flags. Lore filters
+use `record-id@revision`; the UI presents the title and edition. Date bounds are
+inclusive `YYYY-MM-DD` UTC days of illustration-run creation; unknown dates never
+match a date range. Source and Lore labels come only from permitted exact records.
+Withdrawal hides their facets and prevents matching while preserving the visible
+operational row. The same existing read budget includes fetched record metadata.
+
+Nine queue cases and six other affected cases passed (15 distinct), covering
+frozen versus later review declarations, reused Lore occurrences, withdrawal,
+UTC day conversion and unknown dates, plus existing paging/lineage/auth parity.
+The unchanged 422-case baseline is reused. This adds discovery controls; native
+publication and the complete queue-control/release journeys remain separate.
+Live concept/source/Lore/review filtering agrees between API and domain reader;
+the browser finds the three saved Sixfold Lens occurrences through concept/Lore/
+review controls and keyboard submission. At 390px, page and scroll width remain
+390px and all new inputs are 311px wide. The 18 queue rows and 656-event history
+remain unchanged. See `card-queue-metadata-live.json` in the parent output folder.

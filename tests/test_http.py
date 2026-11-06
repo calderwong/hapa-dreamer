@@ -64,10 +64,11 @@ class HttpTests(unittest.TestCase):
     def test_card_queue_filters_and_bounds_share_authenticated_reader(self):
         self.assertEqual(self.request('GET','/v1/dreamer/queue')[0],401)
         h={'Authorization':'Bearer '+self.token}
-        status,_,body=self.request('GET','/v1/dreamer/queue?q=lantern&state=owner_design_ready&model=fixture&sort=queued&limit=1',h)
+        status,_,body=self.request('GET','/v1/dreamer/queue?q=lantern&state=owner_design_ready&model=fixture&sort=queued&limit=1&concept=practice&source=intent&lore=entry%401&review=proposal&card_type=skill&queued_from=2026-11-01&queued_to=2026-11-06',h)
         self.assertEqual(status,200);r=json.loads(body)
         self.assertEqual(r['schema'],'hapa.dreamer.card-queue.v2');self.assertEqual(r['total'],0)
         self.assertEqual(r['criteria']['q'],'lantern');self.assertEqual(r['criteria']['sort'],'queued')
+        for k,v in {'concept':'practice','source':'intent','lore':'entry@1','review':'proposal','card_type':'skill','queued_from':'2026-11-01','queued_to':'2026-11-06'}.items():self.assertEqual(r['criteria'][k],v)
         self.assertIsNone(r['next_cursor']);self.assertTrue(r['watermark'])
         self.assertEqual(self.request('GET','/v1/dreamer/queue?limit=41',h)[0],400)
         self.assertEqual(self.request('GET','/v1/dreamer/queue?after=1',h)[0],400)

@@ -10,6 +10,14 @@ async function loadCardQueue(container){
  }
  const state=choiceField('state','Queue state',[['','All states']]),order=choiceField('sort','Order',[['updated','Last changed first'],['queued','Queued earliest first'],['name','Card name'],['state','Queue state, then name']]);
  controls.state=state.querySelector('select');controls.sort=order.querySelector('select');form.append(state,order);
+ const advanced=el('details'),advancedFields=el('div','toolbar');advanced.append(el('summary','','Concept, source, Lore, review & queued dates'),advancedFields);
+ for(const [key,label] of [['concept','Concept'],['card_type','Declared Card type'],['source','Source collection'],['lore','Lore entry / edition'],['review','Declared design review']]){
+  const f=choiceField(key,label,[['','Any']]);controls[key]=f.querySelector('select');advancedFields.append(f);
+ }
+ for(const [key,label] of [['queued_from','Queued on or after (UTC)'],['queued_to','Queued on or before (UTC)']]){
+  const f=field(key,label,'date');controls[key]=f.querySelector('input');controls[key].required=false;advancedFields.append(f);
+ }
+ advancedFields.append(el('p','muted','Uses declarations on the frozen design and exact Lore editions. Unknown means no declaration; imported designs are not automatically reviewed.'));form.append(advanced);
  const submit=el('button','hapa-btn','Find Cards');submit.type='submit';form.append(submit);
  const status=el('p','muted'),rows=el('div','collection'),more=button('More queued Cards',()=>read(true),true),refresh=button('Refresh queue',()=>read(false),true);
  status.setAttribute('role','status');more.hidden=true;p.append(form,status,refresh,rows,more);container.append(p);
@@ -32,6 +40,11 @@ async function loadCardQueue(container){
     row.append(el('p','muted','Queued '+date(item.queued_at)+' · Updated '+date(item.updated_at)+' · Model: '+(item.model||'not available')));
     if(item.visibility)row.append(el('p','attention',item.visibility.reason));
     else row.append(button('Read six-field design',()=>recordDetail({id:item.body.id,revision:item.body.revision}),true));
+    if(!item.visibility&&item.metadata){
+     const shown=(key)=>item.metadata[key].map(v=>v==='__unknown__'?'not recorded':next.labels?.[key]?.[v]||v).join(', ');
+     row.append(el('p','muted','Concept: '+shown('concept')+' · Type: '+shown('card_type')+' · Review: '+shown('review')),
+      el('p','muted','Sources: '+shown('source')+' · Lore: '+shown('lore')));
+    }
     row.append(button('Inspect run & frozen prompt',()=>runDetail(item.run_id),true));
     if(item.body.owner_receipt){const o=item.body.owner_receipt;row.append(el('p','muted','Builder: '+o.state+' · checked '+date(o.observed_at)),button('Inspect Builder receipts',()=>runDetail(o.handoff),true));}
     if(item.body.custody_receipt){const c=item.body.custody_receipt;row.append(el('p','muted','Native origin verified · '+date(c.observed_at)+' · delivery: '+(c.publication?.state||'not checked')),button('Inspect native Card origin',()=>runDetail(c.handoff),true));}
@@ -41,6 +54,11 @@ async function loadCardQueue(container){
    if(!next.items.length&&!append)rows.append(empty(next.queue_total?'No matching queued Cards':'No prepared illustration runs',next.queue_total?'Change the filters. Saved designs and prior run histories are retained.':'Create a set, then prepare a run with a model choice.'));
    more.hidden=next.next_cursor===null;
    if(!append){
+    for(const key of ['concept','card_type','source','lore','review']){
+     const selected=controls[key].value;controls[key].replaceChildren();
+     for(const value of ['',...next.facets[key]]){const o=el('option','',value===''?'Any':value==='__unknown__'?'Not recorded':next.labels?.[key]?.[value]||value);o.value=value;controls[key].append(o);}
+     if(selected&&!next.facets[key].includes(selected)){const o=el('option','',selected+' (not in current scope)');o.value=selected;controls[key].append(o);}controls[key].value=selected;
+    }
     const selected=controls.state.value;controls.state.replaceChildren();for(const value of ['',...next.facets.state]){const o=el('option','',value||'All states');o.value=value;controls.state.append(o);}if(selected&&!next.facets.state.includes(selected)){const o=el('option','',selected);o.value=selected;controls.state.append(o);}controls.state.value=selected;
     for(const [key,facet] of [['model','model'],['run','run_id'],['set_id','set_id']]){p.querySelector('[data-queue-facet="'+key+'"]')?.remove();const list=el('datalist');list.id='queue-filter-'+key;list.dataset.queueFacet=key;for(const value of next.facets[facet]){const o=el('option');o.value=value;list.append(o);}p.append(list);controls[key].setAttribute('list',list.id);}
    }
