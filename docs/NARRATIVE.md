@@ -221,3 +221,34 @@ proposal decisions and attributed local reviews. This is selected agent-reviewed
 integration, not complete historical coverage or independent human quality proof.
 Private evidence: `outputs/hapa-dreamer/narrative-cycle-acceptance.json` and
 `narrative-cycle-real-acceptance.json` in the parent workspace.
+
+## Current ecosystem and progress edition — November 5
+
+Synopsis5 of record:913620dcded5fc8db24c8f19 is a380-word current account of Hapa's
+intentions, demonstrated selected outcomes, unfinished integration and scope.
+The [current ecosystem assessment](CURRENT_ECOSYSTEM.md) compares17 exact owner
+files with the earlier review: Ledger status and Overwatch README/core changed;
+Graphify's six inspected files did not. Two attributed Truth correction proposals
+record the changed conclusions. The old native observations remain unchanged.
+
+A new factual entry, Chapter and Book join Volume4 while preserving both earlier
+Books and all prior editions. Ten exact-source fidelity checks retain material
+progress claims, the original dashboard intention, partial Photos coverage,
+Library empty-focal and unverified-claim caveats, and sampled video uncertainty.
+This is agent-attributed local curation, not independent human quality acceptance
+or comprehensive ecosystem coverage. Native Lore/Card custody remains separate.
+
+The served app shows the selected synopsis in Overview. Browser qualification
+followed synopsis → Truth correction → assessment → exact source expansion,
+and synopsis → original human Turn → return. Keyboard activation/Escape and the
+preceding synopsis edition worked. At390px, the page measured390px and the detail
+343px with no horizontal overflow; sampled warn/error logs were empty.
+UI/API/CLI/domain agree on the saved edition; reads appended no Dreamer events.
+The running app was reloaded once to load the new allowlisted source. An initial
+bind refusal was checked for an exited old process and no listener before retry.
+
+No application logic changed and the411-test implementation result is reused,
+not reported as a fresh test run. Exact record, source and receipt hashes plus
+live proof are in parent outputs/hapa-dreamer/current-ecosystem-{acceptance,live}.json.
+This advances maintained content and selected navigation; it does not complete
+the six full dashboard journeys or waive the remaining board dependencies.

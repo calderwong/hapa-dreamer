@@ -1,0 +1,16 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-current-ecosystem-v1",
+      "title": "Hapa now — selected ecosystem assessment",
+      "path": "docs/CURRENT_ECOSYSTEM.md"
+    },
+    {
+      "slug": "hapa-dreamer-narrative-v1",
+      "title": "Hapa Dreamer — narrative ledger and curation",
+      "path": "docs/NARRATIVE.md"
+    }
+  ]
+}

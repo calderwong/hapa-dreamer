@@ -192,6 +192,14 @@ uses the same checked membership. See [the real review journey](docs/READ_ONLY_R
 
 The [three-owner repository assessment](docs/REPOSITORY_REVIEW.md) covers Turns Ledger, Graphify and Overwatch across protocol, documentation, intention, utility, research and work. Its source hashes are in [the inspection manifest](docs/repository-review-sources.json); cited assessments also appear among Truth findings. The report preserves source-observed integration gaps and leaves native runtime unprobed. Existing eleven-source installations can register this authored report with `python3 -B scripts/configure_local.py --add-repository-review`.
 
+The later [current ecosystem assessment](docs/CURRENT_ECOSYSTEM.md) appends the
+changed Ledger and Overwatch conclusions and retains the unchanged Graphify
+findings. Overview → **Read synopsis & sources** now opens a380-word current
+account of intentions, demonstrated progress and remaining work, with exact
+Truth reviews, historical sources and a new Chapter/Book in Volume4. Synopsis5
+preserves earlier editions and has ten attributed source-fidelity checks. This
+is a selected maintained view, not a fleet health census or full app acceptance.
+
 **Intentions & History** records cited human intentions, source declarations and
 inferences, then compares exact intention editions with attempts, reports,
 observations, changes and open questions. Every dimension contains evidence or

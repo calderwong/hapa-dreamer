@@ -1,0 +1,115 @@
+# Hapa now — selected ecosystem assessment
+
+Observed November 5, 2026 Pacific. Author: Codex /root, Dreamer build chat
+01a1a7e5-adcb-7a70-adca-47684a4f1583. This is an attributed assessment of selected
+sources and retained acceptance receipts, not a fresh fleet health probe or
+independent human acceptance. Earlier observations remain in REPOSITORY_REVIEW.md.
+
+## Direction and demonstrated progress
+
+Hapa's direction is to connect human and agent intentions, conversations, media,
+knowledge and creative work while retaining their evidence and history. Calder's
+November 4 Dreamer additions explicitly ask for incremental Photos/video
+cultivation, maintained Truth, a synopsis of at most 500 words, a historical
+ledger, six-field Cards with saved model/run history, and a bird's-eye dashboard.
+Original Turn: message:fcd82972489896c0ce9139f624d7ea4b; saved evidence
+ev:a6d4378eaa85e9da806649415784c537. This is intention, not proof of delivery.
+
+Dreamer source bb34d5b has a working integrated application and a real finite
+composition joining all twelve stage actions. Cycle
+cycle:591a55f7e0b63080971d7c96 references 18 evidence records across ten sources.
+It reuses completed native work and dated reviews; it did not execute every
+pipeline anew or qualify the entire product. Its handoff preserves the original
+snapshot and adds an editable, attributed briefing in a later edition.
+
+Demonstrated selected outcomes include 11,340 newly searchable Codex messages
+from 257 frozen files; one new still and one new short video through native
+original acquisition, indexing and search; a changed photo resource edition;
+evidence-linked Lore/Card/context; a cited research dossier acknowledged by
+Second Brain; and an exact board proposal acknowledged by Overwatch. Native
+reading history, search, review proposals, narrative editions and Card design/run
+history are available through Dreamer. These statements concern the saved
+selections, not all harnesses, the full Photos library or unattended operation.
+
+The accepted narrative before this update covers selected 2025/2026 human
+intentions, one Library interpretation and sampled video analysis. It has useful
+source qualifications but does not yet supply the requested current ecosystem
+picture. This assessment supplies that missing current-state context; publication
+of prose alone does not close the application's remaining integration tasks.
+
+## Changed repository conclusions
+
+Turns Ledger at ecfd1f332760645de98640b65aeaadbac758c753 now documents bounded
+Dreamer capture execution. Its frozen whole-owner and incremental allocations
+persist across continuation, count DB/WAL/SHM and constrain both capture and
+projection connections. Batches and deadlines are bounded; already indexed
+messages remain usable when reading publication is deferred. This constrains the
+qualified writer, not unrelated native producers. The owner's source milestone
+reports 45 targeted checks and explicitly does not claim live capture; the
+separate Dreamer capture receipt supplies the selected live outcome above.
+The older October Observatory observation cannot establish current runtime health.
+
+Overwatch at 2bd495120658b6e28813d71aca3e810b0a4e9882 now supports guarded board
+proposal delivery. Inspected appendEvent code takes the shared append lock,
+checks the exact log/version and before-values, preserves workflow gates, and
+appends/fsyncs one event. Identical proposal replay resolves to its receipt.
+This is cooperative protection among upgraded writers, not coordination with
+unupgraded writers or direct edits. The owner document still says live Dreamer
+delivery is pending; Dreamer's separately acknowledged
+board-delivery:4146a7d0642e314998c16f40 supersedes that statement for one exact
+Dreamer-board event. It does not prove every board or current task field.
+
+Graphify at 899993e10fb564646daf7f2b0c07447c7cef74e3 has no changes in the six
+previously inspected files. The existing assessment's caller-selected graph
+output routes and source-list/validation documentation mismatch remain unresolved.
+No runtime probe, exploit or repair was performed. Its existing Truth correction
+remains applicable to that inspected source; repeating it is not new progress.
+
+## Remaining work and priority
+
+1. Maintain a useful current Truth/synopsis and connect it to exact history,
+   intentions, observed outcomes and outstanding work in the dashboard.
+2. Finish all six dashboard journeys, including evidence drill-down, keyboard and
+   narrow-screen use, unavailable sources, and preserved queue/model histories.
+3. Complete native Lore/Card custody and wider incremental capture/media
+   qualification. Card designs and prepared queues are not generated artwork,
+   native durable Cards or acknowledged fleet publication. The paid generation
+   route has synthetic qualification, not live paid acceptance.
+4. Close the specific native aggregate-storage and correction-propagation gaps.
+   Dreamer's 128 MiB control admission does not prove combined Raw Library quota
+   enforcement. External originals do not establish independent-device backup.
+5. Qualify fresh-context comprehension, the complete cycle and release. Optional
+   watches follow manual operation. Restoration remains deferred.
+
+The saved board has 32 done, 14 in progress and six backlog tasks. This is task
+state, not a completion percentage. Research and knowledge delivery have real
+outcomes but retain their actual storage prerequisite. Known-ID Photos discovery
+has inspected 256 of 311,048 identities; that is neither full-library freshness
+nor complete acquisition coverage. PhotoKit persistent history is a researched
+candidate fast path with reconciliation, not an installed adapter.
+
+## Evidence and limits
+
+Private acceptance receipts are in ../outputs/hapa-dreamer relative to the app:
+integrated-cycle-acceptance.json, integrated-cycle-live.json,
+integrated-cycle-app-tests.json (411 passed), external-research-acceptance.json,
+video-ingest-live-acceptance.json, media-ingest-live-acceptance.json and
+delta-revision-acceptance.json. They attest their recorded selections and dates;
+this assessment does not silently renew old observations. No new capture,
+generation, research dispatch, worker resumption or restoration was performed.
+
+The exact selected-file comparison is
+../outputs/hapa-dreamer/current-ecosystem-source-comparison.json. Of 17 files,
+three changed: Ledger IMPLEMENTATION_STATUS.md and Overwatch README.md and
+src/overwatch-core.mjs. Ledger, Graphify and Overwatch tracked worktrees were
+clean when inspected; unrelated untracked work was preserved. Current Ledger
+docs/IMPLEMENTATION_STATUS.md lines 522–545 and Overwatch
+docs/GUARDED_PROPOSALS.md plus src/overwatch-core.mjs lines 168–203 were read.
+The earlier review's manifest resolves the exact owner roots. Full source hashes
+and receipt hashes accompany the private acceptance record for this update.
+
+This covers selected connected owners, not every Hapa repository, capability or
+discussion. Source inspection, local tests, deployment, runtime, usefulness and
+human acceptance remain different evidence dimensions. Old unreachable states
+do not establish current outages. Local narrative acceptance is an attributed
+editorial judgment, not verified truth, human approval, canon or native delivery.
