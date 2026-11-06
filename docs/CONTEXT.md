@@ -32,6 +32,14 @@ another broad test run, or complete an implementation card.
 The [first integrated review](READ_ONLY_REVIEW.md) records the real selected
 journeys and their remaining full-application gaps.
 
+## Fresh-reader measurement
+
+The [matched raw/summary/expansion pilot](CONTEXT_QUALITY.md) is complete with
+three explicitly authorized fresh AI readers. It measured correction/caveat/source/
+next-action recovery and bytes/hops; summary-only missed one specific locator
+that source expansion recovered. This is a small descriptive pilot, not human
+acceptance or proof of internalization.
+
 ## Existing compiler and evidence
 
 Search → frozen selection → **Prepare context from this selection** now binds a

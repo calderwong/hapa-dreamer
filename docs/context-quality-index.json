@@ -1,0 +1,16 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-context-v2",
+      "title": "Hapa Dreamer selected review and all-stage context handoff",
+      "path": "docs/CONTEXT.md"
+    },
+    {
+      "slug": "hapa-dreamer-context-quality-v1",
+      "title": "Hapa Dreamer matched fresh-reader context-quality pilot",
+      "path": "docs/CONTEXT_QUALITY.md"
+    }
+  ]
+}
