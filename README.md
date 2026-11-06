@@ -1,5 +1,7 @@
 # Hapa Dreamer
 
+**November 6 correction:** the ecosystem overview remains incomplete against UI-01. Earlier component and navigation checks do not establish a representative Hapa overview. Apply the [requested-outcome rule](AGENTS.md#preserve-the-requested-outcome--2026-11-06) and [causal review](docs/OBJECTIVE_FIDELITY_REVIEW.md) when continuing. Existing source readers and qualified technical behavior remain reusable.
+
 Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: working local prototype; full release remains open.**
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.

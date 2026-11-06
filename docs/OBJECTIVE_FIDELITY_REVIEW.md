@@ -1,8 +1,11 @@
 # Why the Hapa overview became a Dreamer activity view
 
-November 6, 2026 · Analysis requested by Calder. Proposed Hapa-wide protocol
-amendment; this document does not claim canonical protocol publication, Second
-Brain indexing, application repair or user acceptance.
+November 6, 2026 · Analysis requested by Calder. The requested-outcome rule was
+subsequently adopted at Calder’s explicit instruction in Hapa Protocol Standards
+and agent entry guidance. This analysis preserves the rationale and original
+proposal below. Protocol adoption does not repair the application or establish
+user acceptance. Second Brain publication is verified separately in the current
+handoff.
 
 ## Finding
 

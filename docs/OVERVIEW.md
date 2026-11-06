@@ -1,5 +1,9 @@
 # Integrated ecosystem overview
 
+## November 6 — acceptance scope correction
+
+Calder rejected the overview as an account of Hapa. Historical checks below remain evidence of their specific technical behavior; they do not establish ecosystem coverage, substantive comprehension or fulfillment of UI-01. The parent overview outcome is open. Follow the [requested-outcome rule](../AGENTS.md#preserve-the-requested-outcome--2026-11-06) and [causal review](OBJECTIVE_FIDELITY_REVIEW.md). This correction preserves prior evidence and does not claim the UI defects or integration gaps are repaired.
+
 ## Read-only dashboard acceptance — November 5
 
 DRM-27 is Done against its unchanged read-only dashboard criteria. Current live

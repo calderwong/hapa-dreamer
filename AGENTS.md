@@ -108,3 +108,14 @@ Hapa-wide source: `/Users/calderwong/Desktop/hapa/docs/HAPA_PROTOCOL_STANDARDS.m
 section **Every-cycle delivery efficiency — 2026-11-05**. This applies to every
 Dreamer build iteration, not only a Dreamer data-processing cycle. Preserve
 requirements 0–11 and native ownership; restoration remains deferred.
+
+## Preserve the requested outcome — 2026-11-06
+
+Preserve the user's subject, scope and intended result through implementation
+and acceptance. Reuse existing substantive work; keep selected-example milestones
+separate from the full outcome. Compare the actual delivered content and behavior
+with the original request and latest corrections. Repair material omissions and
+their causes; counts, labels, tests and documentation cannot substitute for the
+requested result. Complete authorized work and report partial delivery honestly.
+
+Hapa-wide source: `/Users/calderwong/Desktop/hapa/docs/HAPA_PROTOCOL_STANDARDS.md`, section **Preserve the requested outcome — 2026-11-06**. For Dreamer, an overview of Hapa must explain the ecosystem from existing substantive history and Truth work; Dreamer-local activity is only one input. The current overview remains incomplete against UI-01. See [the causal review](docs/OBJECTIVE_FIDELITY_REVIEW.md).

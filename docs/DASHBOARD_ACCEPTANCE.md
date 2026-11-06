@@ -1,5 +1,9 @@
 # Dashboard journey qualification
 
+## November 6 — acceptance scope correction
+
+Calder rejected the overview as an account of Hapa. Historical checks below remain evidence of their specific technical behavior; they do not establish ecosystem coverage, substantive comprehension or fulfillment of UI-01. The parent overview outcome is open. Follow the [requested-outcome rule](../AGENTS.md#preserve-the-requested-outcome--2026-11-06) and [causal review](OBJECTIVE_FIDELITY_REVIEW.md). This correction preserves prior evidence and does not claim the UI defects or integration gaps are repaired.
+
 DRM-45: six required journeys, using real permitted source records and explicitly
 identified fixtures. This qualifies the connected dashboard behavior. It does
 not complete DRM-29's full finite cycle, DRM-49's native delivery, DRM-50's release
