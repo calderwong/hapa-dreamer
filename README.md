@@ -22,6 +22,9 @@ receipts and attributed reviews. Open a run → Prepare another model comparison
 Use **Prepare selected Builder batch** to freeze membership and continue into
 the exact owner handoff. Imported batches expose native pause and execution
 control readback; see [Card controls](docs/CARD_CONTROLS.md).
+**Cards now has a searchable, paged queue** with state/model/run/set filters and
+ordering by earliest queued, latest change, name or state. Each row opens its
+exact design, frozen prompt and saved owner history. See [queue browsing](docs/CARD_OWNER.md#browse-the-saved-card-queue--november-5).
 An imported design can now **Check native Card origin** and **Create native Card
 origin** before artwork. Its verified Builder identity appears in the saved queue;
 publication and subscriber acknowledgement remain separate. See

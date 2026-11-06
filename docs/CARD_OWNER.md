@@ -121,3 +121,38 @@ verified without artwork or Items registration. See [Card custody](CARD_CUSTODY.
 for its finite journal, exact semantic binding, live qualification and remaining
 publication/acknowledgement boundary. Existing import and artwork receipts retain
 their meanings.
+
+## Browse the saved Card queue — November 5
+
+Cards now opens its queue before the design catalog. Search a Card name or its
+saved image prompt; filter exact queue state, model, illustration run and set;
+sort by last change, earliest queued, name or state. Continue through bounded
+pages instead of silently stopping at the newest 200 items. Open a six-field
+design, frozen prompt/run history, Builder receipt or native origin from each row.
+The underlying identities, prompt editions and owner journals are unchanged.
+
+UI, authenticated `GET /v1/dreamer/queue` and CLI `queue` share one read-only
+reader. Parameters: `q`, `state`, `model`, `run`, `set_id`, `sort` (`updated`,
+`queued`, `name`, `state`), `after`, `limit` (1–40), `watermark`. CLI uses
+`--set-id`; other parameter names have matching flags. Continuation requires the
+returned watermark and unchanged filters. A receipt, source access or local
+evidence/review change requires refresh; existing displayed rows remain dated
+results if that refresh fails. No read starts providers or resumes native work.
+
+Queued date means frozen illustration-run creation, not source age or execution
+time. Updated date means latest queue state/receipt update. Restricted/unavailable
+designs retain operational rows and reasons, while private names/prompts/model
+facets cannot match or leak through the reader. Missing dates sort last; equal
+values use exact queue ID order. Counts distinguish matching from all saved items.
+
+The read admits at most 10,000 queue rows / 8 MiB / five seconds and returns at
+most 1 MiB per page. Exceeding scope refuses explicitly; it does not invent complete
+coverage. It reuses the existing record-access cache and lineage attachment;
+there is no new queue store, background worker or native delivery mechanism.
+
+Qualification: six new queue scenarios plus six affected domain/access/lineage/
+custody/HTTP checks passed. The synthetic 205-row case reaches every identity once;
+source withdrawal prevents prompt matching; receipt/filter changes reject stale
+continuations; reads preserve event history. Full-suite baseline is reused.
+Live browser and process/data evidence belongs in `card-queue-live.json`; native
+Card outbox staging and acknowledgement remain separate unfinished work.

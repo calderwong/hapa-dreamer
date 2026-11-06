@@ -595,3 +595,15 @@ not restarted. A typed supported writer bridge/live acceptance remains open, as 
 the backlog dependency. The existing owner recovery requirement is not waived and
 no restoration project was started. Six affected Dreamer tests pass; broad unchanged
 acceptance was reused. See CARD_CUSTODY.md and card-publication-readback.json.
+
+## November 5 — usable Card queue discovery
+
+The Cards page now exposes the existing queue through search, exact state/model/
+run/set filters, four useful orderings and stable continuation. This removes the
+silent newest-200 ceiling. Queue discovery comes before the design catalog and
+retains source-restricted rows, native receipts and exact detail links. One
+read-only domain reader serves UI/API/CLI; no store migration or native dispatch.
+Six new scenarios and six affected integration cases passed; a205-item fixture
+proved complete, duplicate-free continuation. Existing422-case baseline reused.
+Live data/process/UI proof is recorded in card-queue-live.json; DRM40/44 remain
+open for their native-delivery dependencies. See CARD_OWNER.md for the contract.

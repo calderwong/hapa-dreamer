@@ -2,6 +2,53 @@ function cardOwnerIllustrationNodes(run){
  const batch=button('Prepare selected Builder batch',()=>comparisonEditor(run,{handoff:true}),true);
  return run.card_owner_delivery?[batch,button('Inspect Builder handoff & artwork receipts',()=>runDetail(run.card_owner_delivery.id))]:[batch,button('Prepare Builder handoff',()=>prepareCardOwner(run)),el('p','muted','Send the reviewed designs and exact prompts into Builder’s existing artwork workflow.')];
 }
+
+async function loadCardQueue(container){
+ const p=panel('Saved illustration queue'),form=el('form','toolbar'),controls={};
+ for(const [key,label] of [['q','Card name or saved image prompt'],['model','Model'],['run','Illustration run'],['set_id','Card set']]){
+  const f=field(key,label,key==='q'?'search':'text');controls[key]=f.querySelector('input');controls[key].required=false;form.append(f);
+ }
+ const state=choiceField('state','Queue state',[['','All states']]),order=choiceField('sort','Order',[['updated','Last changed first'],['queued','Queued earliest first'],['name','Card name'],['state','Queue state, then name']]);
+ controls.state=state.querySelector('select');controls.sort=order.querySelector('select');form.append(state,order);
+ const submit=el('button','hapa-btn','Find Cards');submit.type='submit';form.append(submit);
+ const status=el('p','muted'),rows=el('div','collection'),more=button('More queued Cards',()=>read(true),true),refresh=button('Refresh queue',()=>read(false),true);
+ status.setAttribute('role','status');more.hidden=true;p.append(form,status,refresh,rows,more);container.append(p);
+ let report=null,busy=false;
+ const query=()=>Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.value]));
+ const sameQuery=()=>report&&Object.entries(query()).every(([k,v])=>report.criteria[k]===v);
+ form.addEventListener('input',()=>{more.disabled=!sameQuery();});
+ form.addEventListener('change',()=>{more.disabled=!sameQuery();});
+ async function read(append=false){
+  if(busy||append&&!sameQuery())return;busy=true;submit.disabled=refresh.disabled=more.disabled=true;
+  for(const c of Object.values(controls))c.disabled=true;
+  const token=activeRequest;status.textContent='Reading saved queue, exact designs and dated owner receipts…';
+  try{
+   const params=new URLSearchParams({...query(),limit:'20'});
+   if(append){params.set('after',String(report.next_cursor));params.set('watermark',report.watermark);}
+   const next=await api('/v1/dreamer/queue?'+params);if(token!==activeRequest)return;
+   report=next;if(!append)rows.replaceChildren();
+   for(const item of next.items){
+    const row=el('div','source-row');row.append(el('h3','',item.body.name||item.id),badge(item.state),...lineageNotice(item.lineage));
+    row.append(el('p','muted','Queued '+date(item.queued_at)+' · Updated '+date(item.updated_at)+' · Model: '+(item.model||'not available')));
+    if(item.visibility)row.append(el('p','attention',item.visibility.reason));
+    else row.append(button('Read six-field design',()=>recordDetail({id:item.body.id,revision:item.body.revision}),true));
+    row.append(button('Inspect run & frozen prompt',()=>runDetail(item.run_id),true));
+    if(item.body.owner_receipt){const o=item.body.owner_receipt;row.append(el('p','muted','Builder: '+o.state+' · checked '+date(o.observed_at)),button('Inspect Builder receipts',()=>runDetail(o.handoff),true));}
+    if(item.body.custody_receipt){const c=item.body.custody_receipt;row.append(el('p','muted','Native origin verified · '+date(c.observed_at)+' · delivery: '+(c.publication?.state||'not checked')),button('Inspect native Card origin',()=>runDetail(c.handoff),true));}
+    row.append(jsonDetails('Exact queue, set and run references',{queue:item.id,set:item.set_id,run:item.run_id}));rows.append(row);
+   }
+   status.textContent=rows.children.length+' shown · '+next.total+' matching / '+next.queue_total+' saved queue items. Queued date is run creation; updated date follows saved state and receipts.';
+   if(!next.items.length&&!append)rows.append(empty(next.queue_total?'No matching queued Cards':'No prepared illustration runs',next.queue_total?'Change the filters. Saved designs and prior run histories are retained.':'Create a set, then prepare a run with a model choice.'));
+   more.hidden=next.next_cursor===null;
+   if(!append){
+    const selected=controls.state.value;controls.state.replaceChildren();for(const value of ['',...next.facets.state]){const o=el('option','',value||'All states');o.value=value;controls.state.append(o);}if(selected&&!next.facets.state.includes(selected)){const o=el('option','',selected);o.value=selected;controls.state.append(o);}controls.state.value=selected;
+    for(const [key,facet] of [['model','model'],['run','run_id'],['set_id','set_id']]){p.querySelector('[data-queue-facet="'+key+'"]')?.remove();const list=el('datalist');list.id='queue-filter-'+key;list.dataset.queueFacet=key;for(const value of next.facets[facet]){const o=el('option');o.value=value;list.append(o);}p.append(list);controls[key].setAttribute('list',list.id);}
+   }
+  }catch(e){status.textContent=e.message+' Earlier displayed rows remain dated results; refresh to start a current queue view.';more.hidden=true;}
+  finally{busy=false;submit.disabled=refresh.disabled=false;for(const c of Object.values(controls))c.disabled=false;more.disabled=!sameQuery();}
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();read();});await read();
+}
 function prepareCardOwner(run){
  const form=el('form'),author=field('author','Attribution','text','Codex /root'),qualityLabel=el('label'),quality=el('select'),status=el('p','muted','Requires an explicit model, 1024 × 1536 dimensions and no unsupported settings. Preparation saves the handoff without generating artwork.');status.setAttribute('role','status');
  quality.name='quality';for(const value of ['low','medium','high']){const o=el('option','',value);o.value=value;quality.append(o);}qualityLabel.append(el('span','','Requested image quality'),quality);
