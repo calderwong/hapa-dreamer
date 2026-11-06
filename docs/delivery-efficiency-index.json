@@ -1,0 +1,36 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-agent-entry-v1",
+      "title": "Hapa Dreamer delivery-focused agent entry and next acceptance",
+      "path": "AGENTS.md"
+    },
+    {
+      "slug": "hapa-dreamer-readme-v1",
+      "title": "Hapa Dreamer",
+      "path": "README.md"
+    },
+    {
+      "slug": "hapa-dreamer-docs-build-scope-v1",
+      "title": "Build scope \u2014 November 4, 2026",
+      "path": "docs/BUILD_SCOPE.md"
+    },
+    {
+      "slug": "hapa-dreamer-docs-implementation-status-v1",
+      "title": "Implementation status \u2014 November 4, 2026",
+      "path": "docs/IMPLEMENTATION_STATUS.md"
+    },
+    {
+      "slug": "hapa-dreamer-delivery-focus-v1",
+      "title": "Hapa Dreamer delivery review and architecture-first execution",
+      "path": "docs/DELIVERY_REVIEW.md"
+    },
+    {
+      "slug": "hapa-dreamer-docs-dashboard-design-v1",
+      "title": "Hapa Dreamer dashboard design",
+      "path": "docs/DASHBOARD_DESIGN.md"
+    }
+  ]
+}

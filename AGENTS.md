@@ -80,3 +80,21 @@ Before a process path, map fan-out/depth, allowlisted args/environment, cleanup,
 Run meaningful targeted tests and required complete-slice checks. Use `python3 -B -m unittest discover -s tests` for the source suite once present. Keep pre/post process cleanup evidence for any spawned test server. Apply NeonBlade tokens/components and verify selection-to-detail visibility, keyboard/narrow layout, honest states and loading feedback. Record limits in docs and the board.
 
 Commit coherent verified source changes locally after reviewing the exact staged paths and checking for credentials. No implicit public push, new recurring task, model download or worker restart.
+
+## Every-cycle delivery efficiency — 2026-11-05
+
+Every work cycle, reassess build order against the full requested outcome,
+missing behavior and actual dependencies. Change priorities when evidence warrants.
+Explicitly challenge acceptance-testing perfectionism on unfinished workflows,
+repeated tests of locked requirements, and telemetry/documentation detours.
+Build the missing end-to-end behavior; use targeted checks while building and
+broad acceptance at the completed boundary. Reuse valid evidence. Before an
+expensive rerun, name the relevant change, failure, freshness requirement or
+uncovered final gate that invalidated it. Unrelated edits and context changes
+alone do not invalidate a passed requirement. Keep the decision brief in the
+existing handoff; no new audit, tracker or mandatory report per cycle.
+
+Hapa-wide source: `/Users/calderwong/Desktop/hapa/docs/HAPA_PROTOCOL_STANDARDS.md`,
+section **Every-cycle delivery efficiency — 2026-11-05**. This applies to every
+Dreamer build iteration, not only a Dreamer data-processing cycle. Preserve
+requirements 0–11 and native ownership; restoration remains deferred.

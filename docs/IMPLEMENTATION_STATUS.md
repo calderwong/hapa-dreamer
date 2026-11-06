@@ -555,3 +555,12 @@ production baseline or review decisions made. See MEDIA.md and
 `outputs/hapa-dreamer/media-review-acceptance.json` for exact scope and proofs.
 DRM34 remains in progress for its broader cultivation/native-ingestion acceptance;
 board closure is not inferred from these tests. Restoration remains deferred.
+
+## Every-cycle delivery efficiency — 2026-11-05
+
+Calder requires priority/dependency review and self-critique every build cycle.
+Follow [the repository rule](../AGENTS.md#every-cycle-delivery-efficiency--2026-11-05): finish missing behavior, avoid
+premature acceptance polish, reuse locked verification and justify reruns with
+changed evidence. Use the current handoff for changing priorities; dated sequences
+above do not mandate repeating completed work. This documentation change adds no
+application behavior and closes no implementation card.

@@ -103,3 +103,12 @@ deleted. The live app remains `4acc8d9` on its existing local address. Source
 package pin drift introduced by the native change is an explicit preview-route
 qualification item, not authority to continue restoration. No recovery acceptance
 or native-capture completion is claimed.
+
+## Every-cycle delivery efficiency — 2026-11-05
+
+Calder requires priority/dependency review and self-critique every build cycle.
+Follow [the repository rule](../AGENTS.md#every-cycle-delivery-efficiency--2026-11-05): finish missing behavior, avoid
+premature acceptance polish, reuse locked verification and justify reruns with
+changed evidence. Use the current handoff for changing priorities; dated sequences
+above do not mandate repeating completed work. This documentation change adds no
+application behavior and closes no implementation card.

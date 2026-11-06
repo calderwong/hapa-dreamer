@@ -13,3 +13,12 @@ Initial aggregate authoring/test working-set ceiling: 128 MiB source/docs/fixtur
 Recovery: new repository starts from no prior Dreamer runtime; Git commits protect source stages. Native board config is recoverable from commit 9db55d3; append-only event prefixes preserve prior task state. No repeated full owner snapshot or media copy is created.
 
 Process design: Python standard-library domain/SQLite with a single-process single-request loopback HTTP server, no automatic workers/threads/subprocesses, no startup scans or dispatch. Explicit artwork allocation now owns one finite native Electron helper through the existing event loop; see `CARD_EXECUTION.md` for its process, permit and shutdown boundary. A separate bounded file-based integration harness may launch one server child at depth one and always terminate/wait for it. No recurring scheduler is installed. Future owner dispatches require individual process-boundary review.
+
+## Every-cycle delivery efficiency — 2026-11-05
+
+Calder requires priority/dependency review and self-critique every build cycle.
+Follow [the repository rule](../AGENTS.md#every-cycle-delivery-efficiency--2026-11-05): finish missing behavior, avoid
+premature acceptance polish, reuse locked verification and justify reruns with
+changed evidence. Use the current handoff for changing priorities; dated sequences
+above do not mandate repeating completed work. This documentation change adds no
+application behavior and closes no implementation card.
