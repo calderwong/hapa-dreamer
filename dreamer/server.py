@@ -301,6 +301,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/knowledge/withdrawal/advance':result=knowledge_withdrawal.advance(app,body,key)
                 elif path=='/v1/dreamer/knowledge/prepare':result=knowledge.prepare(app,body,key)
                 elif path=='/v1/dreamer/knowledge/advance':result=knowledge.advance(app,body,key)
+                elif path=='/v1/dreamer/research/cite':result=research.cite(app,body,key)
                 elif path=='/v1/dreamer/research/prepare':result=research.prepare(app,body,key)
                 elif path=='/v1/dreamer/research/claim':result=research.claim(app,body,key)
                 elif path=='/v1/dreamer/research/checkpoint':result=research.submit(app,body,key,checkpoint=True)

@@ -1,0 +1,16 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-research-execution-v1",
+      "title": "Hapa Dreamer \u2014 finite research and retained external citations",
+      "path": "docs/RESEARCH_EXECUTION.md"
+    },
+    {
+      "slug": "hapa-dreamer-lineage-impact-v1",
+      "title": "Hapa Dreamer \u2014 observed changes, visible consequences and preserved history",
+      "path": "docs/LINEAGE.md"
+    }
+  ]
+}

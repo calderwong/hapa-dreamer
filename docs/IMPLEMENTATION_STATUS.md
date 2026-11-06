@@ -2,6 +2,17 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
+## External research integration — November 5
+
+Retained external citations now connect an enabled research brief to pass findings,
+a cited dossier and acknowledged Second Brain delivery. The real PhotoKit history
+question produced dossier `record:ff04c9341b21c26348b9857b`1 and acknowledged delivery
+`knowledge:4ec31f15fd586be37e815520`. Documentation research recommends token-driven
+discovery with reconciliation; no native adapter or Photos coverage expansion is
+claimed. Exact dependency admission removes the unrelated global 4,000-evidence
+block while preserving correction checks. See RESEARCH_EXECUTION.md and the current
+handoff for deployment and final interface verification status.
+
 ## Current delivery boundary
 
 Maintained Narrative now connects to the same Lore/Card cycle: typed Lore with

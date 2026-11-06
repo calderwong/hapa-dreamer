@@ -56,6 +56,12 @@ Dreamer owns review/run records, evidence-linked projections, narrative manifest
 
 This repository is initialized before application code, under Calder's November 4 instruction to drain the requirements board and create Hapa Dreamer. See `docs/BUILD_SCOPE.md` for the current scope and implementation evidence. Runtime data and credentials remain ignored and private.
 
+**External research citations** now retain public source identity, retrieval dates,
+short evidence and limitations inside an enabled research pass. Exact citations
+flow into findings, dossiers and acknowledged Second Brain delivery. A real
+PhotoKit change-history investigation completed this path; see
+[research execution](docs/RESEARCH_EXECUTION.md#external-citations-and-exact-admission--november-5).
+
 **Maintained Narrative now travels with Lore and Cards.** New cycles preserve typed
 Lore, propose Chapter/Book/Volume and synopsis updates, and keep attributed review
 separate from proposal completion. The cycle links current reviews; context keeps

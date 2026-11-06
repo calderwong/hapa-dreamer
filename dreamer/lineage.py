@@ -28,7 +28,32 @@ def bounded_rows(db,sql,limit):
     return rows[:limit],len(rows)>limit
 
 
-def graph(app,db):
+def record_dependencies(r):
+    refs=[identity('evidence',x) for x in json.loads(r['source_refs'])]
+    for member in json.loads(r['members'] or '[]')+json.loads(r['objectives'] or '[]'):
+        refs.append(identity('record',member['id'],member['revision']))
+    for t in json.loads(r['targets'] or '[]'):
+        if t.get('kind') in {'record','run','evidence'}:refs.append(identity(t['kind'],t['id'],t.get('revision') if t['kind']=='record' else None))
+    return list(dict.fromkeys(refs))
+
+def run_dependencies(r,unit_refs,cycle_refs):
+    refs=[identity('evidence',x) for x in json.loads(r['source_refs'] or '[]')+sorted(unit_refs.get(r['id'],set()))]
+    for field in ['brief','record']:
+        if r[field]:
+            member=json.loads(r[field]);refs.append(identity('record',member['id'],member['revision']))
+    if r['set_id']:refs.append(identity('record',r['set_id'],r['set_revision']))
+    if r['research_run']:refs.append(identity('run',r['research_run']))
+    for ref in json.loads(r['goals'] or '[]')+cycle_refs.get(r['id'],[])+[o for p in json.loads(r['stages'] or '[]') for o in p.get('outputs',[])]:
+        if ref.get('type')=='record':refs.append(identity('record',ref['id'],ref['revision']))
+        elif ref.get('type')=='run':refs.append(identity('run',ref['id']))
+    for p in json.loads(r['stages'] or '[]'):
+        if p.get('set_id'):refs.append(identity('record',p['set_id'],p['set_revision']))
+        if p.get('owner_run'):refs.append(identity('run',p['owner_run']['id']))
+    for source in json.loads(r['sources'] or '[]'):
+        refs.extend(identity('evidence',x) for x in source.get('body',{}).get('record_ids',[]))
+    return list(dict.fromkeys(refs))
+
+def graph(app,db,focus=None):
     """Project dependency metadata only. Native evidence bodies stay owner-held."""
     # Board receipt changes need exact text equality, not the text itself in
     # every graph node. Hash each bounded excerpt inside SQLite's row projection
@@ -38,18 +63,10 @@ def graph(app,db):
     db.create_function('dreamer_lineage_digest',1,digest,deterministic=True)
     from .attribution import recorded_origin
     db.create_function('dreamer_native_origin',2,recorded_origin,deterministic=True)
-    evs,ev_more=bounded_rows(db,"SELECT id,source_id,native_id,revision,kind,title,restricted,observed_at,source_time,dreamer_native_origin(locator,source_time) AS origin_digest,json_extract(locator,'$.citation_scope') AS citation_scope,json_extract(locator,'$.native_digest') AS native_digest,CASE WHEN kind='task' AND length(excerpt)<12000 THEN dreamer_lineage_digest(excerpt) END AS task_digest FROM evidence ORDER BY rowid",4000)
-    records,record_more=bounded_rows(db,"SELECT r.id,r.revision,r.kind,r.title,r.source_refs,r.digest,r.at,h.revision AS head,json_extract(r.body,'$.members') AS members,json_extract(r.body,'$.objectives') AS objectives,json_extract(r.body,'$.targets') AS targets FROM records r JOIN heads h ON h.id=r.id ORDER BY r.rowid",1000)
-    runs,run_more=bounded_rows(db,"SELECT id,status,updated_at,json_extract(manifest,'$.kind') AS kind,json_extract(manifest,'$.brief') AS brief,json_extract(manifest,'$.record') AS record,json_extract(manifest,'$.set_id') AS set_id,json_extract(manifest,'$.set_revision') AS set_revision,json_extract(manifest,'$.research_run') AS research_run,json_extract(manifest,'$.source_refs') AS source_refs,json_extract(manifest,'$.sources') AS sources,json_extract(manifest,'$.goals') AS goals,json_extract(manifest,'$.stages') AS stages FROM runs ORDER BY rowid",1000)
-    queues,queue_more=bounded_rows(db,"SELECT id,run_id,version,state,json_extract(body,'$.id') AS record_id,json_extract(body,'$.revision') AS revision FROM queue ORDER BY rowid",1000)
-    sources,source_more=bounded_rows(db,"SELECT id,status,watermark,observed_at,json_extract(body,'$.record_ids') AS record_ids,json_extract(body,'$.last_error') AS error FROM sources ORDER BY id",128)
-    metadata_bytes=len(encoded([evs,records,runs,queues,sources]).encode())
-    if metadata_bytes>MAX_GRAPH_BYTES:
-        raise Refusal('lineage_scope_limit','Dependency metadata exceeds the 4 MiB audit scope; narrow the owner selection before claiming coverage.',413)
+    from .lineage_scope import select
+    selected,unit_refs,cycle_refs,omissions,metadata_bytes=select(db,focus)
+    evs,records,runs,queues,sources=selected
     nodes={};byev={r['id']:r for r in evs};current={};source_map={s['id']:s for s in sources}
-    omissions=[]
-    for name,more in [('evidence',ev_more),('record editions',record_more),('runs',run_more),('queue items',queue_more),('sources',source_more)]:
-        if more:omissions.append(name+' exceed the bounded graph selection')
     for s in sources:
         for ref in json.loads(s['record_ids'] or '[]'):
             if ref in byev:
@@ -71,7 +88,7 @@ def graph(app,db):
         node=add('evidence',e['id'],None,e['title'],[],{'source_id':e['source_id'],'native_id':e['native_id'],'source_revision':e['revision'],'source_time':e['source_time'],'observed_at':e['observed_at']})
         if e['restricted']:
             cause(node,'source_restricted','This evidence has an explicit withdrawal flag.','restricted')
-        if e['source_id'] not in app.sources.config:
+        if e['source_id'] not in app.sources.config and e['kind']!='external_research':
             cause(node,'source_unregistered','The original source is no longer registered.','unavailable')
         latest=native_current.get((e['source_id'],e['native_id'],e['citation_scope']))
         latest_origin=origin_current.get((e['source_id'],e['native_id']))
@@ -88,42 +105,17 @@ def graph(app,db):
             if not equivalent:
                 cause(node,'newer_source_observation','The same native identity has a different current saved observation. Historical content is retained; review applicability, not assumed factual error.',replacement=[target('evidence',r['id']) for r in replacements])
             else:node['equivalent_current_refs']=[r['id'] for r in replacements]
-        elif not replacements and s and e['kind'] not in {'turn_message','library_volume','semantic_node','native_card','media_observation','secondbrain_message'}:
+        elif not replacements and s and e['kind'] not in {'turn_message','library_volume','semantic_node','native_card','media_observation','secondbrain_message','external_research'}:
             cause(node,'absent_from_current_selection','This identity is absent from the current bounded snapshot. That does not prove source deletion.','unknown')
-        if e['kind'] in {'turn_message','library_volume','semantic_node','native_card','media_observation','secondbrain_message'}:
+        if e['kind'] in {'turn_message','library_volume','semantic_node','native_card','media_observation','secondbrain_message','external_research'}:
             node['native_revision_check']='Only explicitly saved same-scope citation changes are compared here; no continuous native polling. Exact expansion checks current native provenance. Legacy citations may lack a complete commitment.'
     for r in records:
-        refs=[identity('evidence',x) for x in json.loads(r['source_refs'])]
-        for member in json.loads(r['members'] or '[]')+json.loads(r['objectives'] or '[]'):
-            refs.append(identity('record',member['id'],member['revision']))
-        for t in json.loads(r['targets'] or '[]'):
-            if t.get('kind') in {'record','run','evidence'}:refs.append(identity(t['kind'],t['id'],t.get('revision') if t['kind']=='record' else None))
+        refs=record_dependencies(r)
         node=add('record',r['id'],r['revision'],r['title'],list(dict.fromkeys(refs)),{'record_kind':r['kind'],'digest':r['digest'],'at':r['at'],'current_head':r['revision']==r['head']})
         if r['revision']!=r['head']:
             cause(node,'newer_record_edition','A later authored edition exists. Descendants still pin this exact older edition; no automatic substitution.',replacement=[target('record',r['id'],r['head'])])
-    unit_refs={}
-    unit_rows=db.execute("SELECT u.run_id,e.value AS ref FROM units u,json_each(json_extract(u.result,'$.accepted.source_refs')) e WHERE u.stage='research_pass' UNION SELECT u.run_id,e.value AS ref FROM units u,json_each(json_extract(u.result,'$.checkpoints')) c,json_each(json_extract(c.value,'$.source_refs')) e WHERE u.stage='research_pass' UNION SELECT run_id,json_extract(result,'$.evidence_id') AS ref FROM units WHERE stage='media_review' AND json_extract(result,'$.evidence_id') IS NOT NULL LIMIT 64001").fetchall()
-    if len(unit_rows)>64000:omissions.append('research source references exceed the 64,000-reference allowance')
-    for row in unit_rows[:64000]:unit_refs.setdefault(row['run_id'],set()).add(row['ref'])
-    cycle_refs={}
-    for u in db.execute("SELECT u.run_id,u.result FROM units u JOIN runs r ON r.id=u.run_id WHERE json_extract(r.manifest,'$.kind')='dream_cycle' LIMIT 12001"):
-        cycle_refs.setdefault(u['run_id'],[]).extend(json.loads(u['result']).get('outputs',[]))
-    if sum(len(v) for v in cycle_refs.values())>12000:omissions.append('cycle output references exceed the bounded lineage scan')
     for r in runs:
-        refs=[identity('evidence',x) for x in json.loads(r['source_refs'] or '[]')+sorted(unit_refs.get(r['id'],set()))]
-        for field in ['brief','record']:
-            if r[field]:
-                member=json.loads(r[field]);refs.append(identity('record',member['id'],member['revision']))
-        if r['set_id']:refs.append(identity('record',r['set_id'],r['set_revision']))
-        if r['research_run']:refs.append(identity('run',r['research_run']))
-        for ref in json.loads(r['goals'] or '[]')+cycle_refs.get(r['id'],[])+[o for p in json.loads(r['stages'] or '[]') for o in p.get('outputs',[])]:
-            if ref.get('type')=='record':refs.append(identity('record',ref['id'],ref['revision']))
-            elif ref.get('type')=='run':refs.append(identity('run',ref['id']))
-        for p in json.loads(r['stages'] or '[]'):
-            if p.get('set_id'):refs.append(identity('record',p['set_id'],p['set_revision']))
-            if p.get('owner_run'):refs.append(identity('run',p['owner_run']['id']))
-        for source in json.loads(r['sources'] or '[]'):
-            refs.extend(identity('evidence',x) for x in source.get('body',{}).get('record_ids',[]))
+        refs=run_dependencies(r,unit_refs,cycle_refs)
         add('run',r['id'],None,r['id'],list(dict.fromkeys(refs)),{'run_kind':r['kind'],'execution_state':r['status'],'observed_at':r['updated_at'],'external_retraction':'not implemented' if r['kind']=='knowledge_delivery' else 'not applicable'})
     for q in queues:
         add('queue',q['id'],None,q['id'],[identity('run',q['run_id']),identity('record',q['record_id'],q['revision'])],{'queue_state':q['state'],'version':q['version']})
@@ -131,11 +123,11 @@ def graph(app,db):
     if sum(len(n['dependencies']) for n in nodes.values())>100000 or graph_bytes>MAX_GRAPH_BYTES:
         raise Refusal('lineage_scope_limit','Expanded dependency graph exceeds its declared audit allowance.',413)
     return nodes,{'complete':not omissions,'omissions':omissions,'metadata_bytes':metadata_bytes,'expanded_graph_bytes':graph_bytes,
-        'serialized_stage_ceiling_bytes':MAX_GRAPH_BYTES,'inspected':{'evidence':len(evs),'record_editions':len(records),'runs':len(runs),'queue_items':len(queues),'sources':len(sources)},'basis':'Saved observations and exact authored membership; no live corpus scan. Native permissions remain separately checked.'}
+        'serialized_stage_ceiling_bytes':MAX_GRAPH_BYTES,'inspected':{'evidence':len(evs),'record_editions':len(records),'runs':len(runs),'queue_items':len(queues),'sources':len(sources)},'scope':'target_dependencies' if focus else 'global_overview','basis':'Saved observations and exact authored membership; no live corpus scan. Native permissions remain separately checked.'}
 
 
-def analyze(app,db):
-    nodes,coverage=graph(app,db);memo={}
+def analyze(app,db,focus=None):
+    nodes,coverage=graph(app,db,focus);memo={}
     def walk(key,path=()):
         if key in memo:return memo[key]
         if key not in nodes:return [{'id':digest(['missing',key]),'code':'outside_audit_scope','category':'unknown','origin_key':key,'reason':'Referenced identity is missing or outside the bounded audit.'}]
@@ -200,20 +192,24 @@ def audit(app,after=0,limit=40,watermark=None,affected=True):
 def detail(app,t):
     key=identity(t.get('kind'),t.get('id'),t.get('revision') if t.get('kind')=='record' else None)
     with app.store.connect() as db:
-        nodes,coverage=analyze(app,db)
+        nodes,coverage=analyze(app,db,t)
         if key not in nodes:raise Refusal('lineage_target_unavailable','Target is missing or outside this bounded audit.',404)
         n=safe(app,db,nodes[key]);n['coverage']=coverage
         n['dependencies']=[{'key':dep,'target':nodes[dep]['target'] if dep in nodes else None} for dep in nodes[key]['dependencies']]
+        try:global_nodes,global_coverage=analyze(app,db)
+        except Refusal as exc:
+            if exc.code not in {'lineage_scope_limit'}:raise
+            global_nodes={};global_coverage={'complete':False,'omissions':[str(exc)],'scope':'global_overview'}
         reverse={}
-        for x in nodes.values():
+        for x in global_nodes.values():
             for dep in x['dependencies']:reverse.setdefault(dep,[]).append(x['key'])
         seen={key};pending=[key];descendants=[]
         while pending:
             current=pending.pop()
             for dep in reverse.get(current,[]):
-                if dep not in seen:seen.add(dep);pending.append(dep);descendants.append(nodes[dep])
+                if dep not in seen:seen.add(dep);pending.append(dep);descendants.append(global_nodes[dep])
         n['affected_descendants']=[{'target':x['target'],'state':x['state']} for x in descendants[:100]]
-        n['descendant_scope']={'total':len(descendants),'returned':min(len(descendants),100),'omitted':max(0,len(descendants)-100)}
+        n['descendant_scope']={'total':len(descendants),'returned':min(len(descendants),100),'omitted':max(0,len(descendants)-100),'coverage':global_coverage}
         if len(encoded(n).encode())>240*1024:raise Refusal('lineage_response_limit','Exact impact detail exceeds 240 KiB; inspect a narrower dependency.',413)
     return n
 
@@ -224,7 +220,7 @@ def review(app,p,key):
     if decision not in {'valid_for_frozen_scope','needs_revision','deferred'}:raise Refusal('invalid_lineage_review','Choose valid for frozen scope, needs revision or deferred.',400)
     t=p.get('target',{});tk=identity(t.get('kind'),t.get('id'),t.get('revision') if t.get('kind')=='record' else None)
     def save(db):
-        nodes,coverage=analyze(app,db)
+        nodes,coverage=analyze(app,db,t)
         if tk not in nodes:raise Refusal('lineage_target_unavailable','Exact review target is unavailable.',404)
         n=nodes[tk];s=safe(app,db,n)
         if s.get('visibility'):raise Refusal('lineage_review_unavailable','Source access must be reconciled before a content review; operational causes remain visible.')
@@ -264,7 +260,7 @@ def event_detail(app,seq):
 
 def require_current(app,db,t):
     """New dispatch uses observed impacts; this is not a fresh native census."""
-    nodes,coverage=analyze(app,db);key=identity(t['kind'],t['id'],t.get('revision') if t['kind']=='record' else None)
+    nodes,coverage=analyze(app,db,t);key=identity(t['kind'],t['id'],t.get('revision') if t['kind']=='record' else None)
     if key not in nodes or not coverage['complete']:raise Refusal('lineage_scope_incomplete','New work needs a complete bounded dependency view; inspect the lineage audit.')
     n=nodes[key]
     if n['state'] not in {'no_observed_change','reviewed_frozen_scope'}:

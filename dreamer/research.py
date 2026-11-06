@@ -86,7 +86,8 @@ def output(app,db,m,p):
     from .service import unpack as ev_unpack
     for ref in refs:
         e=ev_unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone());app.check_evidence(e)
-        if e['source_id'] not in m['source_config'] and ref not in m['source_refs']:raise Refusal('outside_research_policy','New evidence must come from the frozen registered source policy.',403)
+        from .research_sources import admitted
+        if e['source_id'] not in m['source_config'] and ref not in m['source_refs'] and not admitted(e,m):raise Refusal('outside_research_policy','New evidence must come from the frozen registered source policy.',403)
     for field in ['summary','uncertainty_resolved','limitations','next_uncertainty']:text(p,field,6000)
     claims=p.get('claims')
     if not isinstance(claims,list) or not 1<=len(claims)<=16:raise Refusal('research_claims_required','Provide 1–16 cited findings, including inconclusive findings.',400)
@@ -195,3 +196,8 @@ def describe(run):
         elif not claimed and any(u['status']=='pending' and len(u['result']['attempts'])>=m['max_attempts_per_pass'] for u in rows):run['effective_state']='attempts_exhausted_needs_review'
         elif not claimed and m['seconds']-charged<3:run['effective_state']='admission_budget_exhausted'
     return run
+
+
+def cite(app,p,key):
+    from .research_sources import cite as retain
+    return retain(app,p,key)

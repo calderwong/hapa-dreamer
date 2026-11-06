@@ -127,3 +127,29 @@ comparison, changed Unicode text, truncated excerpts and unchanged downstream
 review semantics. The synthetic fixture is under 12 MiB, temporary and removed
 after testing; no native corpus or media copy. Source rollback is `4a85044` plus
 the retained immutable event/record prefix. No new process or storage class.
+
+
+## Exact input admission beyond the overview — November 5
+
+The store reached 4,983 evidence observations. The global overview still has its
+4,000-evidence bound, but no longer prevents dispatch solely because unrelated
+records fall outside that view. New-work admission, exact detail and attributed
+review traverse the selected target's record/run/queue dependencies and all saved
+observations of each referenced native identity. Current source pointers and
+record heads still determine applicability changes. A later correction outside
+the overview therefore still blocks new work until its exact review is recorded.
+
+This read-only traversal admits at most 1,024 metadata rows and 4 MiB, with the
+existing depth/cause/graph-byte limits. Missing or oversized dependencies refuse;
+there is no silent cap increase or corpus mirror. Detail reports the completeness
+of this target separately from its bounded global descendant search. Overview
+summaries may still be unknown outside that global selection; use exact detail
+for the selected input. No native poll, worker, schema change or source rewrite.
+
+Regression evidence includes over 4,000 unrelated observations, a new selected
+input beyond the global bound, later correction, attributed review, withdrawal,
+missing input, size refusal and equal impact digests for equivalent complete
+selections. A real synopsis's exact closure used six evidence observations,
+twelve record editions and three source rows and passed admission. This is a
+repair enabling the external-research journey, not full ecosystem correction
+qualification. See RESEARCH_EXECUTION.md for the connected real owner delivery.

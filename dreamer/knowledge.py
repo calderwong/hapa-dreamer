@@ -62,6 +62,8 @@ def render(record, author, evidence):
     lines += ['', '## Exact source references', 'References preserve owner custody; raw source bodies are not exported.']
     for e in evidence:
         lines += ['', json.dumps({k:e[k] for k in ['id','source_id','native_id','revision','title','observed_at','source_time']}, ensure_ascii=False)]
+        if e['kind']=='external_research':
+            lines += [json.dumps(e['locator'],ensure_ascii=False)]
     return '\n'.join(lines) + '\n'
 
 

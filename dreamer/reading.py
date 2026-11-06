@@ -56,6 +56,8 @@ def message(sources,source_id,message_id,offset=0,limit=12000,conversation='',ed
 
 
 def expand(sources,ev,offset=0,limit=12000):
+    if ev['kind']=='external_research':
+        return {**page(ev['excerpt'],offset,limit),'evidence_id':ev['id'],'verification':'Exact retained collector observation only; original URL is not fetched.','native':ev['locator']}
     cfg=sources.config.get(ev['source_id'])
     if not cfg:raise Refusal('source_unregistered','This source is no longer registered.',403)
     loc=ev['locator'];kind=cfg['kind']
