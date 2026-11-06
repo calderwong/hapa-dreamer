@@ -6,12 +6,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
 import secrets
+import select
 import time
 from urllib.parse import parse_qs, urlsplit
 from . import __version__
 from .service import Dreamer
 from .store import Refusal
-from . import reading, secondbrain_chats, human
+from . import reading, secondbrain_chats, human, metrics
 from . import library
 from . import truth
 from . import work
@@ -51,11 +52,13 @@ STATIC['/semantic.js']=('semantic.js','text/javascript; charset=utf-8')
 STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
 STATIC['/human.js']=('human.js','text/javascript; charset=utf-8')
 STATIC['/human.css']=('human.css','text/css; charset=utf-8')
+STATIC['/metrics.js']=('metrics.js','text/javascript; charset=utf-8')
+STATIC['/metrics.css']=('metrics.css','text/css; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
 
 class Server(HTTPServer):
-    allow_reuse_address=False
+    allow_reuse_address=True  # Rebind after a clean restart; never SO_REUSEPORT.
     request_queue_size=8
     def __init__(self,address,data):
         if address[0]!='127.0.0.1':raise Refusal('loopback_required','Only literal 127.0.0.1 is supported.',400)
@@ -68,6 +71,7 @@ class Server(HTTPServer):
         self.token=(self.app.store.root/'api-token').read_text().strip()
         if len(self.token)<32:raise Refusal('credential_missing','Initialize a valid local API credential.',503)
         self.sessions={}
+        self.metrics_observer=metrics.Observer(self.app)
         self.execution=card_execution.Execution(self.app)
         self.capture_execution=capture_execution.Execution(self.app)
         super().__init__(address,Handler)
@@ -76,6 +80,12 @@ class Server(HTTPServer):
     def service_actions(self):
         self.execution.poll()
         self.capture_execution.poll()
+        # Serve queued browser requests before admitting another measurement unit.
+        if not select.select([self.socket],[],[],0)[0]:
+            try:self.metrics_observer.poll()
+            except Exception as exc:
+                self.metrics_observer.last_error=str(exc)[:1000]
+                self.metrics_observer.next_poll=time.monotonic()+300
     def server_close(self):
         try:
             self.execution.close()
@@ -153,6 +163,10 @@ class Handler(BaseHTTPRequestHandler):
             if not mutation:
                 if path=='/v1/dreamer/native-cards/artwork':return self.respond(200,artwork.read(app,param('run_id'),int(param('ordinal','0')),param('revision')),'image/png')
                 elif path=='/capabilities':result=app.capabilities()
+                elif path=='/v1/dreamer/metrics/entity':result=metrics.entity_history(app,param('group'),param('id'))
+                elif path=='/v1/dreamer/metrics':
+                    result=metrics.get(app,param('group') or None,param('q'),int(param('after','0')),int(param('limit','50')))
+                    result['observer_error']=self.server.metrics_observer.last_error
                 elif path=='/v1/dreamer/card-runs/compare':result=comparison.compare(app,param('left'),param('right'),int(param('after','0')))
                 elif path=='/v1/dreamer/native-cards/gallery':
                     from . import gallery
@@ -173,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/coverage':result=app.source_coverage()
                 elif path=='/v1/dreamer/capture':result=capture.status(app.sources,param('source','turns-ledger'))
                 elif path=='/v1/dreamer/capture/recovery':result=capture.recovery_status(capture.configuration(app.sources,param('source','turns-ledger')))
+                elif path=='/v1/dreamer/metrics/control':result=metrics.control(app,body.get('action'),body.get('group'))
                 elif path=='/v1/dreamer/capture/preview':result=capture_plan.latest(app)
                 elif path=='/v1/dreamer/capture/execution':result=capture_execution.latest(app)
                 elif path=='/v1/dreamer/capture/events':result=capture.events(app.sources,param('source','turns-ledger'),param('run'),int(param('after','0')),int(param('watermark')) if param('watermark') else None)
@@ -269,6 +284,7 @@ class Handler(BaseHTTPRequestHandler):
                 body=self.body();key=self.headers.get('Idempotency-Key','')
                 if not 8<=len(key)<=200:raise Refusal('request_key_required','A stable request key is required.',400)
                 if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
+                elif path=='/v1/dreamer/metrics/control':result=metrics.control(app,body.get('action'),body.get('group'))
                 elif path=='/v1/dreamer/capture/preview':result=capture_plan.preview(app,body,key)
                 elif path=='/v1/dreamer/capture/execute':
                     if self.server.execution.child:raise Refusal('execution_active','Finish the current artwork execution before capture.')

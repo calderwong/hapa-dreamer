@@ -13,6 +13,9 @@ def main():
     parser.add_argument('--data',default=str(Path(__file__).resolve().parents[1]/'data'))
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('coverage');sub.add_parser('watch-schedules')
+    p=sub.add_parser('metrics');p.add_argument('--group')
+    p=sub.add_parser('metrics-control');p.add_argument('action',choices=['enable','pause','refresh']);p.add_argument('--group')
+    p=sub.add_parser('metrics-collect');p.add_argument('group')
     p=sub.add_parser('queue')
     for field in ['q','state','model','run','set_id','concept','card_type','source','lore','review','queued_from','queued_to','admission','blocker']:p.add_argument('--'+field.replace('_','-'),default='')
     qc=sub.add_parser('queue-control');qc.add_argument('file');qc.add_argument('--request-key',required=True);qc.add_argument('--dry-run',action='store_true')
@@ -109,6 +112,9 @@ def main():
             if not token.exists():
                 fd=os.open(str(token),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
                 with os.fdopen(fd,'w') as f:f.write(secrets.token_urlsafe(48)+'\n')
+        elif cmd.startswith('metrics'):
+            from . import metrics
+            result=metrics.get(app,args.group) if cmd=='metrics' else metrics.control(app,args.action,args.group) if cmd=='metrics-control' else metrics.collect(app,args.group)
         elif cmd=='serve':
             from .server import serve
             serve(args.data,args.port);return 0

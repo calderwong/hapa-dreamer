@@ -379,3 +379,15 @@ premature acceptance polish, reuse locked verification and justify reruns with
 changed evidence. Use the current handoff for changing priorities; dated sequences
 above do not mandate repeating completed work. This documentation change adds no
 application behavior and closes no implementation card.
+
+### Live ecosystem Observatory
+
+Overview now exposes ten measurement domains with current-day snapshots, dated
+charts and searchable individual measurements. Automatic source checks continue
+while the desktop Dreamer service runs, even with the browser closed. Pause,
+resume and Measure now are available in the view. Daily history and unfinished
+scan cursors survive reopening. See [measurement definitions, cadence and storage](docs/METRICS.md).
+
+This explicit opt-in metadata observer is the exception to passive startup:
+it reads native owners and stores compact measurements only. Native capture,
+media/model pipelines and paused workers remain action-controlled.

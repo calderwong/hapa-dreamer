@@ -119,3 +119,13 @@ their causes; counts, labels, tests and documentation cannot substitute for the
 requested result. Complete authorized work and report partial delivery honestly.
 
 Hapa-wide source: `/Users/calderwong/Desktop/hapa/docs/HAPA_PROTOCOL_STANDARDS.md`, section **Preserve the requested outcome — 2026-11-06**. For Dreamer, an overview of Hapa must explain the ecosystem from existing substantive history and Truth work; Dreamer-local activity is only one input. The current overview remains incomplete against UI-01. See [the causal review](docs/OBJECTIVE_FIDELITY_REVIEW.md).
+
+## Updating dashboard — November 6
+
+The user explicitly requested continuing dashboard updates. Preserve the enabled
+metadata observer, daily history, per-source errors/last-good values, and resumable
+scan cursors described in [METRICS.md](docs/METRICS.md). Never replace this with a
+one-time report. Startup may resume this explicitly enabled observer; it still
+must not dispatch native capture, media/model work or paused pipelines. Current
+inventory and today's activity must stay distinct. Reuse existing valid checks;
+finish source coverage and the usable view before acceptance polish.

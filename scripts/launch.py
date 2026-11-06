@@ -40,5 +40,9 @@ def main():
 
 if __name__=='__main__':
     try:main()
-    except (OSError,ValueError,RuntimeError) as exc:
+    except Exception as exc:
+        import traceback
+        error=traceback.format_exc()[-32000:]
+        try:(ROOT/'data'/'last-server-error.log').write_text(error)
+        except OSError:pass
         print('Dreamer was not started: '+str(exc),file=sys.stderr);sys.exit(1)
