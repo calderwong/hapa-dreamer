@@ -1,0 +1,21 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-readme-v1",
+      "title": "Hapa Dreamer",
+      "path": "README.md"
+    },
+    {
+      "slug": "hapa-dreamer-card-comparison-v1",
+      "title": "Hapa Dreamer frozen Card model comparison and review",
+      "path": "docs/CARD_COMPARISON.md"
+    },
+    {
+      "slug": "hapa-dreamer-dashboard-acceptance-v1",
+      "title": "Hapa Dreamer six dashboard journeys and real/fixture qualification",
+      "path": "docs/DASHBOARD_ACCEPTANCE.md"
+    }
+  ]
+}

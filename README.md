@@ -44,6 +44,9 @@ real paid execution remains a separate qualification.
 **Allocate artwork requests** starts an explicitly authorized, finite Builder run
 while Dreamer stays responsive. Native pause and separate execution reconciliation
 retain receipts and consumed permits; see [artwork execution](docs/CARD_EXECUTION.md).
+The [six dashboard journeys](docs/DASHBOARD_ACCEPTANCE.md) now have scoped real/fixture
+qualification, including real Turn/media Cards with preserved model plans and
+return navigation through their originating Lore. Full cycle and release remain open.
 Restoration remains outside the current delivery sequence. Continue from the
 [current handoff](../outputs/hapa-dreamer/HANDOFF.md) and [agent entry](AGENTS.md).
 The [delivery review](docs/DELIVERY_REVIEW.md) preserves the historical rationale;

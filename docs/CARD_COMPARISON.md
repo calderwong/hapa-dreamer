@@ -162,3 +162,34 @@ quota enforcement or authorize a generation/resumption.
 Native event/readback evidence: `../outputs/hapa-dreamer/comparison-board-acceptance.json`.
 The outcome is a completed comparison feature with a declared fixture boundary,
 not a reduced definition of application completion.
+
+## Real Turn/Library/media comparison — November 5
+
+The saved set **Source witnesses · Turn, Library and media** combines the existing
+Frame Witness and Source Lantern designs, preserving their exact first editions,
+source citations and originating Lore. Baseline `art:6f25979439c84669ee4b1904` and
+child `art:a38790a5f801f42c801b3c34` freeze the same two prompts under different
+planned model labels. Availability is unprobed; neither run has artwork or a
+provider receipt. The earlier four-image synthetic comparison remains the output
+qualification and is not relabeled as these real Cards' generated artwork.
+
+Cards → latest Source witnesses run → Compare with parent → Read exact six-field
+design now follows originating Lore and returns to the same Card/comparison.
+Older designs' explicit co-production Narrative references are visible too.
+Pinned set members use the same return mechanism. Returning from Lore restores
+the departing Card's scroll and keyboard focus, without editing any saved edition.
+
+The real browser followed Frame Witness → Lore → exact media citation → Lore →
+Card → comparison, then Source Lantern → co-produced Narrative → Card → comparison.
+Both sides retained identical designs/prompts and four explicit no-artwork states.
+Changed-script syntax and the existing navigation behavior check passed. The
+served script matched source; the only three new application events were one
+saved set and two prepared runs. Read-only navigation appended none. No full
+suite repeated for this scoped navigation repair.
+
+Evidence: `cross-source-comparison.json` and `cross-source-browser-acceptance.json`
+in the workspace's `outputs/hapa-dreamer/`. An initial readback compared live
+elapsed telemetry as if immutable; reconciliation checked durable fields without
+replaying mutations. A readback event-name typo was corrected without repeating
+application actions. See [dashboard qualification](DASHBOARD_ACCEPTANCE.md) for
+the six-journey evidence boundary and remaining release work.
