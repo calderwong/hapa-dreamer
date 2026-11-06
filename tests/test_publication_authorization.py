@@ -4,12 +4,12 @@ from unittest.mock import patch
 from dreamer import card_custody
 from dreamer.service import Dreamer
 from dreamer.store import Refusal
-from test_card_publication import CardPublicationTests
+import test_card_publication
 
 
 class PublicationAuthorizationTests(unittest.TestCase):
-    setUp=CardPublicationTests.setUp
-    call=CardPublicationTests.call
+    setUp=test_card_publication.CardPublicationTests.setUp
+    call=test_card_publication.CardPublicationTests.call
 
     def grant(self,key,action='stage',**extra):
         p={'run_id':self.rid,'source':self.source,'action':'authorize_publication','publication_action':action,
