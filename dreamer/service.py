@@ -581,6 +581,8 @@ class Dreamer:
         if item['kind']=='knowledge_delivery':
             from .knowledge_withdrawal import linked
             item['knowledge_withdrawal']=linked(db,item['id'])
+        from .run_telemetry import describe as run_progress
+        item['progress']=run_progress(self,db,item)
         item.pop('manifest',None)
         return item
 
@@ -675,6 +677,8 @@ class Dreamer:
                 run['knowledge_withdrawal']=linked(db,run_id)
             from .lineage import attach
             attach(self,db,[run],'run')
+            from .run_telemetry import describe as run_progress
+            run['progress']=run_progress(self,db,run)
         return run
 
     @staticmethod

@@ -2,6 +2,20 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
+## Shared run telemetry delivered — November 5
+
+**DRM-44 is Done; current board38 done /8 in progress /6 backlog.**
+Existing gallery/comparison and exact queue/native controls complete its other
+criteria. Their prior proofs were reused without repeating paid/native actions.
+Overview, run history and detail now share typed progress, native counters,
+source/output watermarks, deadline/attempts, saved advancement versus observation,
+run-level holds and conditional local-review ETA. Existing unit/queue/event records
+are reused; no native worker, new collector or store.37 distinct affected tests
+qualified; only failed/changed cases repeated, with no full-suite run. Live browser
+stage expansion and narrow layout passed;30 summaries across nine run kinds and
+an exact cycle agreed across API/CLI/domain with18 queue items and664 events
+unchanged. See [the telemetry contract and qualification](RUN_TELEMETRY.md).
+
 ## Read-only dashboard accepted — November 5
 
 **DRM-27 is Done; current board37 done /9 in progress /6 backlog.** The useful

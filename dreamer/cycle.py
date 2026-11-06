@@ -78,6 +78,14 @@ def active_state(stage_units):
     return 'completed_for_scope'
 
 
+def dependencies_ready(plan, stage_units):
+    """The same saved dependency rule for execution and the passive readout."""
+    if plan['action'] == 'context':
+        return all(x['status'] != 'pending' for x in stage_units if x['stage'] != '6')
+    states = {int(u['stage']): u['status'] for u in stage_units}
+    return all(states[d] in {'accepted', 'not_requested'} for d in plan['depends_on'])
+
+
 def prepare(app, payload, key):
     purpose = required_text(payload, 'purpose', 500)
     plans = payload.get('stages')
@@ -226,17 +234,13 @@ def advance(app, payload, key):
         required = m['estimated_unit_seconds']+m['commit_reserve_seconds']+m['cleanup_reserve_seconds']
         if min(budget-(time.monotonic()-started), parse_deadline(m['deadline'])-time.time()) < required:
             raise Refusal('lease_insufficient', 'No unit admitted: work plus commit reserve does not fit.')
-        states = {int(u['stage']): u['status'] for u in us}
         requested = payload.get('step')
         if requested is not None and (type(requested) is not int or requested not in range(12)):raise Refusal('invalid_stage', 'Use a numbered stage.', 400)
         candidates = [u for u in us if (u['status'] == 'pending' or requested is not None and u['status'] == 'held' and u['result'].get('owner_progress')) and (requested is None or int(u['stage']) == requested)]
         chosen = None
         for u in candidates:
             plan = next(p for p in m['stages'] if str(p['step']) == u['stage'])
-            if plan['action'] == 'context':
-                eligible = all(x['status'] != 'pending' for x in us if x['stage'] != '6')
-            else:eligible = all(states[d] in {'accepted', 'not_requested'} for d in plan['depends_on'])
-            if eligible:chosen = u;break
+            if dependencies_ready(plan, us):chosen = u;break
         if chosen is None:raise Refusal('no_eligible_stage', 'No pending stage is ready. Inspect dependencies and held native actions.')
         n = int(chosen['stage']);plan = next(p for p in m['stages'] if p['step'] == n)
         permission(app, db, m, us)

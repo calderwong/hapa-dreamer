@@ -60,6 +60,11 @@ history. The native importer now honors frozen byte boundaries and keyed,
 pause-preserving preparation. Explicit finite Codex capture is connected through preview → start → native search, with stop/readback/continuation. The live257-file scope added11,340 searchable messages and linked its exact outcome into a saved cycle/context. The new reading edition is now available; other harnesses and unattended mining remain open. See
 [capture integration and limits](docs/CAPTURE.md).
 
+**Run telemetry** now connects saved progress across Overview, Dreaming history and
+run detail: typed counts, attempts, deadlines, native counters, source/output
+watermarks and conditional estimates. Checks never masquerade as advancement;
+unknown protection and billing remain explicit. See [run telemetry](docs/RUN_TELEMETRY.md).
+
 Canonical source: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`.
 Board: [Hapa Dreamer](http://127.0.0.1:5181/?project=hapa-app-hapa-dreamer).
 Requirements: [version 0.2](docs/REQUIREMENTS.md). Dashboard: [design](docs/DASHBOARD_DESIGN.md).
