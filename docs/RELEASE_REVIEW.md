@@ -57,17 +57,22 @@ read each receipt's scope. Local cycle completion does not close all requirement
   but no staged event/acknowledgement. The last native observation found1435 earlier
   unacknowledged events. Selected stage/send is implemented and fixture-qualified;
   native owner pre-change/delivery scope remains unresolved. The original handoff
-  deadline expired. Do not renew it, create a duplicate origin or transmit unrelated
-  backlog under a Dreamer-only instruction. Resolve the existing identity and
-  authorized owner route, then qualify actual acknowledgement.
+  deadline expired. A separate explicit one-attempt publication authorization is
+  now available; it preserves that handoff and lifetime limits. Qualify the required
+  immutable outbox commitment through the existing identity and owner route.
+  Subscriber acknowledgement remains independently unverified; it is not permission
+  to upload1435 unrelated events. Source/fixture acceptance cannot stand in for
+  the real pending outbox commitment.
 - **DRM29 — Complete cycle:** the12-stage composed scope is verified with10 owner/
   queue criteria and31 exact output references, plus its handoff. Native publication
   dependency08 remains open; saved-stage acceptance is not full-requirement acceptance.
 - **DRM16 — Optional recurrence:** finite local watch controls are delivered and
   one real watch remains paused. Existing active Narrative and paused capture/
   enrichment schedules are visible. One unreadable local schedule prevents a
-  complete inventory claim. An authorized recurring scheduler connection and
-  dependency29 remain open; no replacement timer or schedule was installed.
+  complete inventory claim. Dependency29 remains open. Correction: the original
+  requirements say manual first and require no schedule from a watch proposal.
+  A new recurring schedule is optional, not an added release prerequisite. No
+  replacement timer or schedule was installed or claimed as qualified.
 - **DRM50 — Final release:** retain the qualified journeys above and the explicit
   quality/human limitations. Dependency29 prevents blanket Done.
 - **DRM30 — Registration/release:** source, Desktop, discovery, scoped knowledge

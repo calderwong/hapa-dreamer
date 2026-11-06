@@ -147,12 +147,26 @@ function cardCustodyPanel(run,card){
  else status.textContent='Another owner action has a saved lease. Read its result before starting this action.';
  const capability=run.publication_capability||{actions:[],reason:'Selected publication capability has not been read from this server.'},pub=entry?.receipt?.publication;
  p.append(el('p','muted',capability.reason));
- const fresh=!busy&&entry?.state==='origin_verified'&&entry.checked_at*1000+60000>Date.now()&&run.manifest.deadline*1000>Date.now();
+ const authorizations=entry?.publication_authorizations||[],authorization=authorizations.at(-1);
+ const fresh=!busy&&entry?.state==='origin_verified'&&entry.checked_at*1000+60000>Date.now();
  for(const [action,label] of [['stage','Stage selected private design'],['send','Send selected native event']]){
   const available=capability.actions.includes(action),b=button(label,()=>act(action),true);
-  b.disabled=!fresh||!available||(action==='stage'?pub?.state!=='not_staged':pub?.state!=='pending'||pub?.precedingUnacknowledged!==0);
-  b.title=!available?capability.reason:!fresh?'Check the exact native origin before writing.':action==='send'&&pub?.precedingUnacknowledged?'Earlier native events require owner reconciliation.':'One selected design only; no artwork or backlog dispatch.';
+  const admitted=authorization?authorization.state==='authorized'&&authorization.action===action&&authorization.deadline*1000>Date.now()&&authorization.consumed<authorization.max_attempts:run.manifest.deadline*1000>Date.now();
+  b.disabled=!fresh||!available||!admitted||(action==='stage'?pub?.state!=='not_staged':pub?.state!=='pending'||pub?.precedingUnacknowledged!==0);
+  b.title=!available?capability.reason:!admitted?'A current authorization for this exact action is required. The original handoff stays unchanged.':!fresh?'Check the exact native origin before writing.':action==='send'&&pub?.precedingUnacknowledged?'Earlier native events require owner reconciliation.':'One selected design only; no artwork or backlog dispatch.';
   controls.append(b);
+ }
+ if(entry?.receipt?.exists){
+  const box=panel('Separate publication authorization'),form=el('form'),feedback=el('p','muted');feedback.setAttribute('role','status');
+  box.append(el('p','prose','Authorize one staging or exact-send attempt for this design. This does not perform it, renew the original handoff, reset lifetime attempts, resume generation or permit backlog uploads. Owner registration and queue controls still apply.'));
+  form.append(choiceField('publication_action','One permitted action',[['stage','Stage one private design'],['send','Send its exact native event']]),field('actor','Authorizing actor','text',''),field('reason','Current authorization and owner-boundary evidence','textarea',''),field('deadline','New publication deadline · ISO time with timezone','text',new Date(Date.now()+3600000).toISOString()));
+  const save=el('button','button','Authorize one publication attempt');save.type='submit';save.disabled=busy||entry.state!=='origin_verified'||!capability.actions.length;form.append(save,feedback);box.append(form);
+  let key=crypto.randomUUID(),packet=null;
+  form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;feedback.textContent='Recording this explicit scope; no native action is being started…';try{const next={run_id:run.id,source:card.source,action:'authorize_publication',...Object.fromEntries(new FormData(form))};if(packet&&JSON.stringify(packet)!==JSON.stringify(next))key=crypto.randomUUID();packet=next;await api('/v1/dreamer/card-owner/custody',packet,key);await runDetail(run.id);}catch(err){feedback.textContent=err.message+' The form is retained; inspect saved history before retrying.';save.disabled=false;}});
+  if(authorization){box.append(el('p','muted',authorization.action+' · '+authorization.state+' · '+authorization.consumed+'/'+authorization.max_attempts+' attempts · expires '+date(new Date(authorization.deadline*1000).toISOString())),jsonDetails('Publication authorization history',authorizations));
+   if(authorization.state==='authorized'&&!busy)box.append(button('Revoke this publication authorization',async()=>{if(!form.reportValidity())return;status.textContent='Revoking this exact authorization…';try{await api('/v1/dreamer/card-owner/custody',{run_id:run.id,source:card.source,action:'revoke_publication',authorization_id:authorization.id,actor:new FormData(form).get('actor'),reason:new FormData(form).get('reason')},crypto.randomUUID());await runDetail(run.id);}catch(err){status.textContent=err.message;}},true));
+  }
+  p.append(box);
  }
  if(entry?.publication_attempts?.length)p.append(el('p','muted',entry.publication_attempts.filter(x=>x.action==='stage').length+' / 3 staging attempts · '+entry.publication_attempts.filter(x=>x.action==='send').length+' / 3 selected-send attempts'),jsonDetails('Publication attempt history',entry.publication_attempts));
  if(pub?.delivery?.error||pub?.delivery?.held)p.append(el('p','attention',pub.delivery.error||pub.delivery.held));

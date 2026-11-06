@@ -42,6 +42,9 @@ The same panel now exposes selected private staging and exact-event sending,
 with ordered-delivery holds and durable attempt history. Live publication remains
 disabled pending the native owner's existing change boundary and backlog
 resolution; no unrelated events are sent. See [selected delivery](docs/CARD_CUSTODY.md#selected-staging-and-delivery--november-5).
+The panel also records or revokes a separate one-attempt publication authorization
+for an exact design. This preserves expired import/generation controls and lifetime
+limits; it starts no native action. See [authorization scope](docs/CARD_CUSTODY.md#current-publication-authorization).
 Comparison details now return from six-field designs, supporting evidence,
 native artwork and run history to the same pair/page. **Refresh comparison
 outputs** reads the latest saved receipts. The complete two-Card/two-model

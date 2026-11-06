@@ -1,5 +1,45 @@
 # Reviewed design → native Card origin
 
+## Current publication authorization
+
+An expired import handoff remains expired. The native-origin panel now supports
+an **explicit separate publication authorization** for one exact design and one
+action (`stage` or `send`). Record the current actor, reason/owner-boundary evidence
+and a zoned deadline between90seconds and24hours ahead. This records local authority;
+it performs no native operation. The registered owner must independently permit
+that action. Registration, source access, queue admission and reconciliation still
+apply. Neither this form nor a historical receipt grants authority to an agent.
+
+UI/API/CLI share `card-owner-custody` and POST `/card-owner/custody` with action
+`authorize_publication`, `run_id`, exact `source`, `publication_action`, `actor`,
+`reason` and `deadline`. `revoke_publication` adds the exact `authorization_id`,
+actor and reason. The UI shows the complete saved authorization history.
+
+Each authorization admits one attempt. There are at most8 authorizations per design;
+the existing3 lifetime attempts per publication action and12 custody checks never
+reset. The original manifest, deadline, native workshop, design/prompt and origin
+stay unchanged. A new scope cannot replace an unconsumed current scope: revoke it
+first. Revocation or expiry cannot fall back to the original allowance. A fresh
+origin check and at least the existing75second lease reserve are required before
+dispatch. Consumption commits with the existing durable intent; uncertain work
+must reconcile the same event before any further authorized action.
+
+Four targeted authorization cases qualify separate expiry, idempotency, queue/source
+selection, owner drift, revocation, deadline reserve, lifetime caps and two lost
+results across reopening. Ten affected existing publication/custody cases passed.
+No new process path: the existing one-child60second helper and cleanup remain.
+At most8 bounded metadata receipts per design use the existing128MiB aggregate
+Dreamer store guard. No source/media copies or native mutation are part of granting
+or revoking. This is source qualification; live staging remains unperformed.
+
+Scope correction: ING06 and Hapa's Universal Card Plane require a native immutable
+outbox commitment for a durable Card. That remains a real missing live outcome.
+Actual Overwind acknowledgement is a separately tracked operation; it must not be
+invented or forced by uploading unrelated events. The original expired handoff and
+the owner's explicit pre-change requirement still hold the selected live staging.
+
+The dated sections below preserve their original scope and evidence.
+
 Dreamer explicitly creates one native Builder Card origin before artwork. Open a
 Builder handoff, import and acknowledge the reviewed designs, then choose a design
 → **Check native Card origin** → **Create native Card origin**. The exact design,
@@ -36,7 +76,8 @@ service, as described below. Live publication acceptance remains open under DRM0
 
 The same UI/API/CLI action accepts `stage` and `send`. Both require a fresh
 successful origin check, current source/queue admission, the original handoff
-deadline, pinned owner code and an enabled `card-publication.json` registration.
+deadline or a separate current publication authorization described above, pinned
+owner code and an enabled `card-publication.json` registration.
 Each design retains at most three staging and three sending attempts. Intent
 commits before dispatch; an interrupted action requires a new exact check.
 Neither action resumes Hell Week or generates artwork. Existing origins, designs,

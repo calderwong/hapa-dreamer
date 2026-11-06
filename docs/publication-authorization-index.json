@@ -1,0 +1,36 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-card-custody-v1",
+      "title": "Hapa Dreamer native Card custody",
+      "path": "docs/CARD_CUSTODY.md"
+    },
+    {
+      "slug": "hapa-dreamer-watches-v1",
+      "title": "Hapa Dreamer finite watches",
+      "path": "docs/WATCHES.md"
+    },
+    {
+      "slug": "hapa-dreamer-release-review-v1",
+      "title": "Hapa Dreamer release review",
+      "path": "docs/RELEASE_REVIEW.md"
+    },
+    {
+      "slug": "hapa-dreamer-readme-v1",
+      "title": "Hapa Dreamer",
+      "path": "README.md"
+    },
+    {
+      "slug": "hapa-dreamer-implementation-status-v1",
+      "title": "Hapa Dreamer implementation status",
+      "path": "docs/IMPLEMENTATION_STATUS.md"
+    },
+    {
+      "slug": "hapa-dreamer-docs-implementation-status-v1",
+      "title": "Hapa Dreamer implementation status",
+      "path": "docs/IMPLEMENTATION_STATUS.md"
+    }
+  ]
+}

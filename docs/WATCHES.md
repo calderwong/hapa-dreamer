@@ -45,7 +45,9 @@ with a stable key per occurrence. It must respect `notify`, current paused/expir
 terminal state, and failed calls, and must not silently create a replacement watch,
 renew the allowance or dispatch upstream work. No recurrence is installed or
 accepted by this implementation; the recurring end-to-end qualification remains
-open pending an authorized scheduler scope.
+open pending an authorized scheduler scope. This is an optional later operation,
+not a prerequisite to the delivered manual watch controls: STO04 requires disabled
+proposals and no duplicate schedule, and the requirements explicitly say manual first.
 
 ## Bounds and durability
 
@@ -85,4 +87,7 @@ further check was refused without consuming allowance. The served UI displayed
 Existing Card queue digest was unchanged; four watch events were appended and
 no native task or schedule started. Evidence: watch-live-acceptance.json and
 watch-deployment.json in the workspace output directory. DRM16 remains open for
-its DRM29 dependency and recurring scheduler qualification.
+its DRM29 dependency. The earlier note also made recurring scheduler qualification
+a completion gate; that exceeded DRM16's criteria and the manual-first requirement.
+No recurring schedule has been created or qualified, and none is required merely
+to demonstrate finite controls, quiet unchanged checks and persisted pause.

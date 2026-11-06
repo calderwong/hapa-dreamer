@@ -319,7 +319,7 @@ def main():
             from . import card_custody
             p=Path(args.file)
             if p.stat().st_size>16384:raise Refusal('body_limit','Custody request exceeds16KiB.',413)
-            result={'ok':True,'dry_run':True,'effects':'Check or explicitly create one native design origin; no artwork or publication'} if args.dry_run else card_custody.operate(app,json.loads(p.read_text()),args.request_key)
+            result={'ok':True,'dry_run':True,'effects':'Exact origin check/create, publication authorization/revocation, private staging or selected sending; action must be explicit. Dry-run dispatches nothing and does not validate owner gates.'} if args.dry_run else card_custody.operate(app,json.loads(p.read_text()),args.request_key)
         elif cmd=='card-owner-control':
             from . import card_control
             p=Path(args.file)

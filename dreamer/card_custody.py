@@ -1,5 +1,6 @@
 """Exact native Card birth, staging and selected delivery; no artwork dispatch."""
 import json,re,time
+from datetime import datetime
 from pathlib import Path
 from . import card_owner
 from .knowledge import sha
@@ -48,8 +49,56 @@ def invoke(m,c,ordinal,action):
     return card_owner.invoke_command(owner,argv,validate,'card-custody')
 
 
+def publication_authorization(app,p,key):
+    """An explicit one-attempt authorization; never renew the import or create work."""
+    operation=p.get('action');source=p.get('source')
+    if operation not in {'authorize_publication','revoke_publication'} or not isinstance(source,dict):
+        raise Refusal('invalid_publication_authorization','Select one exact design and authorize or revoke publication.',400)
+    actor=p.get('actor');reason=p.get('reason')
+    if not isinstance(actor,str) or not actor.strip() or len(actor)>200 or not isinstance(reason,str) or not reason.strip() or len(reason)>2000:
+        raise Refusal('invalid_publication_authorization','Name the authorizing actor and the current scope/reason.',400)
+    def apply(db):
+        r=card_owner.load(db,p.get('run_id'));m=r['manifest'];clock=time.time()
+        card_owner.permission(app,db,m);card_owner.verify_files(m)
+        if card_owner.configuration(app)!=m['owner_config']:raise Refusal('delivery_owner_changed','The frozen owner changed.')
+        u=json.loads(db.execute('SELECT result FROM units WHERE run_id=?',(r['id'],)).fetchone()[0])
+        entry=u.get('custody',{}).get(source.get('id'))
+        if not entry or entry['source']!=source:raise Refusal('custody_source_changed','Select a previously observed exact design in this handoff.')
+        if db.execute("SELECT 1 FROM units WHERE stage='owner_delivery' AND json_extract(result,'$.lease_until')>? LIMIT 1",(clock,)).fetchone():raise Refusal('delivery_in_flight','Reconcile the active owner action first.')
+        history=entry.setdefault('publication_authorizations',[])
+        latest=history[-1] if history else None
+        if operation=='revoke_publication':
+            if not latest or latest['id']!=p.get('authorization_id') or latest['state']!='authorized':raise Refusal('authorization_changed','Select the current authorization to revoke.')
+            latest.update(state='revoked',revoked_at=now(),revoked_by=actor.strip(),revocation_reason=reason.strip())
+            scope=latest
+        else:
+            from .queue_control import require_admission
+            from .lineage import require_current
+            require_admission(db,m['illustration_run'],source['id'])
+            require_current(app,db,{'kind':'record',**source});require_current(app,db,{'kind':'record',**m['record']})
+            if entry['owner_config']!=configuration(app) or entry['state']!='origin_verified':raise Refusal('origin_required','Reconcile the exact existing origin before authorizing publication.')
+            action=p.get('publication_action')
+            if action not in {'stage','send'}:raise Refusal('invalid_publication_authorization','Choose staging or exact sending.',400)
+            pc=publication_configuration(app,action)
+            try:
+                dt=datetime.fromisoformat(p['deadline'].replace('Z','+00:00'))
+                if dt.tzinfo is None:raise ValueError()
+                deadline=dt.timestamp()
+            except (KeyError,TypeError,ValueError,AttributeError):raise Refusal('invalid_publication_authorization','Supply a deadline with a timezone.',400)
+            if not clock+90<=deadline<=clock+86400:raise Refusal('invalid_publication_authorization','Allow 90 seconds to 24 hours; the original handoff stays unchanged.',400)
+            if latest and latest['state']=='authorized' and latest['deadline']>clock and not latest['consumed']:raise Refusal('authorization_active','Use or revoke the existing authorization first.')
+            if len(history)>=8 or sum(x.get('action')==action for x in entry.get('publication_attempts',[]))>=3:raise Refusal('custody_budget_exhausted','Lifetime authorization or action limits are exhausted; no allowance is reset.')
+            scope={'id':'publication-auth:'+sha(key.encode())[:24],'source':source,'action':action,'actor':actor.strip(),'reason':reason.strip(),'at':now(),'deadline':deadline,'parent_deadline':m['deadline'],'owner_config_digest':digest(pc),'state':'authorized','max_attempts':1,'consumed':0}
+            history.append(scope)
+        db.execute('UPDATE units SET result=?,updated_at=? WHERE run_id=?',(encoded(u),now(),r['id']))
+        result={'ok':True,'run_id':r['id'],'source':source,'authorization':scope,'native_dispatch':False,'original_handoff_unchanged':True}
+        app.store.event(db,'card_publication.'+operation,result,key);return result
+    return app.store.mutation(key,p,apply)
+
+
 def operate(app,p,key):
     action=p.get('action');source=p.get('source')
+    if action in {'authorize_publication','revoke_publication'}:return publication_authorization(app,p,key)
     if action not in {'check','create','stage','send'} or not isinstance(source,dict):raise Refusal('invalid_custody_action','Choose an exact design and check, create, stage or send it.',400)
     with app.store.connect() as db:
         old=db.execute('SELECT * FROM requests WHERE id=?',(key,)).fetchone()
@@ -77,9 +126,15 @@ def operate(app,p,key):
             required='ready' if action=='create' else 'origin_verified'
             if entry['state']!=required or clock-entry.get('checked_at',0)>60:raise Refusal('fresh_check_required','Check the exact native origin before writing; unresolved writes require readback.')
             attempts=entry['attempts'] if action=='create' else entry.setdefault('publication_attempts',[])
-            if sum(1 for x in attempts if x.get('action','create')==action)>=3 or clock>=m['deadline']:raise Refusal('custody_budget_exhausted','The saved action allowance or handoff deadline is exhausted.')
+            scope=None
+            if action in {'stage','send'} and entry.get('publication_authorizations'):
+                scope=entry['publication_authorizations'][-1]
+                if scope['state']!='authorized' or scope['action']!=action or scope['deadline']<=clock or scope['consumed']>=scope['max_attempts']:raise Refusal('publication_authorization_exhausted','The selected publication authorization is revoked, expired, consumed or for another action.')
+                if scope['deadline']-clock<card_owner.LEASE_SECONDS:raise Refusal('publication_reserve_insufficient','The selected scope cannot fit the existing execution lease and readback reserve.')
+            if sum(1 for x in attempts if x.get('action','create')==action)>=3 or (scope is None and clock>=m['deadline']):raise Refusal('custody_budget_exhausted','The saved action allowance or handoff deadline is exhausted.')
             if action in {'stage','send'}:
                 pc=publication_configuration(app,action)
+                if scope and (scope['source']!=source or scope['owner_config_digest']!=digest(pc)):raise Refusal('publication_owner_changed','The authorized design or publication route changed.')
                 prior=entry.get('publication_config')
                 if prior is not None and prior!=pc:raise Refusal('publication_owner_changed','The publication route changed since this design was admitted.')
                 pub=(entry.get('receipt') or {}).get('publication',{})
@@ -87,7 +142,8 @@ def operate(app,p,key):
                 if action=='send' and (pub.get('state')!='pending' or pub.get('precedingUnacknowledged')!=0 or not pub.get('eventId') or not pub.get('eventDigest')):raise Refusal('publication_order_held','Selected delivery requires its pending exact event and no earlier unacknowledged origin events.')
                 entry['publication_config']=pc
                 c={**c,'publication_selection':{k:pub.get(k) for k in ('eventId','eventDigest')}}
-            attempts.append({'request_key':key,'action':action,'at':now(),'state':'intent_recorded'})
+            if scope:scope['consumed']+=1
+            attempts.append({'request_key':key,'action':action,'at':now(),'state':'intent_recorded',**({'authorization_id':scope['id']} if scope else {})})
         else:
             if entry['checks']>=12:raise Refusal('custody_checks_exhausted','Twelve custody checks consumed; inspect the unresolved delivery.')
             entry['checks']+=1

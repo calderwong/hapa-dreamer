@@ -5,6 +5,11 @@
 quality and human acceptance; the current handoff holds live process/next-action
 state. Board47done/1inprogress/4backlog at this review. Finite owner integration,
 composed cycles and local watches are delivered within their named scopes.
+Separate one-attempt publication authorizations now preserve expired handoffs,
+native pauses and lifetime limits; live native staging remains held. The recurring
+scheduler qualification previously listed as mandatory was an overbroad gate:
+the original requirements explicitly permit manual-first operation. DRM16 still
+depends on DRM29; no completion or real publication is inferred from this correction.
 
 Sections below are dated historical evidence. Their old task counts, process
 handles and “not yet connected” statements are not current assignments or gates.
