@@ -34,6 +34,6 @@ def chapter_history(app):
               FROM semantic_editions s,json_each(s.document_json,'$.chapters') n WHERE s.edition=?""",(edition['edition'],)).fetchone()
             result.append({'day':d,**edition,**dict(row)})
     return {'source_history':result,
-            'source_history_title':'Chapter catalog editions',
+            'source_history_title':'Edition save history',
             'source_history_basis':'Last native edition saved on each Pacific day: chapters and summary words in that edition. These are catalog sizes, not chapters written that day. Reorganizing an edition can change its size.',
             'source_history_metrics':[['count','Chapters in edition','count'],['words','Summary words in edition','words'],['turn_average','Turns per chapter','Turns/chapter']]}

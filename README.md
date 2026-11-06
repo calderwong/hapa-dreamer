@@ -17,6 +17,12 @@ records retained. The peak table explains the inputs behind each maximum. Curren
 capture gaps and missing historical series remain explicit; the complete historical
 requirement is still open. [Date contract and coverage](docs/METRICS.md).
 
+Chapter and Volume timelines now default to the dates of the Turns they cover.
+Each record shows its covered date range and daily Turn counts; creation/save
+history remains separately accessible. Weekly/monthly coverage counts each record
+once per covered period, with undated and execution-only material disclosed.
+For example, Volume 1 covers July 15–16 Turns despite being saved October 4.
+
 ## November 6 — human reading overhaul
 
 Calder rejected the former interface after using it. The revised app leads with

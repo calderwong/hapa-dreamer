@@ -71,6 +71,51 @@ and averages remain limited by the source capture, not claims about all human wo
 Saved metric definitions are versioned so reclassification cannot appear as an
 ordinary day-to-day inventory change. Existing raw observation history remains.
 
+## Chapter and Volume subject chronology — November 6
+
+The primary history for Chapters and Volumes is now **Turn dates covered**.
+Semantic Chapters resolve their `first_turn`/`last_turn` against their own pinned
+`reading_edition`, never against whichever Turn edition is currently newest.
+Campaign Volumes resolve their frozen `chapter_refs` through the native packet's
+exact `HTLN1` pointers. These campaign chapter inputs are distinct from the
+semantic Chapter collection. The resolver uses input-message dates and the same
+attribution recognizers as Turn metrics, preserving automation/context coverage.
+
+For each day, Monday–Sunday week or calendar month, count a Chapter/Volume once
+if it contains a dated Turn in that period. Overlapping records share distinct
+Turn-reference counts within the period. References to different pinned editions
+remain different references, not a claim of deduplicated human events. Weekly
+and monthly record counts are computed from membership, not sums of daily counts.
+A record spanning periods appears in each relevant period; empty intervening
+periods are not filled. Word totals describe the matching summaries, not when
+those words were authored. Date-range filtering selects period start dates.
+
+Each record now exposes `turn_start`, `turn_end`, dated/undated Turn counts,
+missing-link counts, execution-unit counts and `source_days`. The individual
+reader leads with that chronology; its inspection log is secondary. Save dates
+remain explicit as `saved_at`, plus the **Volumes saved** and **Edition save
+history** tabs. Chapter save time is its edition timestamp; an unrecorded original
+chapter-creation time is not inferred. Today's panel now describes coverage of
+Turns taken today, separately from records saved today.
+
+Live coverage: 6,077/7,477 Chapters and 2,137/2,587 Volumes have dated Turns.
+There are 1,400 Chapters and 450 Volumes without resolved Turn dates; 197 Volumes
+are partially dated. All referenced Turn links resolved at verification. Undated
+Turn memberships and execution-only inputs stay visible without assigning a
+creation/save date as a substitute. Volume 1 illustrates the distinction: its
+19 dated Turns occur July 15–16, while the volume was saved October 4.
+
+The first Volume pass reads 430 frozen packets (about 42 MB, bounded to 64 MiB) and
+pinned Turn metadata. Numeric results reuse the existing 12 MiB-per-source and
+24 MiB shared metric allocation; no packet/corpus copy. Initial measured pass:
+chapters 0.84 s, volumes 2.23 s; raw result payloads 2.44 MB / 1.32 MB. Immutable publication
+and edition signatures reuse accepted chronology on subsequent five-minute
+checks. New saved publications or semantic editions invalidate only that group's
+cache. Native workers and capture remain untouched. Tests cover pinned versus
+newest editions, overlapping membership, undated/missing links, separate save
+dates, and immutable packet reuse. Both rendered history modes and the Volume 1
+reader were verified; this does not complete broader capture/history coverage.
+
 ## Refresh and history
 
 The browser checks measurements every 15 seconds. The server admits one bounded
@@ -93,8 +138,8 @@ counts can still be current: successful observation is not new creative work.
 | Area | Current measurement and detail | Historical basis |
 |---|---|---|
 | Turns | Latest native Ledger T units by input origin; conversation/input/response words and per-record classification; automation/context retained separately | Human message source dates plus a separate measurement log; undated and unanswered coverage retained |
-| Chapters | Latest native semantic edition, chapter summary words and Turn spans | Native saved-edition counts/words; individual observation log stays separate |
-| Volumes | Saved campaign volume prose words and chapter memberships | Native save dates and daily inventory; memberships can overlap |
+| Chapters | Latest native semantic edition, chapter summary words and Turn spans | Pinned source Turn dates and per-record coverage; native edition-save history and observation logs stay separate |
+| Volumes | Saved campaign volume prose words and chapter memberships | Pinned source Turn dates with distinct period membership; native save dates retained separately |
 | Nodes | Second Brain node registry; mapped canonical repository roots and physical source LOC per root | Separate measurement log; older broad filesystem inventory stays separate |
 | Boards | All registered Overwatch projects and live logs, Done and open counts per board | Creation/completion events plus daily inventory; repeated completion transitions are labeled |
 | Cards | Turn/Wisdom/library/Dreamer sources; native Builder Avatar, Item and Tarot stores, plus saved Hell Week designs (planned totals excluded); types and media references | Native creation dates where present; daily source/type and inventory observations |

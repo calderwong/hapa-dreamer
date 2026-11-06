@@ -136,13 +136,9 @@ def turns(app):
 
 
 def chapters(app):
-    with dbread(path(app,'turns-ledger')) as db:
-        ed=db.execute('SELECT edition,recorded_at FROM semantic_editions ORDER BY seq DESC LIMIT 1').fetchone()
-        rows=db.execute("SELECT n.key,json_extract(n.value,'$.name') name,json_extract(n.value,'$.summary') summary,json_extract(n.value,'$.first_turn') first_turn,json_extract(n.value,'$.last_turn') last_turn FROM semantic_editions s,json_each(s.document_json,'$.chapters') n WHERE s.edition=?",(ed['edition'],))
-        items=[{'id':str(r['key']),'name':'Chapter '+str(int(r['key'])+1),'turns':r['last_turn']-r['first_turn']+1 if r['last_turn'] is not None and r['first_turn'] is not None else None,'words':words(r['summary'])} for r in rows]
-    from .metrics_history import chapter_history
-    history=chapter_history(app)
-    return result([metric('count','Chapters',len(items)),metric('words','Chapter words',sum(i['words'] for i in items),'words'),metric('turn_average','Turns / chapter',round(sum(i['turns'] or 0 for i in items)/max(1,len(items)),1),'Turns/chapter')],items,scope='Latest Ledger semantic chapter edition; provisional summaries/indexes. Word count measures chapter summary prose, excluding source transcripts and metadata.',source_at=ed['recorded_at'],coverage={'edition':ed['edition']},columns=['name','turns','words'],**history)
+    from .metrics_chronology import chapters as collect_chapters
+    return collect_chapters(app)
+
 
 def text_fields(v):
     if isinstance(v,str):return v
@@ -151,14 +147,9 @@ def text_fields(v):
     return ''
 
 def volumes(app):
-    items=[];daily=defaultdict(Counter)
-    with dbread(path(app,'turns-library')) as db:
-        for row in db.execute("SELECT batch_id,saved_at,json_extract(result,'$.volumes') volumes FROM batches WHERE status='saved'"):
-            for v in json.loads(row['volumes'] or '[]'):
-                prose=' '.join(text_fields(v.get(k)) for k in ['title','scope','summary','why_read','claims','questions','uncertainties'])
-                item={'id':v['edition_ref'],'name':'Volume '+str(len(items)+1),'chapters':len(v.get('chapter_refs',[])),'words':words(prose),'date':day(row['saved_at'])};items.append(item)
-                if item['date']:daily[item['date']].update(volumes=1,words=item['words'],chapter_memberships=item['chapters'])
-    return result([metric('count','Volume records',len(items)),metric('words','Volume words',sum(i['words'] for i in items),'words'),metric('chapter_average','Chapters / volume',round(sum(i['chapters'] for i in items)/max(1,len(items)),1),'chapters/volume')],items,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Saved native Volume campaign editions. Words count authored prose fields; chapter memberships may overlap. These are synthesis records, not necessarily full-length books.',columns=['name','date','chapters','words'],activity_basis='Native volume save date, Pacific calendar day')
+    from .metrics_chronology import volumes as collect_volumes
+    return collect_volumes(app)
+
 
 def brain(app):
     p=path(app,'second-brain-chats');metrics=[];items=[];daily=defaultdict(Counter)

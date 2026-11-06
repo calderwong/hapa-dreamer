@@ -97,14 +97,14 @@ class MetricsTests(unittest.TestCase):
             for seq,stamp,n in [(1,'2026-09-27T10:00:00Z',1),(2,'2026-09-28T00:00:00Z',2),(3,'2026-09-28T10:00:00Z',3)]:
                 chapters=[{'name':'Chapter','summary':'two words','first_turn':1,'last_turn':2}]*n
                 db.execute('INSERT INTO semantic_editions VALUES(?,?,?,?)',(seq,str(seq),stamp,json.dumps({'chapters':chapters})))
-        with patch.object(metrics,'path',return_value=source):value=metrics.chapters(self.app)
+        with patch('dreamer.metrics_chronology.path',return_value=source),patch('dreamer.metrics_history.path',return_value=source):value=metrics.chapters(self.app)
         with patch.object(metrics,'now',return_value='2026-11-06T20:00:00Z'):metrics.save(self.app,'chapters',value)
         group=metrics.get(self.app,'chapters')['groups'][0]
         self.assertEqual([(r['day'],r['count'],r['words']) for r in group['source_history']],[('2026-09-27',2,4),('2026-09-28',3,6)])
         self.assertEqual(group['history'][0]['day'],'2026-11-06')
         self.assertEqual(group['activity'],[])
         # Immutable edition aggregates are reused on the next source check.
-        with patch.object(metrics,'path',return_value=source):again=metrics.chapters(self.app)
+        with patch('dreamer.metrics_chronology.path',return_value=source),patch('dreamer.metrics_history.path',return_value=source):again=metrics.chapters(self.app)
         self.assertEqual(again['source_history'],value['source_history'])
 
 if __name__=='__main__':unittest.main()
