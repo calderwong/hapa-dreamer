@@ -1,10 +1,31 @@
 # Native Turn Miner capture integration
 
 Status: explicit finite Codex capture is connected through UI/API/CLI and the
-existing native importer; live corpus qualification and other source acquisition
-remain open. Source owner is Hapa Turns Ledger. No source corpus is copied into
+existing native importer; the admitted real Codex scope is qualified. Other source
+acquisition retains its explicit coverage dispositions. Source owner is Hapa Turns Ledger. No source corpus is copied into
 Dreamer. The current contract below supersedes older dispatch-status notes; prior
 repair evidence remains dated history. Restoration work remains deferred.
+
+## Incremental capture acceptance — November 5
+
+DRM-04's unchanged criteria are met: only admitted changed scope passes through
+the native owner; replay preserves accepted units; partial tails and two injected
+commit interruptions retain cursors/results. Retained native `tests/test_bulk.py`
+qualifies frozen byte ceilings, successor ownership of incomplete tails, exact
+keyed replay and two interruptions. Those source/test files are unchanged from
+the qualified native revision; no import or test suite was repeated for closure.
+
+Current readback of the real admitted run confirms257 files,2,318,936,888 processed
+bytes,724 committed batches,11,340 added messages, zero source issues/attempts and
+the exact saved cycle handoff. App history was unchanged by inspection. The native
+package registration has evolved since capture, while owner/database/source identity
+matches and the current registration verifies. Its historical completed receipt
+does not renew execution authority. Proof: workspace
+`outputs/hapa-dreamer/capture-current-acceptance.json`.
+
+This closes finite capture dispatch, not all-source freshness, further chat growth,
+reading publication, mining, independent protection or full application release.
+Those claims retain their own source evidence and coverage/acceptance boundaries.
 
 ## Start, follow and stop capture — November5
 
