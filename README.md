@@ -66,6 +66,14 @@ watermarks and conditional estimates. Checks never masquerade as advancement;
 unknown protection and billing remain explicit. See [run telemetry](docs/RUN_TELEMETRY.md).
 
 Canonical source: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`.
+
+Finite Photos/video deltas and the connected media → Lore/Cards → Narrative
+workflow now have [scoped acceptance](docs/MEDIA_NARRATIVE_ACCEPTANCE.md).
+Video metadata discovery advances persistent pages; earlier failed requests stay
+visible. Existing real Turn/Library/media editions, frozen collections and the
+380-word synopsis were read back exactly. This does not imply whole-library
+coverage, independent backup, paid artwork or full application release.
+
 Board: [Hapa Dreamer](http://127.0.0.1:5181/?project=hapa-app-hapa-dreamer).
 Requirements: [version 0.2](docs/REQUIREMENTS.md). Dashboard: [design](docs/DASHBOARD_DESIGN.md).
 

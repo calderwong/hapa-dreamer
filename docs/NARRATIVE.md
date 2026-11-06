@@ -1,6 +1,8 @@
 # Narrative ledger and curation
 
-Status: implementation in progress. Dreamer owns private narrative drafts,
+Status: local ledger, curation and cycle integration delivered; whole-app release
+and independent human qualification remain separate. See
+[media/Narrative acceptance](MEDIA_NARRATIVE_ACCEPTANCE.md). Dreamer owns private narrative drafts,
 hierarchy manifests and synopsis editions. Native Turns, Library interpretations
 and canon remain at their existing owners. Accept means accepted for this local
 narrative, not factual verification, canon promotion or native publication.

@@ -1,0 +1,31 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-readme-v1",
+      "title": "Hapa Dreamer",
+      "path": "README.md"
+    },
+    {
+      "slug": "hapa-dreamer-docs-implementation-status-v1",
+      "title": "Hapa Dreamer implementation status",
+      "path": "docs/IMPLEMENTATION_STATUS.md"
+    },
+    {
+      "slug": "hapa-dreamer-media-v1",
+      "title": "Hapa Dreamer native media discovery and cultivation",
+      "path": "docs/MEDIA.md"
+    },
+    {
+      "slug": "hapa-dreamer-narrative-v1",
+      "title": "Hapa Dreamer Narrative ledger and curation",
+      "path": "docs/NARRATIVE.md"
+    },
+    {
+      "slug": "hapa-dreamer-media-narrative-acceptance-v1",
+      "title": "Hapa Dreamer finite media and maintained Narrative acceptance",
+      "path": "docs/MEDIA_NARRATIVE_ACCEPTANCE.md"
+    }
+  ]
+}

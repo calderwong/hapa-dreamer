@@ -1,8 +1,10 @@
 # Native media discovery and cultivation
 
 November 5, 2026 · selected evidence and finite native backup/index integration
-are deployed. Full delta/repeated-resume and recurring cultivation acceptance
-remain open (DRM-33/34).
+are deployed. Finite delta, clean-checkpoint continuation and selected cultivation
+are qualified; see [criterion-by-criterion acceptance](MEDIA_NARRATIVE_ACCEPTANCE.md).
+Whole-library freshness, unattended scheduling and independent protection remain
+separate from these finite outcomes.
 Raw Library owns originals, catalog, inference, reviews and delivery controls.
 Dreamer reads its registered catalog without importing or initializing Raw Library.
 
@@ -51,9 +53,19 @@ exited/released; historical tables/config/controls were unchanged. Proofs are
 387 application checks and48 native checks pass; the real synthetic one-shot
 launch proof returned to its process/temp baseline. The bounded native graph,
 shared reservations and full-round forecast limitations are in Raw Library's
-`dreamer_ingest/DELTAS.md`. Video discovery, complete-round throughput and generic
+`dreamer_ingest/DELTAS.md`. Complete-round throughput and generic
 mid-leaf crash resumption remain unqualified. Clean checkpoint continuation is
 qualified as described above. No recurring schedule was added.
+
+Video discovery now has two real16-item pages, cursor0→16→32 of27,538 known
+identities. The second page did not repeat the census or observations. Execution
+took22.499s and17.693s; PhotoKit leaf time was5.112s and0.136s. The metadata DB used
+3,973,120bytes. A native call-folder accounting mismatch was fixed without changing
+the accountant or its budgets; the failed request remains in history. Actual Media
+→ latest request shows completion, cursor, metadata dispositions and consumed
+lease, keeping verified indexing at zero for discovery-only work. Native controls
+and media history stayed unchanged; an independently scheduled old-cycle timestamp
+update is explicitly recorded. See the acceptance document for exact limits.
 
 The real candidate then completed selected revision delivery in119.941s:
 3,776,187-byte current original freshly verified externally, newer metadata

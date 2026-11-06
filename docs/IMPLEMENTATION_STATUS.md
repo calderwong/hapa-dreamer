@@ -2,6 +2,26 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
+## Finite media and Narrative acceptance — November 5
+
+The remaining live video-discovery gap exposed a native call-directory accounting
+mismatch. The adapter now uses the existing Video Current call layout for new
+video manifests, preserving historical receipt paths and the failed request.
+Thirteen focused owner/continuation checks passed; two real16-item pages advanced
+0→16→32 without a repeated census, media copy or inference. Both jobs exited and
+were released. Existing media history/configuration/controls stayed unchanged;
+the native scheduler's separate expired-cycle timestamp update is disclosed.
+
+Current readback also verified19 exact saved editions across real Turn, Library
+and media cultivation, frozen Chapter/Book/Volume membership and the selected
+380-word synopsis. Earlier editions and attributed fidelity reviews remain intact.
+The unchanged Narrative/media source keeps its retained tests and browser evidence;
+no broad suite was repeated. [Acceptance mapping](MEDIA_NARRATIVE_ACCEPTANCE.md)
+supports DRM-33/34/37/38 without changing their criteria or dependencies. This is
+finite, selected, agent-assisted qualification; native Card publication, full
+dashboard/release and independent human acceptance remain separate. Restoration
+stays deferred.
+
 ## Shared run telemetry delivered — November 5
 
 **DRM-44 is Done; current board38 done /8 in progress /6 backlog.**
