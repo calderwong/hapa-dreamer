@@ -28,9 +28,22 @@ const fs=require('node:fs/promises'),path=require('node:path'),{pathToFileURL}=r
  try{
   const readApi={origin:async()=>({ok:true,outboxPath})};
   const absent=await publicationState(profile,readApi,recovered.receipt,recovered.source);assert.equal(absent.state,'not_staged');
-  const staged=origin.stageCustodiedDesign({id:recovered.nativeCardId,title:'Exact design',summary:'Fixture',createdAt:recovered.receipt.createdAt,sourceKind:'reviewed_design',visibility:'private',custody:recovered.receipt,reviewedDesign:{source:recovered.source}});
+  const deps={engine,api:{...api,...readApi},publicationRoot:profile,origin};
+  const staged=await custody({...opts,action:'stage'},deps);
+  assert.equal(staged.publication.state,'pending');assert.equal(staged.publication.delivery.sent,0);
+  const selection={eventId:staged.publication.eventId,eventDigest:staged.publication.eventDigest};
+  await assert.rejects(custody({...opts,action:'stage'},deps),/already has a native event/);
+  await assert.rejects(custody({...opts,action:'send',selection:{...selection,eventDigest:'wrong'}},deps),/event changed/);
   const health=origin.health(),pending=await publicationState(profile,readApi,recovered.receipt,recovered.source);assert.equal(pending.state,'pending');assert.equal(pending.durableAcknowledgement,false);assert.deepEqual(origin.health(),health);
-  await origin.uploadExact(staged.event.event_id,staged.event.digests.event,async()=>new Response(JSON.stringify({results:[{event_id:staged.event.event_id,durable:true,outcome:'accepted',ledger_position:31}]})));
+  for(let i=0;i<2;i++){
+   const lost=await custody({...opts,action:'send',selection},{...deps,fetchImpl:async()=>{throw Error('Lost exact acknowledgement');}});
+   assert.equal(lost.publication.durableAcknowledgement,false);assert.equal(lost.publication.delivery.status.attempts,i+1);
+  }
+  const sent=await custody({...opts,action:'send',selection},{...deps,fetchImpl:async(url,options)=>{
+   const events=JSON.parse(options.body).events;assert.equal(events.length,1);assert.equal(events[0].event_id,selection.eventId);assert.equal(events[0].visibility,'private');
+   return new Response(JSON.stringify({results:[{event_id:selection.eventId,durable:true,outcome:'idempotent_duplicate',ledger_position:31}]}));
+  }});assert.equal(sent.publication.durableAcknowledgement,true);
+  const replay=await custody({...opts,action:'send',selection},{...deps,fetchImpl:async()=>{throw Error('Acknowledged event must not dispatch');}});assert.equal(replay.publication.delivery.sent,0);
   const ack=await publicationState(profile,readApi,recovered.receipt,recovered.source);assert.equal(ack.durableAcknowledgement,true);assert.equal(ack.ledgerPosition,31);assert.equal(ack.visibility,'private');
   await assert.rejects(publicationState(profile,readApi,recovered.receipt,{...recovered.source,digest:'f'.repeat(64)}));
   await assert.rejects(publicationState(profile,{origin:async()=>({outboxPath:'/wrong-owner'})},recovered.receipt,recovered.source));

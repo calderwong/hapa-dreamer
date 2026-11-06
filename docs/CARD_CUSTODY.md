@@ -29,8 +29,79 @@ It verifies the Card/core/source and immutable event commitments, then requires 
 exact durable acknowledgement with a positive ledger cursor. Missing publication
 is **not staged**; unavailable or mismatched evidence is not acknowledged. Earlier
 unacknowledged origin events are counted, including the first blocking sequence.
-This read uploads nothing. Native staging/sending is not yet exposed by Dreamer;
-finishing that writer journey remains open under DRM08/40.
+This read uploads nothing. Explicit selected staging/sending now shares this
+service, as described below. Live publication acceptance remains open under DRM08.
+
+## Selected staging and delivery — November 5
+
+The same UI/API/CLI action accepts `stage` and `send`. Both require a fresh
+successful origin check, current source/queue admission, the original handoff
+deadline, pinned owner code and an enabled `card-publication.json` registration.
+Each design retains at most three staging and three sending attempts. Intent
+commits before dispatch; an interrupted action requires a new exact check.
+Neither action resumes Hell Week or generates artwork. Existing origins, designs,
+prompts, illustration plans and previous attempts retain their identities.
+
+Stage verifies the exact native core against the frozen design and calls Builder's
+`AvatarOverwindOrigin.stageCustodiedDesign` with private visibility and the saved
+six-field design. It creates one native event without changing Items. Send freezes
+the observed event ID/digest, checks them again in the child and calls only
+`uploadExact`. Earlier unacknowledged events hold selected sending. The global
+sync method is never called. A separate native outbox read verifies the resulting
+event/core/source/digests and acknowledgement before the queue projects it.
+
+The controls show registration holds even while disabled. Publication attempts
+remain visible alongside custody attempts, including lost responses and exact
+reconciliation. A successful action response means its readback was obtained;
+only `publication.durableAcknowledgement` proves delivery. A pending or failed
+transport does not become an acknowledgement.
+
+`scripts/configure_card_publication.py` prepares the hash-pinned registration;
+default actions are empty. `--apply` saves it without native writes. `--permit`
+is for a separately established owner scope, not permission granted by the tool.
+An existing differing registration refuses replacement; reconcile it explicitly
+with its prior attempts rather than silently changing a frozen route. Current
+live scope remains held by the existing native pre-change requirement and ordered
+backlog. No restoration, backlog drain or API restart is a prerequisite for
+completing this source integration.
+
+Static process review: reuse Dreamer's one `card-custody` Node child, no new
+children/workers or shell, no inherited Node options. Existing parent60s timeout,
+75s lease and TERM2s/KILL2s cleanup apply. Stage/send use the frozen packet and
+metadata-only core API; no external disk probe. API calls remain5s, selected
+upload10s and32KiB response, with15s reserved after initial validation. One event
+at most per action, three attempts per kind, no automatic retry. Existing native
+and queue transactions preserve results; interrupted sends reconcile that same
+event, never manufacture a replacement Card or sequence.
+
+Working set remains Dreamer's128MiB aggregate admission; packets are reused,
+event payload512KiB maximum, publication record256KiB, receipt32KiB. This adds no
+media bytes or native quota retrofit. Tests use one disposable native outbox and
+the existing synthetic custody fixture, under2MiB. Native live writes remain
+disabled until its existing change boundary is qualified. Scope is one selected
+design, not a backlog forecast. Prior live metadata checks took0.282–0.795s;
+send timing is not yet measured live. The unchanged owner ordered-delivery tests
+are reused; targeted integration checks cover the new caller and journal.
+
+Qualification: three publication-journal cases and seven affected custody cases
+pass, including the real native synthetic import/core/outbox fixture. The new
+caller stages one private event, preserves two failed sends, acknowledges that
+same event, and refuses changed event selection; already acknowledged delivery
+sends nothing. Parent tests cover lost stage/send responses, required readback,
+queue projection, pause, expired admission and the earlier-event hold. JavaScript
+syntax checks pass. No unchanged broad suite was repeated.
+
+The updated app is served at8824. Browser Cards → Inspect native Card origin
+shows the actual Sixfold Lens receipt, disabled selected stage/send controls and
+the explicit owner hold. Read-only current native inspection still reports
+head2948 / acknowledged1513 /1435 earlier unacknowledged events, first1514;
+the selected Card remains `not_staged`. Queue digest and699-event head stayed
+unchanged through deployment and observation; no native attempt was consumed.
+The first replacement launch encountered an occupied bind with no listener found;
+after inspection and elapsed release time, the same launcher succeeded. No
+native service was restarted. Evidence: `card-publication-integration.json`.
+This is source/fixture integration and a served held-state UI, not live staging,
+subscriber acknowledgement, human acceptance or DRM08 completion.
 
 ## Bounded execution and interruption
 

@@ -1,9 +1,23 @@
-"""Explicit design-only native Card birth; artwork/publication remain separate."""
+"""Exact native Card birth, staging and selected delivery; no artwork dispatch."""
 import json,re,time
 from pathlib import Path
 from . import card_owner
 from .knowledge import sha
 from .store import Refusal,digest,encoded,now
+
+PUBLICATION_FILES={'server/avatar-overwind-origin.mjs','server/avatar-overwind-subscriber.mjs'}
+
+
+def publication_configuration(app,action=None):
+    p=app.store.root/'card-publication.json'
+    if p.is_symlink() or not p.is_file() or p.stat().st_size>16384:raise Refusal('publication_unconfigured','Selected publication is not enabled: the native owner change boundary and delivery scope still need qualification.')
+    c=json.loads(p.read_text());owner=card_owner.configuration(app)
+    if set(c)!={'files','actions','reason'} or set(c['files'])!=PUBLICATION_FILES or not isinstance(c['actions'],list) or any(x not in {'stage','send'} for x in c['actions']) or not isinstance(c['reason'],str) or not c['reason'].strip():raise Refusal('publication_owner_changed','Publication registration is invalid.')
+    for name,expected in c['files'].items():
+        f=Path(owner['root'])/name
+        if f.resolve()!=f or not f.is_file() or f.stat().st_size>1024*1024 or sha(f.read_bytes())!=expected:raise Refusal('publication_owner_changed','Native publication code changed; reconcile the selected route.')
+    if action is not None and action not in c['actions']:raise Refusal('publication_held',c['reason'])
+    return c
 
 
 def configuration(app):
@@ -21,6 +35,7 @@ def configuration(app):
 def invoke(m,c,ordinal,action):
     owner=m['owner_config'];packet=json.loads((Path(m['folder'])/'packet.json').read_text());expected=packet['cards'][ordinal]
     argv=[owner['node'],str(Path(__file__).resolve().parents[1]/'scripts/builder_custody.cjs'),owner['root'],owner['profile'],str(Path(m['folder'])/'packet.json'),str(ordinal),action,c['api_base'],m['author']]
+    if action in {'stage','send'}:argv.append(encoded(c['publication_selection']))
     def validate(r):
         if (r.get('ok') is not True or r.get('owner')!='hapa-avatar-builder' or r.get('id')!=m['native_run'] or r.get('packetHash')!=m['packet_sha256'] or r.get('action')!=action or r.get('source')!=expected['record'] or r.get('promptSha256')!=expected['prompt_sha256'] or r.get('nativeDispatch') is not False or type(r.get('exists')) is not bool or len(encoded(r).encode())>16384):raise Refusal('custody_receipt_mismatch','Native custody readback differs from the selected design.')
         native=m['native_run']+'-card-'+sha((expected['record']['id']+':'+str(expected['record']['revision'])).encode())[:20]
@@ -35,7 +50,7 @@ def invoke(m,c,ordinal,action):
 
 def operate(app,p,key):
     action=p.get('action');source=p.get('source')
-    if action not in {'check','create'} or not isinstance(source,dict):raise Refusal('invalid_custody_action','Choose a design and check or create its native origin.',400)
+    if action not in {'check','create','stage','send'} or not isinstance(source,dict):raise Refusal('invalid_custody_action','Choose an exact design and check, create, stage or send it.',400)
     with app.store.connect() as db:
         old=db.execute('SELECT * FROM requests WHERE id=?',(key,)).fetchone()
         if old:
@@ -54,14 +69,25 @@ def operate(app,p,key):
         if not (u.get('receipt') or {}).get('fresh'):raise Refusal('design_import_required','Import and read back the exact native designs first.')
         entries=u.setdefault('custody',{});entry=entries.setdefault(source['id'],{'source':source,'owner_config':c,'attempts':[],'checks':0,'state':'unobserved'})
         if entry['source']!=source or entry['owner_config']!=c:raise Refusal('custody_owner_changed','The exact custody route or design changed.')
-        if action=='create':
+        if action!='check':
             from .queue_control import require_admission
             require_admission(db,m['illustration_run'],source['id'])
             from .lineage import require_current
             require_current(app,db,{'kind':'record',**source});require_current(app,db,{'kind':'record',**m['record']})
-            if entry['state']!='ready' or clock-entry.get('checked_at',0)>60:raise Refusal('fresh_check_required','Check the exact native origin before creation; unresolved writes require readback.')
-            if len(entry['attempts'])>=3 or clock>=m['deadline']:raise Refusal('custody_budget_exhausted','The saved creation allowance or handoff deadline is exhausted.')
-            entry['attempts'].append({'request_key':key,'at':now(),'state':'intent_recorded'})
+            required='ready' if action=='create' else 'origin_verified'
+            if entry['state']!=required or clock-entry.get('checked_at',0)>60:raise Refusal('fresh_check_required','Check the exact native origin before writing; unresolved writes require readback.')
+            attempts=entry['attempts'] if action=='create' else entry.setdefault('publication_attempts',[])
+            if sum(1 for x in attempts if x.get('action','create')==action)>=3 or clock>=m['deadline']:raise Refusal('custody_budget_exhausted','The saved action allowance or handoff deadline is exhausted.')
+            if action in {'stage','send'}:
+                pc=publication_configuration(app,action)
+                prior=entry.get('publication_config')
+                if prior is not None and prior!=pc:raise Refusal('publication_owner_changed','The publication route changed since this design was admitted.')
+                pub=(entry.get('receipt') or {}).get('publication',{})
+                if action=='stage' and pub.get('state')!='not_staged':raise Refusal('publication_state_changed','Only a verified unstaged design can be staged; inspect its existing event.')
+                if action=='send' and (pub.get('state')!='pending' or pub.get('precedingUnacknowledged')!=0 or not pub.get('eventId') or not pub.get('eventDigest')):raise Refusal('publication_order_held','Selected delivery requires its pending exact event and no earlier unacknowledged origin events.')
+                entry['publication_config']=pc
+                c={**c,'publication_selection':{k:pub.get(k) for k in ('eventId','eventDigest')}}
+            attempts.append({'request_key':key,'action':action,'at':now(),'state':'intent_recorded'})
         else:
             if entry['checks']>=12:raise Refusal('custody_checks_exhausted','Twelve custody checks consumed; inspect the unresolved delivery.')
             entry['checks']+=1
@@ -78,7 +104,9 @@ def operate(app,p,key):
         state='awaiting_receipt' if failure else ('origin_verified' if report['exists'] else 'ready')
         entry.update(state=state,receipt=report,error=failure,observed_at=now(),elapsed_seconds=round(time.monotonic()-started,6));u['lease_until']=0
         if action=='check' and not failure:entry['checked_at']=time.time()
+        elif action!='check':entry['checked_at']=0
         if action=='create':entry['attempts'][-1].update(state='uncertain' if failure else state)
+        elif action in {'stage','send'}:entry['publication_attempts'][-1].update(state='uncertain' if failure else report['publication']['state'])
         if report and report['exists']:
             qid=admitted['manifest']['illustration_run']+':'+source['id'];row=db.execute('SELECT body FROM queue WHERE id=?',(qid,)).fetchone()
             body=json.loads(row[0]);body['custody_receipt']={**report,'handoff':rid,'observed_at':entry['observed_at']}

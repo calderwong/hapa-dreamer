@@ -1,4 +1,4 @@
-// One exact design -> native origin API. No artwork, Item publication or pause changes.
+// One exact design -> native custody API / native selected outbox methods.
 const fs=require('node:fs/promises'),path=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const canonical=x=>JSON.stringify(sort(x));
@@ -63,8 +63,8 @@ async function publicationState(root,api,receipt,source){
   return {...base,eventId:row.event_id,eventDigest:row.event_digest,originSequence:Number(row.origin_sequence),revision:Number(row.revision),visibility:event.visibility,durableAcknowledgement:acknowledged,ledgerPosition:acknowledged?cursor:null};
  }finally{db.close();}
 }
-async function custody({root,profile,packet,ordinal,action,apiBase,author},dependencies={}){
- const started=Date.now();if(!['check','create'].includes(action)||!Number.isInteger(ordinal)||ordinal<0||typeof author!=='string'||!author.trim()||author.length>200)throw Error('Invalid exact custody action.');
+async function custody({root,profile,packet,ordinal,action,apiBase,author,selection={}},dependencies={}){
+ const started=Date.now();if(!['check','create','stage','send'].includes(action)||!Number.isInteger(ordinal)||ordinal<0||typeof author!=='string'||!author.trim()||author.length>200)throw Error('Invalid exact custody action.');
  const raw=await bounded(packet,512*1024),{validate}=require(path.join(root,'electron/hell-week-reviewed-designs.cjs')),spec=validate(raw);
  if(ordinal>=spec.cards.length)throw Error('Design ordinal outside frozen set.');
  const dir=path.join(profile,'Hell Week Runs',spec.id);if(await fs.realpath(dir)!==dir)throw Error('Native run directory redirected.');
@@ -93,15 +93,36 @@ async function custody({root,profile,packet,ordinal,action,apiBase,author},depen
   receipt=verifyReceipt(await api.get(card.id),card.id,revision,snapshot);
   if(canonical(receipt)!==canonical(saved.receipt))throw Error('Native creation and readback disagree; reconcile without another write.');
  }
+ const publicationRoot=dependencies.publicationRoot||root;
  let publication={state:'origin_required',durableAcknowledgement:false};
- if(receipt)try{publication=await publicationState(root,api,receipt,expected.source);}catch(e){publication={state:'unavailable',durableAcknowledgement:false,reason:require(path.join(root,'electron/hell-week-generation.cjs')).safeError(e)};}
+ if(receipt)try{publication=await publicationState(publicationRoot,api,receipt,expected.source);}catch(e){publication={state:'unavailable',durableAcknowledgement:false,reason:require(path.join(root,'electron/hell-week-generation.cjs')).safeError(e)};}
+ if(['stage','send'].includes(action)){
+  if(!receipt||publication.state==='unavailable'||Date.now()-started>30000)throw Error('Verified origin/publication and sufficient commit/readback reserve required.');
+  if(action==='send'&&(publication.eventId!==selection.eventId||publication.eventDigest!==selection.eventDigest||!selection.eventId||!selection.eventDigest))throw Error('Selected native publication event changed; inspect before sending.');
+  if(action==='stage'&&publication.state!=='not_staged')throw Error('This design already has a native event; inspect it instead of restaging.');
+  // Reuse the canonical owner core, never SQL writes or the global sync route.
+  const {AvatarOverwindOrigin}=await import(pathToFileURL(path.join(root,'server/avatar-overwind-origin.mjs')).href);
+  const {resolveOverwindToken}=await import(pathToFileURL(path.join(root,'server/avatar-overwind-subscriber.mjs')).href);
+  const file=path.join(publicationRoot,'data/overwind/origin-outbox.sqlite3'),status=await api.origin();
+  if(status.outboxPath!==file||await fs.realpath(file)!==file)throw Error('Exact native outbox identity required.');
+  const origin=dependencies.origin||new AvatarOverwindOrigin({dbPath:file,token:action==='send'?resolveOverwindToken({}):''});
+  let delivery;
+  try{
+   if(action==='stage'){
+    const staged=origin.stageCustodiedDesign({...card,createdAt:receipt.createdAt,visibility:'private',custody:receipt,design:native.design,
+     reviewedDesign:{source:expected.source,promptSha256:expected.promptSha256,packetHash:spec.packetHash}});
+    delivery={created:staged.created,sent:0};
+   }else delivery=await origin.uploadExact(selection.eventId,selection.eventDigest,dependencies.fetchImpl);
+  }finally{if(!dependencies.origin)origin.close();}
+  publication={...await publicationState(publicationRoot,api,receipt,expected.source),delivery};
+ }
  return {ok:true,owner:'hapa-avatar-builder',id:spec.id,packetHash:spec.packetHash,action,source:expected.source,nativeCardId:card.id,
   promptSha256:expected.promptSha256,semanticSnapshotDigest:snapshotDigest,created,exists:!!receipt,receipt,
   artworkState,publication,nativeDispatch:false};
 }
 if(require.main===module){
  if(process.env.HAPA_DREAMER_ROLE!=='card-custody')throw Error('Explicit custody worker role required.');
- const [root,profile,packet,index,action,apiBase,author,...extra]=process.argv.slice(2);if(extra.length)throw Error('Unexpected arguments.');
- custody({root,profile,packet,ordinal:Number(index),action,apiBase,author}).then(r=>console.log(JSON.stringify(r))).catch(e=>{const {safeError}=require(path.join(root,'electron/hell-week-generation.cjs'));console.error(JSON.stringify({ok:false,error:safeError(e),nextAction:'Inspect the exact saved design and reconcile; do not replay creation.'}));process.exitCode=1;});
+ const [root,profile,packet,index,action,apiBase,author,selected,...extra]=process.argv.slice(2);if(extra.length||selected?.length>2048)throw Error('Unexpected arguments.');
+ custody({root,profile,packet,ordinal:Number(index),action,apiBase,author,selection:selected?JSON.parse(selected):{}}).then(r=>console.log(JSON.stringify(r))).catch(e=>{const {safeError}=require(path.join(root,'electron/hell-week-generation.cjs'));console.error(JSON.stringify({ok:false,error:safeError(e),nextAction:'Inspect the exact saved design and reconcile; do not replay writes.'}));process.exitCode=1;});
 }
 module.exports={custody,semanticCard,verifyReceipt,client,publicationState};

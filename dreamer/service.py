@@ -664,6 +664,12 @@ class Dreamer:
                     if m['kind']=='card_owner_delivery':
                         from .card_owner import verify_files
                         verify_files(m);run['prepared_packet']=json.loads((Path(m['folder'])/'packet.json').read_text())
+                        from .card_custody import publication_configuration
+                        try:
+                            pc=publication_configuration(self)
+                            run['publication_capability']={'actions':pc['actions'],'reason':pc['reason']}
+                        except (Refusal,OSError,ValueError) as exc:
+                            run['publication_capability']={'actions':[],'reason':str(exc)}
                     elif m['kind']=='board_delivery':
                         from .board_delivery import verify_files
                         verify_files(m);run['prepared_event']=json.loads((Path(m['folder'])/'event.json').read_text())

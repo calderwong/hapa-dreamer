@@ -36,6 +36,10 @@ An imported design can now **Check native Card origin** and **Create native Card
 origin** before artwork. Its verified Builder identity appears in the saved queue;
 publication and subscriber acknowledgement remain separate. See
 [design-only Card custody](docs/CARD_CUSTODY.md).
+The same panel now exposes selected private staging and exact-event sending,
+with ordered-delivery holds and durable attempt history. Live publication remains
+disabled pending the native owner's existing change boundary and backlog
+resolution; no unrelated events are sent. See [selected delivery](docs/CARD_CUSTODY.md#selected-staging-and-delivery--november-5).
 Comparison details now return from six-field designs, supporting evidence,
 native artwork and run history to the same pair/page. **Refresh comparison
 outputs** reads the latest saved receipts. The complete two-Card/two-model
