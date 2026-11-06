@@ -55,6 +55,18 @@ def route(app,m):
     return configuration(app,m.get('lane','stills'),m.get('mode','new'))
 
 
+def action_configuration(app,m,action):
+    current=route(app,m);saved=m['owner_config']
+    if current==saved:return current
+    # Inspection and an exact-job stop remain available after an explicitly
+    # registered code update. Never retarget the owner, interpreter or entrypoint,
+    # renew the frozen execution permission, or rewrite the old request manifest.
+    if (action in {'inspect','stop'} and set(current['files'])==set(saved['files'])
+            and {k:v for k,v in current.items() if k!='files'}=={k:v for k,v in saved.items() if k!='files'}):
+        return current
+    raise Refusal('media_ingest_owner_changed','The request belongs to another registered owner revision.')
+
+
 def permission(app,m):
     media_delivery.permission(app,m)
 
@@ -196,22 +208,24 @@ def advance(app,p,key):
             return json.loads(old[1])
     def intent(db):
         r=row(db,rid);m=r['manifest'];permission(app,m)
-        if route(app,m)!=m['owner_config']:raise Refusal('media_ingest_owner_changed','The request belongs to another registered owner revision.')
+        control=action_configuration(app,m,action)
         u=unpack(db.execute('SELECT * FROM units WHERE run_id=?',(rid,)).fetchone())['result']
         if u['pending'] and u['pending']['key']!=action_key and action not in {'inspect','reconcile','stop'}:raise Refusal('media_ingest_reconcile','Inspect the unfinished action before another start.')
         if action not in {'prepare','inspect','reconcile','stop'} and not u.get('receipt'):raise Refusal('media_ingest_prepare','Prepare or inspect the native request first.')
         u['pending']={'key':action_key,'action':action,'at':now()};u['error']=None
         db.execute('UPDATE units SET result=?,updated_at=? WHERE run_id=?',(encoded(u),now(),rid))
-        app.store.event(db,'media_ingest.action_intent',{'run_id':rid,'action':action},action_key)
-        return {'manifest':m}
-    m=app.store.mutation(action_key,p,intent)['manifest'];failure=None;receipt=None;found=[]
+        app.store.event(db,'media_ingest.action_intent',{'run_id':rid,'action':action,'owner_revision':digest(control)},action_key)
+        return {'manifest':m,'control_config':control}
+    saved_intent=app.store.mutation(action_key,p,intent);m=saved_intent['manifest']
+    control=saved_intent.get('control_config',m['owner_config']);failure=None;receipt=None;found=[]
     try:
-        if route(app,m)!=m['owner_config']:raise Refusal('media_ingest_owner_changed','Owner changed before dispatch.')
-        packet=Path(m['packet'])
-        if packet.resolve()!=packet or not packet.is_file() or packet.stat().st_size>8192 or hashlib.sha256(packet.read_bytes()).hexdigest()!=m['packet_digest']:raise Refusal('media_ingest_packet_changed','The frozen request packet changed.')
-        args=['prepare',str(packet)] if action=='prepare' else [action,m['native_request']]
+        if action_configuration(app,m,action)!=control:raise Refusal('media_ingest_owner_changed','Owner changed before dispatch.')
+        if action not in {'inspect','stop'}:
+            packet=Path(m['packet'])
+            if packet.resolve()!=packet or not packet.is_file() or packet.stat().st_size>8192 or hashlib.sha256(packet.read_bytes()).hexdigest()!=m['packet_digest']:raise Refusal('media_ingest_packet_changed','The frozen request packet changed.')
+        args=['prepare',m['packet']] if action=='prepare' else [action,m['native_request']]
         if action=='dispatch':args+=['--key','dreamer-'+digest(action_key)[:32]]
-        receipt=invoke(m['owner_config'],args)
+        receipt=invoke(control,args)
         if receipt.get('request_id')!=m['native_request']:raise Refusal('media_ingest_wrong_receipt','Owner receipt names a different request.')
         found=resources(app,m,receipt)
     except (Refusal,OSError,ValueError) as exc:failure=str(exc)[:2000]

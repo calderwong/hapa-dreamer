@@ -113,6 +113,39 @@ class IngestTests(unittest.TestCase):
             with self.assertRaises(Refusal):self.advance(rid,'dispatch')
         self.assertEqual(self.app.run(rid)['manifest']['native_request'],self.current['request_id'])
 
+    def test_reviewed_code_update_allows_inspection_and_stop_without_renewing_execution(self):
+        self.owner['files']={'dreamer_ingest/launch.py':'old-reviewed-code'}
+        rid=self.prepare();self.advance(rid,'prepare')
+        frozen=copy.deepcopy(self.app.run(rid)['manifest'])
+        self.owner['files']={'dreamer_ingest/launch.py':'new-reviewed-code'}
+        from pathlib import Path
+        Path(frozen['packet']).unlink()
+        self.advance(rid,'inspect');self.advance(rid,'stop')
+        self.assertEqual(self.app.run(rid)['status'],'stopped')
+        self.assertEqual(self.app.run(rid)['manifest'],frozen)
+        self.patch_invoke.target.invoke.assert_called_with(self.owner,['stop',frozen['native_request']])
+        for action in ('prepare','dispatch','reconcile','release'):
+            with self.assertRaises(Refusal):self.advance(rid,action,'changed-code-'+action)
+        self.assertFalse(self.dispatched)
+
+    def test_stop_never_follows_a_changed_owner_identity(self):
+        rid=self.prepare();self.advance(rid,'prepare');before=len(self.calls)
+        for field in ('root','python','entrypoint'):
+            with patch.object(ingest,'configuration',return_value={**self.owner,field:'other-owner'}):
+                with self.assertRaises(Refusal):self.advance(rid,'stop','changed-'+field)
+        self.assertEqual(len(self.calls),before)
+
+    def test_control_revision_is_pinned_between_intent_and_invocation(self):
+        self.owner['files']={'dreamer_ingest/launch.py':'old-code'}
+        rid=self.prepare();self.advance(rid,'prepare');before=len(self.calls)
+        first={**self.owner,'files':{'dreamer_ingest/launch.py':'reviewed-code'}}
+        second={**self.owner,'files':{'dreamer_ingest/launch.py':'another-revision'}}
+        with patch.object(ingest,'configuration',side_effect=[first,second]):
+            result=self.advance(rid,'stop')
+        self.assertEqual(result['state'],'needs_attention')
+        self.assertIn('Owner changed before dispatch',result['error'])
+        self.assertEqual(len(self.calls),before)
+
     def test_video_selection_uses_video_route_packet_and_cycle_criterion(self):
         rid=ingest.prepare(self.app,{'purpose':'New video journey','max_items':4,'lane':'video','max_video_seconds':120},'video-ingest-prepare')['run_id']
         self.patch_config.target.configuration.assert_called_with(self.app,'video','new')

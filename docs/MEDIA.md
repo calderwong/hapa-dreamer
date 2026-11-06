@@ -619,3 +619,31 @@ Temporary server stopped and its250,081-byte fixture was removed. Evidence:
 `../outputs/hapa-dreamer/review-cultivation-acceptance.json` (from the parent
 workspace) and `review-cultivation-ui.png`. This is fixture-qualified integration;
 real broader cultivation and full0–11 acceptance remain open.
+
+
+## Inspection and stopping after a reviewed code update — November 5
+
+Saved requests retain their original owner-code revision and execution limits.
+After the current registration is explicitly updated, **Inspect** and **Stop**
+may use that reviewed code only when owner root, interpreter, entrypoint, file
+membership and every other registration field still match the saved identity.
+The exact action revision is frozen before invocation and checked again before
+calling the owner. The old request manifest is never rewritten. Prepare,
+dispatch, reconciliation and release keep their original revision checks.
+Inspect/Stop do not require the old preparation packet: they name the exact
+already-saved native request, whose owner verifies its registered job identity.
+
+The native stop route attempts durable stop recording and still signals that
+exact running job if the control store refuses the record. The result distinguishes
+a sent signal from an unconfirmed persistent stop; a signal is not proof of exit.
+An unsuccessful signal remains unconfirmed. The existing native receipt/history
+view and error display expose this result through the same UI/API/CLI action.
+No automatic retry, source rebind, native worker resumption or new allocation.
+
+The process path is unchanged: one allowlisted Python owner control child and at
+most one five-second launchctl child at a time, with the existing transport and
+cleanup limits. This adds only a bounded registration snapshot to Dreamer's
+existing action-intent record under the shared 128 MiB store cap. Targeted tests
+cover inspected/stopped old revisions, missing packets, changed owner identities,
+revision drift before invocation, native storage failure and signal failure.
+Broader native combined-store enforcement remains open.
