@@ -1,5 +1,35 @@
 # Implementation status — current review and retained history
 
+## November 6 — human reading overhaul
+
+Calder rejected the former interface after using it. The revised app leads with
+concrete content, a workflow diagram, time charts and tables. Narrative collections
+render their contained prose; Library opens chapter synthesis and original passages;
+Cards show full designs and prompts. Discussions lead with user/assistant messages,
+with technical and empty entries counted and accessible in the original reader.
+
+Ecosystem Work reads all existing Overwatch board logs (199 at verification), not
+just the four saved Dreamer board projections. Search reaches eight source groups:
+Turns Ledger, Second Brain turn index, knowledge articles, document text, Library,
+media analysis, Dreamer outputs, and complete captured message text. This covers
+registered local stores, not uncaptured chats or unindexed media. Long source text
+has continuation pages; full-message scanning exposes its cursor and remaining work.
+
+New Dreamer cycles do not expire by default. Existing cycles have an explicit
+**Keep unfinished work open** action that preserves accepted output and pauses.
+Media state now spans every saved native processing window, with an inspectable
+unfinished-item queue and readable failure reasons. Native execution holds are
+still real: this UI change does not resume workers or renew their execution grants.
+
+All earlier controls and history remain reachable through clearly named expandable
+sections. These changes are in board Review (DRM-53/54/55); Calder's acceptance is
+pending. Current board: 55 tasks, 47 Done, 3 Review, 1 In progress, 2 Backlog,
+2 Blocked. Full release and whole-library processing remain incomplete.
+
+[Changed behavior and verification](audits/2026-11-06-human-reading.md).
+
+## Retained earlier review
+
 **Current state:** working local prototype, full goal not complete. The
 [release review](RELEASE_REVIEW.md) separates source, deployment, operation,
 quality and human acceptance; the current handoff holds live process/next-action

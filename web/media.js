@@ -133,7 +133,7 @@ function mediaCultivationHistory(reviewId){
  load(true);return box;
 }
 
-async function loadMedia(container){
+async function loadMediaAdvanced(container){
  await loadMediaReview(container);
  await loadMediaCoverage(container);
  const delivery=panel('Native media selections & results');delivery.append(el('p','','Freeze exact Photos identities and follow their saved original, index and evidence receipts inside a dreaming cycle.'),button('Track native media delivery',openMediaDelivery));container.append(delivery);
@@ -151,7 +151,7 @@ async function loadMedia(container){
   if(!append){cursor=0;watermark=null;filters={q:input.value,kind:kind.value,since:since.value||'0'};list.replaceChildren();}
   try{const q={...filters,after:String(cursor)};if(watermark!==null)q.watermark=String(watermark);
    const r=await api('/v1/dreamer/media/search?'+new URLSearchParams(q));watermark=r.watermark;
-   for(const item of r.items){const b=el('button','hapa-card');b.type='button';b.dataset.cardType='media';b.dataset.granularity='standard';b.append(el('span','micro',item.media_kind+' · '+item.kind.replaceAll('_',' ')),el('h3','',item.rel.split('/').pop()),el('p','muted',item.excerpt.slice(0,220)),badge(item.revision===item.current_revision?'Current source revision':'Historical source revision'),el('p','muted','Analysis saved '+date(item.created)));b.addEventListener('click',()=>openMediaObservation(item.id));list.append(b);}
+   const groups=new Map();for(const item of r.items){const key=item.rel+'|'+item.revision;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);}for(const items of groups.values()){const item=items[0],b=el('article','hapa-card');b.dataset.cardType='media';b.dataset.granularity='standard';b.append(el('span','micro',item.media_kind==='image'?'Photo analysis':'Video analysis'),el('h3','',item.rel.split('/').pop()),badge(item.revision===item.current_revision?'Current source revision':'Historical source revision'),el('p','muted',items.length+' saved observations on this page · '+date(item.created)));const content=el('div');for(const observation of items){const entry=el('section','media-reading-item');entry.append(el('strong','',observation.kind.replaceAll('_',' ')),el('p','',mediaReadableExcerpt(observation.excerpt,observation.kind)),button('Read this observation',()=>openMediaObservation(observation.id),true));content.append(entry);}b.append(items.length>3?fold('Read '+items.length+' observations together',content):content);list.append(b);}
    if(!r.items.length&&!append)list.append(empty(r.next_cursor===null?'No observations in this selection':'No matching observations on this page',r.next_cursor===null?'Try another phrase or media type. Missing matches do not establish absence in Photos.':'Load older observations to continue through the bounded native index page.'));
    cursor=r.next_cursor;more.hidden=cursor===null;state.className='muted';state.textContent='Observation watermark '+watermark+' · '+r.sort+'. Saved media reviews remember progress automatically; this search filter is optional. '+r.query_basis+'.';
   }catch(e){state.className='feedback error';state.textContent=e.message;more.hidden=true;}finally{busy=false;submit.disabled=false;more.disabled=false;}}
@@ -265,4 +265,10 @@ function mediaDeltaNodes(run){
   form.addEventListener('submit',e=>{e.preventDefault();const uuids=new FormData(form).getAll('uuid');if(!uuids.length||uuids.length>8){feedback.textContent='Choose 1–8 changed items.';return;}prepareMediaRevisions(run.manifest.lane,uuids,'discovered Photos changes',run.id);});box.append(form);
  }
  box.append(button(page.round_complete?'Prepare next discovery round':'Prepare next discovery page',()=>prepareMediaDelta(run.manifest.lane),true));return [box];
+}
+
+function mediaReadableExcerpt(text,kind){
+ const value=String(text||'').trim();
+ if(String(kind).includes('metadata')||value.startsWith('{')||value.startsWith('['))return 'Saved file properties and analysis data. Open to read the details.';
+ return value.slice(0,300)||('Saved '+String(kind).replaceAll('_',' ')+'. Open to read.');
 }

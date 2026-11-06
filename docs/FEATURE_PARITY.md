@@ -26,3 +26,18 @@ Exact request schemas and limitations live in each linked contract. Cycles reuse
 are individually typed, bounded and qualified; design, origin, publication,
 artwork and human acceptance remain separate. The [release review](RELEASE_REVIEW.md)
 records current limits, including unpublished Cards and no authorized recurrence.
+
+## Human reading routes — November 6
+
+| UI | Read-only API beneath `/v1/dreamer` | CLI |
+| --- | --- | --- |
+| Overview writing history | `/human/history` | `writing-history` |
+| Ecosystem work, all boards | `/ecosystem/work` | `ecosystem-work` |
+| Search, native content | `/content/search` | `content-search` |
+| Article/document reader | `/content/read` | `content-read` |
+| Unfinished media items | `/media/open-work` | `media-open-work` |
+
+The conversation reader uses `/secondbrain/conversation?view=human` to show
+nonempty user/assistant text; `view=all` retains every imported entry. The response
+reports the number of technical/empty entries, and the original reader remains
+visible. Search text scans use bounded continuation, not a new corpus mirror.

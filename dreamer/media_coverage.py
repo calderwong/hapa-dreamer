@@ -131,6 +131,7 @@ def lane_coverage(app, lane):
         row = db.execute('SELECT substr(inventory,1,65537) FROM cycles WHERE id=?', (cycle['id'],)).fetchone()
         initial = census(bounded_json(row[0]), lane)
         counts = dict(db.execute('SELECT state,count(*) FROM items WHERE cycle=? GROUP BY state', (cycle['id'],)))
+        all_counts = dict(db.execute('SELECT state,count(*) FROM items GROUP BY state'))
         watermark = db.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
         extended = whole_scope(db, folder, cycle, initial['admitted_videos']) if lane == 'video' else None
     receipts = {name: sidecar(folder, filename) for name, filename in [
@@ -144,7 +145,7 @@ def lane_coverage(app, lane):
         status = {}
     controls_data = receipts['controls'].get('data', {})
     holds = []
-    if cycle['deadline_expired']: holds.append({'code': 'deadline_expired', 'reason': 'The original native cycle deadline has expired; this reader cannot renew it.'})
+    if cycle['deadline_expired']: holds.append({'code': 'deadline_expired', 'reason': 'Unfinished media work is still open. The previous processing window ended; completed backups and analysis are retained. Review the remaining items and owner controls before continuing processing.'})
     for key in ['pause', 'index_paused', 'stop_now']:
         if controls_data.get(key) is True: holds.append({'code': key, 'reason': 'Native ' + key.replace('_', ' ') + ' is set.'})
     if cycle['error']: holds.append({'code': 'native_cycle_hold', 'reason': cycle['error']})
@@ -160,7 +161,7 @@ def lane_coverage(app, lane):
                       'contract': 'docs/GET_CURRENT.md' if lane == 'stills' else 'docs/VIDEO_SEMANTIC_QUEUE.md'},
             'cycle': cycle, 'initial_census': initial, 'extended_census': extended,
             'current_cycle_counts': counts, 'current_cycle_items': sum(counts.values()), 'event_watermark': watermark,
-            'holds': holds, 'receipts': receipts, 'excluded_resources': exclusions(lane),
+            'all_work_counts': all_counts, 'work_state': 'open' if any(k not in {'indexed','complete'} and v for k,v in all_counts.items()) else 'complete', 'task_expires': False, 'next_action': 'Review remaining items, then continue through the media owner after resolving explicit pauses or failures. The old execution window does not close this work.', 'holds': holds, 'receipts': receipts, 'excluded_resources': exclusions(lane),
             'progress': {k: status.get(k) for k in ['source_coverage', 'last_durable_advance', 'semantic_progress', 'video_progress', 'lanes', 'index_recovery']},
             'gaps': ['Saved permission and status are dated observations, not current process liveness or authority to resume.',
                      'Original backup, analysis/search coverage and independent protection are separate outcomes.',
@@ -181,3 +182,19 @@ def coverage(app):
     result['revision'] = digest(result)
     result['observed_at'] = now()
     return result
+
+
+def open_work(app,lane='stills',state='open',after='',limit=30):
+    if lane not in {'stills','video'} or len(state)>80 or len(after)>200 or not 1<=limit<=100:raise Refusal('query_limit','Invalid media work selection.',400)
+    _,path=configuration(app,lane)
+    with readonly(path) as db:
+        counts=dict(db.execute('SELECT state,count(*) FROM items GROUP BY state'))
+        where='uuid>?';args=[after]
+        if state=='open':where+=" AND state NOT IN ('indexed','complete')"
+        elif state:where+=' AND state=?';args.append(state)
+        rows=[dict(r) for r in db.execute('SELECT uuid,cycle,state,substr(metadata,1,16000) AS metadata,substr(error,1,2000) AS error,updated FROM items WHERE '+where+' ORDER BY uuid LIMIT ?',(*args,limit+1))]
+    for r in rows:
+        try:m=json.loads(r.pop('metadata') or '{}')
+        except ValueError:m={}
+        r['title']=m.get('original_filename') or m.get('filename') or r['uuid']
+    return {'lane':lane,'items':rows[:limit],'counts':counts,'next_cursor':rows[limit-1]['uuid'] if len(rows)>limit else None,'observed_at':now(),'scope':'Latest saved state of every journaled Photos identity across all processing windows. Existing work is never closed because its execution window ended.'}

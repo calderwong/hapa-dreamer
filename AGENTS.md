@@ -2,6 +2,16 @@
 
 Read shared grounding and Agent Start at `/Users/calderwong/Desktop/hapa/docs/`, then this README, `docs/BUILD_SCOPE.md`, requirements and relevant native owner contracts. Re-read HAPA_PROTOCOL_STANDARDS at each application pickup. Do not adopt another identity.
 
+## Current priority — November 6 usability correction
+
+Calder rejected the previous interface after using it. Preserve all functionality,
+but lead with substantive content, plain explanations, consolidated tables and
+visual history. The new readers and ecosystem search are implemented; retain the
+changed-path evidence in `docs/audits/2026-11-06-human-reading.md`. Do not replace
+human feedback with earlier agent-operated acceptance. Work stays open until
+completed or explicitly cancelled; distinguish a task from a bounded execution
+attempt. New Dreamer cycles have no default task expiry. Native pauses remain.
+
 ## Delivery-focused pickup — November 5
 
 **Finish the working application covering requirements 0–11 and the dashboard.**

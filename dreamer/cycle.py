@@ -100,9 +100,9 @@ def prepare(app, payload, key):
     if not isinstance(sources, list) or not 1 <= len(sources) <= 16 or any(not isinstance(s, str) for s in sources) or len(set(sources)) != len(sources):
         raise Refusal('invalid_sources', 'Choose 1–16 distinct saved sources.', 400)
     if not isinstance(goals, list) or len(goals) > 8:raise Refusal('invalid_goals', 'Choose at most eight exact intention editions.', 400)
-    deadline = parse_deadline(payload.get('deadline'))
+    deadline = parse_deadline(payload['deadline']) if payload.get('deadline') else None
     def save(db):
-        if not 2 <= deadline-time.time() <= 86400:raise Refusal('deadline_window', 'Choose an absolute deadline within the next 24 hours.', 400)
+        if deadline is not None and not 2 <= deadline-time.time() <= 86400:raise Refusal('deadline_window', 'Choose an absolute deadline within the next 24 hours.', 400)
         frozen = []
         for sid in sources:
             source = unpack(db.execute('SELECT * FROM sources WHERE id=?', (sid,)).fetchone())
@@ -175,7 +175,7 @@ def prepare(app, payload, key):
             if action == 'native':plan['reason'] = 'Native execution is not connected to this cycle. Existing owner pauses, deadlines and delivery controls remain unchanged.'
             normalized.append(plan)
         if all(p['action'] == 'not_requested' for p in normalized):raise Refusal('empty_cycle', 'Choose at least one action.', 400)
-        manifest = {'kind': 'dream_cycle', 'schema': 'hapa.dreamer.cycle.v1', 'deadline': payload['deadline'],
+        manifest = {'kind': 'dream_cycle', 'schema': 'hapa.dreamer.cycle.v1', 'deadline': payload.get('deadline'),
             'sources': frozen, 'source_refs': refs, 'goals': pinned_goals, 'stages': normalized,
             'execution_budget_seconds': 5, 'estimated_unit_seconds': .5, 'commit_reserve_seconds': 1,
             'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 16 if any(p['action']=='compose' for p in normalized) else 8, 'native_dispatch': False,
@@ -192,7 +192,7 @@ def prepare(app, payload, key):
             result = {'attempts': 0, 'outputs': [], 'input_digest': digest(plan), 'action': plan['action']}
             if plan.get('reason'):result['reason'] = plan['reason']
             db.execute('INSERT INTO units VALUES(?,?,?,?,?,?)', (rid, f'{index:02d}', str(plan['step']), status, encoded(result), at))
-        app.store.event(db, 'cycle.prepared', {'run_id': rid, 'deadline': payload['deadline'], 'manifest_digest': digest(manifest)}, key)
+        app.store.event(db, 'cycle.prepared', {'run_id': rid, 'deadline': payload.get('deadline'), 'manifest_digest': digest(manifest)}, key)
         return {'ok': True, 'run_id': rid, 'state': initial, 'native_dispatch': False}
     return app.store.mutation(key, payload, save)
 
@@ -245,12 +245,12 @@ def advance(app, payload, key):
         run = row(db, rid);m = run['manifest'];us = units(db, rid)
         if run['status'] == 'completed_for_scope':return {'ok': True, 'run_id': rid, 'state': run['status'], 'reused': True}
         if run['status'] in TERMINAL or run['status'] == 'paused':raise Refusal('cycle_not_active', 'This cycle is '+run['status']+'.')
-        if time.time() >= parse_deadline(m['deadline']):
+        if m.get('deadline') is not None and time.time() >= parse_deadline(m['deadline']):
             db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', ('deadline_expired', now(), 'Absolute cycle deadline expired', rid))
             app.store.event(db, 'cycle.deadline_expired', {'run_id': rid}, key)
             return {'ok': False, 'run_id': rid, 'state': 'deadline_expired', 'admitted': False}
         required = m['estimated_unit_seconds']+m['commit_reserve_seconds']+m['cleanup_reserve_seconds']
-        if min(budget-(time.monotonic()-started), parse_deadline(m['deadline'])-time.time()) < required:
+        if min(budget-(time.monotonic()-started), (parse_deadline(m['deadline'])-time.time() if m.get('deadline') else float('inf'))) < required:
             raise Refusal('lease_insufficient', 'No unit admitted: work plus commit reserve does not fit.')
         requested = payload.get('step')
         if requested is not None and (type(requested) is not int or requested not in range(12)):raise Refusal('invalid_stage', 'Use a numbered stage.', 400)
@@ -353,7 +353,7 @@ def advance(app, payload, key):
             if unchanged:details['reason']='No new owner receipt or control state since the previous observation. Accepted outputs are retained; no native work was dispatched.'
             if chosen['result']['attempts'] >= 64:raise Refusal('cycle_observation_limit', 'This stage has 64 saved observations. Inspect the existing owner run; no automatic new cycle or allocation was created.')
         elapsed = time.monotonic()-started
-        if min(budget-elapsed, parse_deadline(m['deadline'])-time.time()) < m['commit_reserve_seconds']:
+        if min(budget-elapsed, (parse_deadline(m['deadline'])-time.time() if m.get('deadline') else float('inf'))) < m['commit_reserve_seconds']:
             raise Refusal('lease_exhausted', 'The unit reached its commit reserve; its writes and links were rolled back together.')
         at = now();result = {**chosen['result'], **details, 'attempts': chosen['result']['attempts']+1,
             'outputs': out, 'origin': origin, 'submission_digest': digest(payload), 'duration_seconds': round(elapsed, 6),
@@ -371,13 +371,20 @@ def advance(app, payload, key):
 
 def control(app, payload, key):
     rid = required_text(payload, 'run_id', 160);action = payload.get('action')
-    if action not in {'pause', 'resume', 'cancel'}:raise Refusal('invalid_control', 'Choose pause, resume or cancel.', 400)
+    if action not in {'pause', 'resume', 'cancel', 'keep_open'}:raise Refusal('invalid_control', 'Choose pause, resume or cancel.', 400)
     def change(db):
         run = row(db, rid);old = run['status']
+        if action == 'keep_open':
+            if old in {'completed_for_scope','cancelled'}:raise Refusal('terminal_cycle','Completed or cancelled work retains its final state.')
+            m=run['manifest'];previous=m.get('deadline');m['original_deadline']=m.get('original_deadline',previous);m['deadline']=None
+            state='paused' if old=='paused' else active_state(units(db,rid))
+            db.execute('UPDATE runs SET manifest=?,status=?,updated_at=?,stop_reason=? WHERE id=?',(encoded(m),state,now(),run.get('stop_reason') if state=='paused' else None,rid))
+            app.store.event(db,'cycle.kept_open',{'run_id':rid,'previous_deadline':previous,'from':old,'to':state,'reason':'Explicitly keep unfinished work open; per-action leases and native controls remain.'},key)
+            return {'ok':True,'run_id':rid,'state':state,'accepted_outputs_retained':True}
         if old in TERMINAL:raise Refusal('terminal_cycle', 'Terminal cycles retain their outputs and cannot be resumed.')
         if action == 'resume' and old != 'paused':raise Refusal('not_paused', 'Resume applies only to an explicitly paused cycle.')
         if action == 'pause' and old == 'paused':raise Refusal('already_paused', 'The cycle is already paused.')
-        if action == 'resume' and time.time() >= parse_deadline(run['manifest']['deadline']):raise Refusal('deadline_expired', 'Resume cannot renew the cycle deadline.')
+        if action == 'resume' and run['manifest'].get('deadline') and time.time() >= parse_deadline(run['manifest']['deadline']):raise Refusal('deadline_expired', 'Resume cannot renew the cycle deadline.')
         state = active_state(units(db,rid)) if action=='resume' else {'pause':'paused','cancel':'cancelled'}[action]
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, now(), 'Explicit '+action if action!='resume' else None, rid))
         app.store.event(db, 'cycle.'+action, {'run_id': rid, 'from': old, 'to': state}, key)

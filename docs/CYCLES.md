@@ -8,7 +8,7 @@ It does not replace them with another authoring or execution store.
 ## Use
 
 Dreaming → Prepare dreaming cycle freezes 1–16 saved source observations,
-optional exact intention editions, a purpose, deadline and numbered actions.
+optional exact intention editions, a purpose and numbered actions. New cycles have no task deadline by default.
 All 0–11 stages remain visible, including those outside the selected scope.
 Choose existing outputs now or leave an authoring stage pending. Open the cycle,
 advance a ready stage, follow its exact output, and compile the context handoff
@@ -447,3 +447,13 @@ without artwork or custody completion. Context
 integrated real-result composition, not a fresh whole-ecosystem audit or completion
 of DRM29's broader acceptance. Reuse the saved cycle rather than replaying its
 native inputs. Proof: `../outputs/hapa-dreamer/integrated-cycle-acceptance.json`.
+
+## Open work lifetime — November 6 amendment
+
+Omitting `deadline` (or passing null) keeps a Dreamer cycle open until completion
+or explicit cancellation. Per-action leases, budget and commit reserves remain.
+`cycle-control` / `/cycles/control` accepts `action: keep_open` on unfinished
+legacy cycles: preserve `original_deadline`, accepted units and explicit pause;
+remove the obsolete task expiry and append `cycle.kept_open`. This is an explicit
+local lifecycle update, not native worker execution or a renewed native grant.
+Older examples with a deadline remain valid for explicitly chosen bounded scope.

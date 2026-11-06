@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from . import __version__
 from .service import Dreamer
 from .store import Refusal
-from . import reading
+from . import reading, secondbrain_chats, human
 from . import library
 from . import truth
 from . import work
@@ -49,6 +49,8 @@ STATIC['/watches.js']=('watches.js','text/javascript; charset=utf-8')
 STATIC['/story.js']=('story.js','text/javascript; charset=utf-8')
 STATIC['/semantic.js']=('semantic.js','text/javascript; charset=utf-8')
 STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
+STATIC['/human.js']=('human.js','text/javascript; charset=utf-8')
+STATIC['/human.css']=('human.css','text/css; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
 
 
@@ -181,6 +183,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/visibility':result=visibility.snapshot(app)
                 elif path=='/v1/dreamer/visibility/history':result=visibility.history(app,int(param('before')) if param('before') else None)
                 elif path=='/v1/dreamer/visibility/observation':result=visibility.history_detail(app,int(param('seq','0')))
+                elif path=='/v1/dreamer/human/history':result=human.history(app)
+                elif path=='/v1/dreamer/ecosystem/work':
+                    from .ecosystem import portfolio
+                    result=portfolio(app,param('q'),param('project'),param('state'),int(param('after','0')),int(param('limit','40')))
+                elif path=='/v1/dreamer/content/search':result=secondbrain_chats.content_search(app.sources,param('q'),int(param('after','0')),int(param('limit','20')),param('group','turns'))
+                elif path=='/v1/dreamer/content/read':result=secondbrain_chats.content_read(app.sources,param('group'),param('id'),int(param('offset','0')))
                 elif path=='/v1/dreamer/work/boards':result=work.boards(app)
                 elif path=='/v1/dreamer/work':result=work.diagnose(app,param('source'),param('q'),int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('issue'))
                 elif path=='/v1/dreamer/work/proposal-check':result=work.check_proposal(app,param('id'),int(param('revision')) if param('revision') else None)
@@ -210,10 +218,13 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
                 elif path in {'/v1/dreamer/secondbrain/threads','/v1/dreamer/secondbrain/conversation','/v1/dreamer/secondbrain/message'}:
                     from . import secondbrain_chats as chats
-                    if path.endswith('/threads'):result=chats.threads(app.sources,param('platform','notebooklm'),param('q'),param('after'),int(param('limit','30')))
-                    elif path.endswith('/conversation'):result=chats.conversation(app.sources,param('id'),int(param('after','-1')),int(param('limit','30')))
+                    if path.endswith('/threads'):result=chats.threads(app.sources,param('platform'),param('q'),param('after'),int(param('limit','30')))
+                    elif path.endswith('/conversation'):result=chats.conversation(app.sources,param('id'),int(param('after','-1')),int(param('limit','30')),param('view','all'))
                     elif path.endswith('/message'):result=chats.message(app.sources,param('id'),int(param('offset','0')),int(param('limit','10000')))
                     else:raise Refusal('not_found','Unknown chat reader route.',404)
+                elif path=='/v1/dreamer/media/open-work':
+                    from .media_coverage import open_work
+                    result=open_work(app,param('lane','stills'),parse_qs(url.query,keep_blank_values=True).get('state',['open'])[0],param('after'),int(param('limit','30')))
                 elif path=='/v1/dreamer/media/coverage':
                     from .media_coverage import coverage
                     result=coverage(app)

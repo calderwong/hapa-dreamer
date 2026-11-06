@@ -199,7 +199,7 @@ def cultivation_cycles(app, rid, after=0, watermark=None, limit=16):
                              'output_count':len(u['result'].get('outputs',[])),
                              'no_candidate_reason':u['result'].get('no_candidate_reason')}
                             for u in us if u['status']!='not_requested'])
-                item['effective_state']='deadline_expired' if c['status'] not in cycle.TERMINAL and cycle.parse_deadline(m['deadline'])<=time.time() else c['status']
+                item['effective_state']='deadline_expired' if c['status'] not in cycle.TERMINAL and m.get('deadline') and cycle.parse_deadline(m['deadline'])<=time.time() else c['status']
             items.append(item)
         result={'run_id':rid,'items':items,'watermark':upper,
                 'next_cursor':items[-1]['cursor'] if len(rows)>limit else None,

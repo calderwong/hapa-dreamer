@@ -3,7 +3,7 @@ const narrativeKinds=['narrative_entry','chapter','book','volume','synopsis'];
 const narrativeCommon=[['organizing_question','Organizing question'],['scope','Scope'],['omissions','What this edition leaves out'],['why_matters','Why this matters'],['caveats','Decisive caveats'],['disagreements','Disagreement or alternative readings']];
 const narrativeEntryFields=[['actors','Participants and attribution limits'],['expressed_ideas','Expressed ideas'],['tensions','Tensions'],['decisions','Decisions'],['outcome','Observed outcome or unknown'],['open_questions','Open questions']];
 function narrativeWords(text){return text.split(/[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/u).filter(Boolean).length;}
-async function loadNarrative(container){
+async function loadNarrativeAdvanced(container){
  const current=await api('/v1/dreamer/narrative/current'),top=panel('The living synopsis');
  top.append(badge(current.state));
  if(current.items.length){const r=current.items[0];top.append(el('div','prose',r.body.text),...lineageNotice(r.lineage),button('Read synopsis, compare & curate',()=>narrativeDetail(r),true));}
@@ -21,7 +21,7 @@ async function loadNarrative(container){
  form.addEventListener('submit',e=>{e.preventDefault();read();});await read();
 }
 
-async function narrativeDetail(ref,{returnTo=null,returnLabel='Back to previous view'}={}){
+async function narrativeDetailAdvanced(ref,{returnTo=null,returnLabel='Back to previous view'}={}){
  try{const r=await api('/v1/dreamer/narrative/detail?'+new URLSearchParams({id:ref.id,...(ref.revision?{revision:ref.revision}:{})})),b=r.body;
   const back=()=>detailReturn(()=>narrativeDetail({id:r.id,revision:r.revision},{returnTo,returnLabel}),'Back to '+r.title);
   const nodes=[...(returnTo?[button(returnLabel,returnTo,true)]:[]),badge(r.kind.replaceAll('_',' ')+' · '+(b.layer||'curated synthesis')),badge(r.curation.state),el('p','muted','Edition '+r.revision+' · Authored '+date(r.at))];

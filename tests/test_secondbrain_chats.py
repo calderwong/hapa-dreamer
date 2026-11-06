@@ -30,9 +30,18 @@ class ChatReaderTests(unittest.TestCase):
     def test_family_and_proxy_boundaries_unknown_time_and_empty_threads(self):
         a=chats.message(self.app.sources,'antigravity0');self.assertEqual(a['body']['evidence_class'],'task_artifact_proxy');self.assertIsNone(a['body']['message']['created_at_source'])
         self.assertEqual(chats.message(self.app.sources,'notebooklm0')['body']['evidence_class'],'exported_message')
-        with self.assertRaises(Refusal):chats.message(self.app.sources,'codex0')
+        self.assertEqual(chats.message(self.app.sources,'codex0')['body']['message']['platform'],'codex')
         self.assertEqual(chats.conversation(self.app.sources,'empty')['items'],[])
         self.assertEqual(chats.threads(self.app.sources,'gemini')['items'],[])
+    def test_human_reader_keeps_technical_messages_in_original_view(self):
+        with sqlite3.connect(self.native) as db:
+            db.execute("UPDATE ai_chat_messages SET role='tool' WHERE message_id='codex1'")
+            db.execute("UPDATE ai_chat_messages SET content_text='' WHERE message_id='codex2'")
+        page=chats.conversation(self.app.sources,'codex',view='human')
+        self.assertEqual([m['message_id'] for m in page['items']],['codex0'])
+        self.assertEqual(page['technical_or_empty_messages'],2)
+        self.assertEqual(len(chats.conversation(self.app.sources,'codex')['items']),3)
+
     def test_saved_author_correction_reaches_derivative_with_unknown_identity_preserved(self):
         first=self.pin(key='chat-identity-first')
         record=self.app.save_record({'kind':'narrative_entry','title':'Source observation','body':{'text':'A dated source report.','layer':'factual'},'source_refs':[first['id']]},'chat-identity-record')

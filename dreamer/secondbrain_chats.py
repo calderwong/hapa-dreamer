@@ -4,7 +4,7 @@ from pathlib import Path
 from .sources import readonly,evidence
 from .store import Refusal,digest,encoded
 SOURCE='second-brain-chats'
-FAMILIES={'notebooklm':'NotebookLM','antigravity':'Antigravity','gemini':'Gemini'}
+FAMILIES={'notebooklm':'NotebookLM','antigravity':'Antigravity','gemini':'Gemini','chatgpt':'ChatGPT','codex':'Codex','grok':'Grok','hermes':'Hermes','windsurf':'Windsurf','claude':'Claude'}
 SCOPE='Saved native export/artifact evidence; no live-window capture, completeness, new pairing or inferred human intent.'
 
 def configuration(sources):
@@ -17,14 +17,14 @@ def configuration(sources):
 def summary(sources):
     _,p=configuration(sources)
     with readonly(p) as db:
-        rows=[dict(r) for r in db.execute("SELECT platform,count(*) AS threads,sum(message_count) AS declared_messages,sum(turn_count) AS derived_turns,max(updated_at) AS imported_update FROM ai_chat_threads WHERE platform IN ('notebooklm','antigravity','gemini') GROUP BY platform")]
+        rows=[dict(r) for r in db.execute("SELECT platform,count(*) AS threads,sum(message_count) AS declared_messages,sum(turn_count) AS derived_turns,max(updated_at) AS imported_update FROM ai_chat_threads GROUP BY platform")]
     return {'families':rows,'scope':SCOPE,'counts':'Native thread declarations; not remote totals or independently recounted messages.'}
 
 def threads(sources,platform='notebooklm',query='',after='',limit=30):
     if platform not in {'',*FAMILIES} or not isinstance(query,str) or len(query)>200 or not isinstance(after,str) or len(after)>200 or type(limit) is not int or not 1<=limit<=50:raise Refusal('query_limit','Choose a supported family and bounded title search.',400)
     _,p=configuration(sources)
     with readonly(p) as db:
-        rows=[dict(r) for r in db.execute('SELECT thread_id,platform,substr(title,1,500) AS title,message_count,turn_count,created_at_source,updated_at_source,updated_at FROM ai_chat_threads WHERE platform IN ("notebooklm","antigravity","gemini") AND (?="" OR platform=?) AND thread_id>? AND instr(lower(title),lower(?))>0 ORDER BY thread_id LIMIT ?',(platform,platform,after,query,limit+1))]
+        rows=[dict(r) for r in db.execute('SELECT thread_id,platform,substr(title,1,500) AS title,message_count,turn_count,created_at_source,updated_at_source,updated_at FROM ai_chat_threads WHERE (?="" OR platform=?) AND thread_id>? AND instr(lower(title),lower(?))>0 ORDER BY thread_id LIMIT ?',(platform,platform,after,query,limit+1))]
     return {'items':rows[:limit],'next_cursor':rows[limit-1]['thread_id'] if len(rows)>limit else None,'scope':SCOPE,'sort':'Native thread identity; title search, not content search or chronology.'}
 
 def _thread(db,tid):
@@ -36,14 +36,17 @@ def _thread(db,tid):
     t['time_basis']='Notebook creation plus sequence seconds, not observed message times; last-viewed is notebook metadata.' if t['platform']=='notebooklm' else 'Artifact/native recorded times; not verified prompt or discussion event times.'
     return t
 
-def conversation(sources,tid,after=-1,limit=30):
+def conversation(sources,tid,after=-1,limit=30,view='all'):
     if not isinstance(tid,str) or len(tid)>200 or type(after) is not int or after< -1 or type(limit) is not int or not 1<=limit<=50:raise Refusal('query_limit','Invalid conversation page.',400)
     _,p=configuration(sources)
     with readonly(p) as db:
         db.execute('BEGIN');t=_thread(db,tid)
         # Row IDs are native ingestion order, not event chronology; expose original index/time separately.
-        rows=[dict(r) for r in db.execute('SELECT rowid AS cursor,message_id,role,author_name,content_type,message_index,created_at_source,substr(content_text,1,400) AS excerpt,length(content_text) AS characters FROM ai_chat_messages WHERE thread_id=? AND rowid>? ORDER BY rowid LIMIT ?',(tid,after,limit+1))]
-    return {'thread':t,'items':rows[:limit],'next_cursor':rows[limit-1]['cursor'] if len(rows)>limit else None,'order':'Native ingestion row order; original export position and time remain separate. Branches are not flattened into a new Turn.','scope':SCOPE}
+        human=" AND role IN ('user','assistant') AND length(trim(content_text))>0" if view=='human' else ''
+        technical=db.execute("SELECT count(*) FROM ai_chat_messages WHERE thread_id=? AND (role NOT IN ('user','assistant') OR COALESCE(length(trim(content_text)),0)=0)",(tid,)).fetchone()[0] if view=='human' else 0
+        excerpt=4000 if view=='human' else 400
+        rows=[dict(r) for r in db.execute('SELECT rowid AS cursor,message_id,role,author_name,content_type,message_index,created_at_source,substr(content_text,1,?) AS excerpt,length(content_text) AS characters FROM ai_chat_messages WHERE thread_id=? AND rowid>?'+human+' ORDER BY rowid LIMIT ?',(excerpt,tid,after,limit+1))]
+    return {'thread':t,'items':rows[:limit],'technical_or_empty_messages':technical,'excerpt_limit':excerpt,'next_cursor':rows[limit-1]['cursor'] if len(rows)>limit else None,'order':'Native ingestion row order; original export position and time remain separate. Branches are not flattened into a new Turn.','scope':SCOPE}
 
 def message(sources,mid,offset=0,limit=10000):
     if not isinstance(mid,str) or len(mid)>200 or type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=10000:raise Refusal('query_limit','Select at most 10,000 Unicode characters.',400)
@@ -79,3 +82,44 @@ def pin(app,payload,key):
         app.store.event(db,'evidence.pinned',{'id':ev['id'],'source_id':SOURCE,'native_id':m['message_id']},key)
         return {'ok':True,'id':ev['id'],'scope':SCOPE}
     return app.store.mutation(key,payload,save)
+
+
+def content_search(sources,query='',after=0,limit=20,group='turns'):
+    """Search owner indexes, or continue a full-text message scan without a mirror."""
+    if not isinstance(query,str) or len(query)>200 or type(after) is not int or after<0 or not 1<=limit<=40 or group not in {'turns','articles','documents','messages'}:raise Refusal('query_limit','Invalid content search.',400)
+    _,p=configuration(sources)
+    phrase='"'+query.replace('"','""')+'"'
+    with readonly(p) as db:
+        if group=='messages':
+            # SQL evaluates full text, returning only a useful bounded passage.
+            high=db.execute('SELECT max(rowid) FROM ai_chat_messages').fetchone()[0] or 0
+            end=min(high,after+2000)
+            rows=[dict(r) for r in db.execute('''SELECT m.rowid AS cursor,m.message_id AS id,m.platform,m.role,t.title,
+                substr(m.content_text,max(1,instr(lower(m.content_text),lower(?))-160),1200) AS excerpt
+                FROM ai_chat_messages m LEFT JOIN ai_chat_threads t ON t.thread_id=m.thread_id
+                WHERE m.rowid>? AND m.rowid<=? AND instr(lower(m.content_text),lower(?))>0 ORDER BY m.rowid LIMIT ?''',(query,after,end,query,limit+1))]
+            cursor=rows[limit-1]['cursor'] if len(rows)>limit else end
+            return {'items':rows[:limit],'next_cursor':cursor if cursor<high else None,'scanned_through':cursor,'total_rows':high,'scope':'Full captured message text across every platform in Second Brain. Scans continue from the returned position; no new capture or index is created.','group':group}
+        table,idcol,cols={'turns':('ai_turn_fts','turn_id','thread_title,user_text,response_summary'), 'articles':('article_fts','article_id','title,summary,body_md'), 'documents':('chunk_fts','chunk_id','title,text')}[group]
+        fields=cols.split(',')
+        if query:
+            text_col=3 if group=='turns' else 3 if group=='articles' else 3
+            rows=[dict(r) for r in db.execute(f'SELECT rowid,{idcol} AS id,{fields[0]} AS title,snippet({table},{text_col},"",""," … ",70) AS excerpt FROM {table} WHERE {table} MATCH ? ORDER BY rank LIMIT ? OFFSET ?',(phrase,limit+1,after))]
+        else:
+            rows=[dict(r) for r in db.execute(f'SELECT rowid,{idcol} AS id,{fields[0]} AS title,substr({fields[-1]},1,900) AS excerpt FROM {table} ORDER BY rowid DESC LIMIT ? OFFSET ?',(limit+1,after))]
+        for row in rows:
+            if group=='turns':
+                link=db.execute('SELECT platform,user_message_id,assistant_message_id FROM ai_chat_turns WHERE turn_id=?',(row['id'],)).fetchone()
+                row.update(dict(link) if link else {})
+        return {'items':rows[:limit],'next_cursor':after+limit if len(rows)>limit else None,'group':group,'scope':{'turns':'Existing Second Brain turn index: user text and response summaries. Use Full messages for complete responses.','articles':'Full text of indexed Second Brain knowledge articles.','documents':'Full text of indexed document chunks.'}[group]}
+
+
+def content_read(sources,group,identifier,offset=0):
+    if type(offset) is not int or offset<0:raise Refusal('query_limit','Use a nonnegative reading position.',400)
+    if group not in {'articles','documents'} or not isinstance(identifier,str) or len(identifier)>500:raise Refusal('invalid_record','Choose a knowledge article or document result.',400)
+    _,p=configuration(sources)
+    with readonly(p) as db:
+        if group=='articles':r=db.execute('SELECT title,summary,substr(body_md,?,60000) AS text,length(body_md) AS characters FROM wiki_articles WHERE article_id=?',(offset+1,identifier)).fetchone()
+        else:r=db.execute('SELECT title,substr(text,?,60000) AS text,length(text) AS characters,item_id FROM chunk_fts WHERE chunk_id=?',(offset+1,identifier)).fetchone()
+        if not r:raise Refusal('not_found','This source result is no longer available.',404)
+    return {**dict(r),'id':identifier,'group':group,'offset':offset,'next_offset':offset+60000 if r['characters']>offset+60000 else None,'truncated':r['characters']>offset+60000}

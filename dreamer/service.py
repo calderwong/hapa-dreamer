@@ -696,7 +696,7 @@ class Dreamer:
         from .review import parse_deadline
         import time
         m=run['manifest'];run['effective_state']=run['status']
-        if m.get('kind') in {'saved_evidence_review','dream_cycle','watch'} and run['status'] not in {'completed','completed_for_scope','cancelled','deadline_expired'} and time.time()>=parse_deadline(m['deadline']):run['effective_state']='deadline_expired'
+        if m.get('kind') in {'saved_evidence_review','dream_cycle','watch'} and run['status'] not in {'completed','completed_for_scope','cancelled','deadline_expired'} and m.get('deadline') and time.time()>=parse_deadline(m['deadline']):run['effective_state']='deadline_expired'
 
     def prepare_watch(self,payload,key):
         from .watches import prepare

@@ -104,7 +104,7 @@ def catalog(sources,source_id='turns-library',query='',after=0,watermark=None,li
                 if query:continue
                 item={'edition_ref':volume['edition_ref'],'title':'Source-restricted Volume','restricted':True,'scope':'Native withhold policy affects a cited interpretation.','visibility':excluded[-1]}
             else:
-                fields=[volume['title'],volume['scope'],volume['summary']['text']]+volume['tags']+volume['categories']
+                fields=[volume['title'],volume['scope'],volume['summary']['text'],volume['why_read']['text']]+volume['tags']+volume['categories']+volume['questions']+[c['text'] for c in volume['claims']]+[i.get('summary','') for c in body['chapters'] if c['chapter_ref'] in volume['chapter_refs'] for i in c['interpretations']]
                 if query.casefold() not in ' '.join(fields).casefold():continue
                 item={k:volume[k] for k in ['edition_ref','title','scope','summary','tags','categories']}
                 item.update(chapter_count=len(volume['chapter_refs']),recorded_at=row['saved_at'],batch_id=row['batch_id'],restricted=False)
@@ -112,7 +112,7 @@ def catalog(sources,source_id='turns-library',query='',after=0,watermark=None,li
             if len(items)>=limit:break
     return bounded({'items':items,'watermark':watermark,'next_cursor':cursor if cursor<watermark else None,'scanned_entries':scanned,
         'policy_sha256':policy_sha,'visibility':{'excluded':excluded,'excluded_count':len(excluded),'audit_route':'/v1/dreamer/visibility','scope':'this scanned catalog page only; native policy count is not an affected-Volume count'},'sort':'stable native catalog row order within a frozen watermark',
-        'search_scope':'literal title/scope/summary/tags/category search; at most 200 entries per request; continue pages for the remaining frozen scope',
+        'search_scope':'literal full saved Volume and associated Chapter text search; at most 200 entries per request; continue pages for the remaining frozen scope',
         'trust':'unreviewed native synthesis; no source or model execution'})
 
 

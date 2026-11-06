@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 import test_media_delivery as fixtures
 import test_media
-from dreamer.media_coverage import coverage
+from dreamer.media_coverage import coverage,open_work
 from dreamer.__main__ import main
 
 
@@ -94,6 +94,23 @@ class CoverageTests(unittest.TestCase):
         with patch('sys.argv',['dreamer','--data',str(self.data),'media-coverage']),contextlib.redirect_stdout(output):
             self.assertEqual(main(),0)
         self.assertEqual(json.loads(output.getvalue())['revision'],coverage(self.app)['revision'])
+
+    def test_open_work_retains_items_across_expired_windows_and_pages(self):
+        with sqlite3.connect(self.journal) as db:
+            db.execute("INSERT INTO cycles VALUES('c2','complete',99,100,'cfg2',NULL,99,?)",(json.dumps(self.census),))
+            db.execute("INSERT INTO items VALUES('u5','c2','{}','indexed',NULL,NULL,NULL,NULL,99)")
+        before=self.journal.read_bytes()
+        lane=coverage(self.app)['lanes'][0]
+        self.assertEqual(lane['current_cycle_counts'],{'indexed':1})
+        self.assertEqual(lane['all_work_counts']['pending'],1)
+        self.assertEqual(lane['work_state'],'open')
+        self.assertFalse(lane['task_expires'])
+        first=open_work(self.app,limit=2)
+        self.assertEqual([i['title'] for i in first['items']],['1.jpg','2.jpg'])
+        tail=open_work(self.app,after=first['next_cursor'],limit=2)
+        self.assertEqual([i['uuid'] for i in tail['items']],['u3','u4'])
+        self.assertIsNone(tail['next_cursor'])
+        self.assertEqual(self.journal.read_bytes(),before)
 
     def test_revision_check_does_not_replace_acquisition_census_or_selection(self):
         from dreamer.media_delivery import inventory,controls

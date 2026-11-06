@@ -400,3 +400,23 @@ hidden payloads into telemetry or silently lift restrictions. Every future sourc
 adapter and derived view must supply the same visibility contract. This amendment
 is implemented for current Dreamer paths and the registered native Library under
 DRM-52; adapter expansion remains part of DRM-46 and DRM-43.
+
+## Human usability acceptance amendment — November 6
+
+Calder's direct review requires these behaviors without deleting earlier features:
+
+| Feedback | Required behavior | Tracking |
+| --- | --- | --- |
+| Cannot tell what exists | Outcome-oriented overview, substantive excerpts and useful next actions | DRM-53 |
+| Arbitrary expired task deadline | Persistent open work, current state and actionable queue; execution windows never imply completion | DRM-55 |
+| Insufficient visuals | Time charts with tables, workflow and real source/output connections | DRM-53 |
+| Blank chapters | Render contained prose; label genuinely unwritten outlines | DRM-53 |
+| Bare Library/Cards | Main content first; original discussions and six Card fields directly readable | DRM-53 |
+| One board | Ecosystem-wide project comparison, tasks, state and dated work history | DRM-54 |
+| Machine-oriented discussions | Readable conversation and decision text, technical entries discoverable separately | DRM-53 |
+| Incomplete search | Broad native corpus search with text matches, full reading and explicit continuation/coverage | DRM-54 |
+
+Agent checks qualify implementation only. Earlier agent-operated UI acceptance
+does not override Calder's negative review. DRM-50 remains open for real human
+acceptance and release; native media execution and publication remain separately
+unresolved. No restoration work is introduced.

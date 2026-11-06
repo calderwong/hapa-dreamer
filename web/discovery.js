@@ -16,7 +16,7 @@ function discoveryCard(item){
  if(item.facets)row.append(jsonDetails('Declared filter values',item.facets));
  return row;
 }
-async function loadDiscovery(container,initial={}){
+async function loadDiscoveryAdvanced(container,initial={}){
  const form=el('form','toolbar');const controls={};
  for(const [key,label,type] of [['q','Literal phrase','search'],['kind','Record / evidence kind','text'],['source','Source owner','text'],['state','Recorded state','text'],['from','From UTC day','date'],['to','Through UTC day','date']]){
   const l=el('label','',label),input=el('input');input.type=type;input.value=initial[key]||'';input.name=key;l.append(input);controls[key]=input;form.append(l);

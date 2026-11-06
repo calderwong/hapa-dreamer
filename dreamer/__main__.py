@@ -60,7 +60,7 @@ def main():
     p=sub.add_parser('media-review-inspect');p.add_argument('run_id');p.add_argument('id')
     sub.add_parser('media-coverage')
     p=sub.add_parser('media-delivery-items');p.add_argument('--lane',default='stills');p.add_argument('--state',default='');p.add_argument('--after',default='');p.add_argument('--limit',type=int,default=30)
-    p=sub.add_parser('secondbrain-threads');p.add_argument('--platform',default='notebooklm');p.add_argument('--query',default='');p.add_argument('--after',default='')
+    p=sub.add_parser('secondbrain-threads');p.add_argument('--platform',default='');p.add_argument('--query',default='');p.add_argument('--after',default='')
     p=sub.add_parser('secondbrain-conversation');p.add_argument('id');p.add_argument('--after',type=int,default=-1)
     p=sub.add_parser('secondbrain-message');p.add_argument('id');p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=10000)
     p=sub.add_parser('media-search');p.add_argument('--query',default='');p.add_argument('--kind',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--since',type=int,default=0);p.add_argument('--watermark',type=int)
@@ -77,6 +77,11 @@ def main():
     p=sub.add_parser('semantic-node');p.add_argument('pointer');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0);p.add_argument('--parent-after',type=int,default=0)
     p=sub.add_parser('semantic-coverage');p.add_argument('pointer');p.add_argument('--source',default='turns-ledger')
     sub.add_parser('work-boards')
+    p=sub.add_parser('ecosystem-work');p.add_argument('--query',default='');p.add_argument('--project',default='');p.add_argument('--state',default='');p.add_argument('--after',type=int,default=0)
+    p=sub.add_parser('content-search');p.add_argument('--query',default='');p.add_argument('--group',choices=['turns','articles','documents','messages'],default='turns');p.add_argument('--after',type=int,default=0)
+    sub.add_parser('writing-history')
+    p=sub.add_parser('content-read');p.add_argument('group',choices=['articles','documents']);p.add_argument('id');p.add_argument('--offset',type=int,default=0)
+    p=sub.add_parser('media-open-work');p.add_argument('--lane',default='stills');p.add_argument('--state',default='open');p.add_argument('--after',default='')
     p=sub.add_parser('lineage');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=40);p.add_argument('--watermark');p.add_argument('--all',action='store_true')
     p=sub.add_parser('lineage-detail');p.add_argument('kind');p.add_argument('id');p.add_argument('--revision',type=int)
     p=sub.add_parser('lineage-history');p.add_argument('--before',type=int)
@@ -144,6 +149,21 @@ def main():
         elif cmd in {'capture-status','capture-events'}:
             from . import capture
             result=capture.status(app.sources,args.source) if cmd=='capture-status' else capture.events(app.sources,args.source,args.run,args.after,args.watermark)
+        elif cmd=='ecosystem-work':
+            from .ecosystem import portfolio
+            result=portfolio(app,args.query,args.project,args.state,args.after)
+        elif cmd=='content-search':
+            from .secondbrain_chats import content_search
+            result=content_search(app.sources,args.query,args.after,group=args.group)
+        elif cmd=='content-read':
+            from .secondbrain_chats import content_read
+            result=content_read(app.sources,args.group,args.id,args.offset)
+        elif cmd=='media-open-work':
+            from .media_coverage import open_work
+            result=open_work(app,args.lane,args.state,args.after)
+        elif cmd=='writing-history':
+            from .human import history
+            result=history(app)
         elif cmd=='work-boards':
             from .work import boards
             result=boards(app)
