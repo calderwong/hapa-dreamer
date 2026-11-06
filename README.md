@@ -11,7 +11,9 @@ Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered be
 Overview now separates all-date inventory, today's recorded activity, native
 history and the dashboard's measurement log. Turns use human-message timestamps;
 chapter catalog history recovers five actual September editions. The old graph
-incorrectly put the existing inventory on its November inspection date. Current
+incorrectly put the existing inventory on its November inspection date. Turns now separate attributed humans, unresolved inputs, automation and context;
+weekly conversation totals are the default, with daily/monthly grouping and all
+records retained. The peak table explains the inputs behind each maximum. Current
 capture gaps and missing historical series remain explicit; the complete historical
 requirement is still open. [Date contract and coverage](docs/METRICS.md).
 

@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {metricBucket,metricSeries}=require('../web/metrics-series.js');
+assert.equal(metricBucket('2026-05-31','week'),'2026-05-25');
+assert.equal(metricBucket('2026-06-01','week'),'2026-06-01');
+assert.equal(metricBucket('2026-05-28','month'),'2026-05-01');
+const source=[{day:'2026-05-28',conversation_turns:2,human_turns:1,unresolved_turns:1,automation_turns:2976,context_turns:0,all_turns:2978,conversation_input_words:4,conversation_ai_words:8,attributed_human_words:2},{day:'2026-05-29',conversation_turns:1,human_turns:1,unresolved_turns:0,automation_turns:0,context_turns:0,all_turns:1,conversation_input_words:8,conversation_ai_words:4,attributed_human_words:8}];
+const weekly=metricSeries(source,'week');
+assert.equal(weekly.length,1);assert.equal(weekly[0].recorded_days,2);
+assert.equal(weekly[0].conversation_turns,3);assert.equal(weekly[0].automation_turns,2976);
+assert.equal(weekly[0].input_average,4);assert.equal(weekly[0].human_average,5);
+assert.equal(weekly[0].all_turns,weekly[0].human_turns+weekly[0].unresolved_turns+weekly[0].automation_turns+weekly[0].context_turns);
+assert.equal(metricSeries(source,'day').length,2);
+assert.equal(metricSeries([{day:'2026-05-28',automation_turns:2976,conversation_turns:0}],'week')[0].human_average,null);
+console.log('Calendar grouping, weighted averages, full record retention and missing-day checks passed.');

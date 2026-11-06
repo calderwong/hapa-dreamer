@@ -58,18 +58,37 @@ class MetricsTests(unittest.TestCase):
               CREATE TABLE reading_editions(edition,created_at);
               CREATE TABLE reading_units(edition,ordinal,kind_ordinal,title,source,source_time,kind);
               CREATE TABLE reading_members(edition,unit_ordinal,message_id,position);
-              CREATE TABLE corpus_messages(message_id,role,source_time,body);
+              CREATE TABLE corpus_messages(message_id,role,source_time,body,attribution);
               CREATE TABLE corpus_text_weights(message_id,words);
               INSERT INTO reading_editions VALUES('r','2026-11-06T20:00:00Z');
               INSERT INTO reading_units VALUES('r',1,1,'a','test','2026-09-01T12:00:00Z','T');
               INSERT INTO reading_units VALUES('r',2,2,'b','test','2026-09-01T12:00:00Z','T');
-              INSERT INTO reading_members VALUES('r',1,'u',1),('r',1,'a',2),('r',2,'u2',1);
-              INSERT INTO corpus_messages VALUES('u','user','2026-11-05T23:00:00Z','two words'),('a','assistant','2026-11-06T20:00:00Z','three reply words'),('u2','user',NULL,'undated words');
+              INSERT INTO reading_units VALUES('r',3,3,'c','test','2026-09-01T12:00:00Z','T'),('r',4,4,'d','test','2026-09-01T12:00:00Z','T');
+              INSERT INTO reading_members VALUES('r',1,'u',1),('r',1,'a',2),('r',2,'u2',1),('r',3,'bot',1),('r',4,'context',1);
+              INSERT INTO corpus_messages VALUES('bot','user','2026-11-05T23:00:00Z','<heartbeat> automatic status request','user_role_origin_unresolved'),('context','user','2026-11-05T23:00:00Z','<environment_context> machine context','user_role_origin_unresolved');
+              INSERT INTO corpus_messages VALUES('u','user','2026-11-05T23:00:00Z','two words','operator_attested_human_side'),('a','assistant','2026-11-06T20:00:00Z','three reply words','native_role'),('u2','user',NULL,'undated words','user_role_origin_unresolved');
             ''')
-        with patch.object(metrics,'path',return_value=source):value=metrics.turns(self.app)
-        self.assertEqual(value['activity'],[{'day':'2026-11-05','turns':1,'human_words':2,'ai_words':3}])
+        with patch('dreamer.metrics_turns.path',return_value=source):value=metrics.turns(self.app)
+        self.assertEqual(len(value['activity']),1)
+        row=value['activity'][0]
+        self.assertEqual((row['day'],row['human_turns'],row['conversation_input_words'],row['conversation_ai_words']),('2026-11-05',1,2,3))
+        self.assertEqual((row['all_turns'],row['human_turns'],row['automation_turns'],row['context_turns']),(3,1,1,1))
+        self.assertEqual(len(value['items']),4)
         self.assertEqual(value['coverage']['undated'],1)
         self.assertEqual(value['metrics'][0]['value'],2)
+
+    def test_input_origin_keeps_uncertainty_and_machine_inputs_separate(self):
+        from dreamer.metrics_turns import attribution
+        cases=[('Hermes','user_role_origin_unresolved','work kanban task t_1fdec1ea','automation'),
+               ('Hermes','user_role_origin_unresolved','work kanban task t_different','unresolved'),
+               ('Codex','user_role_origin_unresolved','<heartbeat>status</heartbeat>','automation'),
+               ('Codex','user_role_origin_unresolved','Automation: Daily work\nAutomation ID: daily','automation'),
+               ('Codex','user_role_origin_unresolved','<goal_context>Continue','automation'),
+               ('Codex','user_role_origin_unresolved','  <in-app-browser-context source="ambient-ui-state">','context'),
+               ('Codex','user_role_origin_unresolved','Can you fix this?','unresolved'),
+               ('OpenAI','operator_attested_human_side','Can you fix this?','human')]
+        for source,native,body,expected in cases:
+            with self.subTest(body=body):self.assertEqual(attribution(source,native,body)[0],expected)
 
     def test_chapter_source_history_is_native_editions_not_today_inspection(self):
         source=self.root/'ledger.sqlite'

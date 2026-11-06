@@ -83,7 +83,7 @@ def save(app,name,value=None,error=None,pending=False):
     if raw and len(raw)>12*1024*1024:raise Refusal('metrics_limit','Numeric detail exceeds the 12 MiB source allowance.')
     packed=zlib.compress(raw) if raw else None
     # History holds measurements, not repeated per-record catalogs.
-    summary={k:value[k] for k in ('metrics','scope','source_at','coverage') if k in value} if value else None
+    summary={k:value[k] for k in ('metrics','scope','source_at','coverage','definition_version') if k in value} if value else None
     catalog=zlib.compress(encoded(value.get('items',[])).encode()) if value else None
     digest=hashlib.sha256(catalog).hexdigest() if catalog else None
     if summary is not None:summary['catalog_ref']=digest
@@ -131,33 +131,9 @@ def get(app,name=None,query='',after=0,limit=50):
     return {'enabled':enabled(app),'groups':groups,'timezone':str(ZONE),'refresh_seconds':INTERVAL,'server_time':now(),'history_basis':'Latest observation per local calendar day; source activity is a separate series. Missing days are not zero.'}
 
 def turns(app):
-    with dbread(path(app,'turns-ledger')) as db:
-        edition=dict(db.execute('SELECT * FROM reading_editions ORDER BY created_at DESC LIMIT 1').fetchone())
-        # Native whitespace counts avoid rescanning the captured corpus each refresh.
-        rows=db.execute('''SELECT u.ordinal,u.kind_ordinal,u.title,u.source,m.source_time,m.role,
-          w.words,CASE WHEN w.words IS NULL THEN m.body ELSE NULL END AS missing_body
-          FROM reading_units u JOIN reading_members r ON r.edition=u.edition AND r.unit_ordinal=u.ordinal
-          JOIN corpus_messages m ON m.message_id=r.message_id
-          LEFT JOIN corpus_text_weights w ON w.message_id=m.message_id
-          WHERE u.edition=? AND u.kind='T' AND m.role IN ('user','assistant')
-          ORDER BY u.ordinal,r.position''',(edition['edition'],))
-        items={};missing_bytes=0
-        for row in rows:
-            item=items.setdefault(row['ordinal'],{'id':str(row['ordinal']),'turn':row['kind_ordinal'],'name':'Turn '+str(row['kind_ordinal']),'source':row['source'],'date':None,'human_words':0,'ai_words':0,'responses':0})
-            # Reading-unit time orders conversations; it is NOT this Turn's time.
-            if row['role']=='user' and item['date'] is None:item['date']=day(row['source_time'])
-            wc=row['words']
-            if wc is None:
-                text=row['missing_body'] or '';missing_bytes+=len(text.encode())
-                if missing_bytes>96*1024*1024:raise Refusal('word_scan_limit','New message word counts exceed this refresh allowance; prior measurements retained.')
-                wc=words(text)
-            item['human_words' if row['role']=='user' else 'ai_words']+=wc
-            if row['role']=='assistant':item['responses']+=1
-    values=list(items.values());daily=defaultdict(Counter)
-    for i in values:
-        if i['date']:
-            daily[i['date']].update(turns=1,human_words=i['human_words'],ai_words=i['ai_words'])
-    return result([metric('count','Turns',len(values)),metric('human_words','Human words',sum(i['human_words'] for i in values),'words'),metric('ai_words','AI words',sum(i['ai_words'] for i in values),'words'),metric('human_average','Human words / Turn',round(sum(i['human_words'] for i in values)/max(1,len(values)),1),'words/Turn'),metric('ai_average','AI words / Turn',round(sum(i['ai_words'] for i in values)/max(1,len(values)),1),'words/Turn')],values,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Latest native Ledger reading edition. One human input plus its assistant responses; tools/developer text excluded. Not all uncaptured chats.',source_at=edition['created_at'],coverage={'edition':edition['edition'],'undated':sum(i['date'] is None for i in values),'without_response':sum(not i['responses'] for i in values)},activity_basis='Human message date, Pacific calendar day. Response words are attributed to their Turn’s human input date. Conversation start and import dates are never substituted.',columns=['turn','name','date','source','human_words','ai_words','responses'])
+    from .metrics_turns import collect
+    return collect(app)
+
 
 def chapters(app):
     with dbread(path(app,'turns-ledger')) as db:

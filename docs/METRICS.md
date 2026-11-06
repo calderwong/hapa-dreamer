@@ -42,6 +42,35 @@ Per-record observation logs remain available, but are not native creation or
 revision histories. These gaps keep the complete ten-domain historical requirement
 open. The misleading graph is repaired; full historical coverage is not claimed.
 
+## Input attribution and calendar grouping — November 6
+
+The 3,013-record May 28 spike was mostly repeated task launches and heartbeats.
+Turn collection now distinguishes native operator-attested human inputs, known
+automation envelopes/verified Hermes launcher commands, harness/imported context,
+and unresolved user-role inputs. Every record and classification reason remains
+in the inspector. Native source data is unchanged; unknown origin is not promoted
+to human. Recognizers are explicit in `dreamer/metrics_turns.py`; the two Hermes
+command signatures were corroborated against 2,834 distinct native sessions on
+May 28, each with one message and no recorded API/tool calls. Repetition by itself
+is not an automation rule. Unrecognized formats remain unresolved.
+
+Default chart: **Conversation inputs (human + unresolved)**, weekly totals.
+Select attributed humans, unresolved, automation, context or all records to compare.
+Daily, Monday–Sunday weekly and calendar-month grouping sum captured events; no
+clipping, interpolation or invented capture days. Averages are recomputed from
+summed words/counts, never averages of daily averages. Period dates mark their
+start; partially captured periods remain partial. The peak breakdown explains
+all four categories, even when only one is charted. Today stays a daily view.
+
+Verified May 28 breakdown: 8 attributed human, 12 unresolved, 2,977 automation,
+16 context = 3,013 total. Across the connected edition: 5,993 attributed human,
+2,672 unresolved, 4,933 automation, 2,654 context = 16,252 retained records.
+Conversation word totals exclude machine/context inputs and their replies;
+per-record input/response words remain available for every category. Attribution
+and averages remain limited by the source capture, not claims about all human work.
+Saved metric definitions are versioned so reclassification cannot appear as an
+ordinary day-to-day inventory change. Existing raw observation history remains.
+
 ## Refresh and history
 
 The browser checks measurements every 15 seconds. The server admits one bounded
@@ -63,7 +92,7 @@ counts can still be current: successful observation is not new creative work.
 
 | Area | Current measurement and detail | Historical basis |
 |---|---|---|
-| Turns | Latest native Ledger T units; human/assistant words, per Turn, averages; tools/developer text excluded | Human message source dates plus a separate measurement log; undated and unanswered coverage retained |
+| Turns | Latest native Ledger T units by input origin; conversation/input/response words and per-record classification; automation/context retained separately | Human message source dates plus a separate measurement log; undated and unanswered coverage retained |
 | Chapters | Latest native semantic edition, chapter summary words and Turn spans | Native saved-edition counts/words; individual observation log stays separate |
 | Volumes | Saved campaign volume prose words and chapter memberships | Native save dates and daily inventory; memberships can overlap |
 | Nodes | Second Brain node registry; mapped canonical repository roots and physical source LOC per root | Separate measurement log; older broad filesystem inventory stays separate |
