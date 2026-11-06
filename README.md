@@ -69,6 +69,11 @@ a dated snapshot. A real Turn/Library/video selection produced a358-word synopsi
 preserving earlier editions and reusing an existing Card design. See
 [Narrative cycle integration](docs/NARRATIVE.md#maintained-narrative-in-lorecard-cycles--november-5).
 
+**Cycle handoffs can now carry an attributed briefing:** a summary of up to500
+words, remaining work, supporting stages and a concrete next action. Amendments
+preserve the original snapshot and earlier editions. Open a saved cycle handoff
+→ Add handoff briefing. See [the handoff contract](docs/CYCLES.md#attributed-handoff-briefings--november-5).
+
 The [finite cycle contract](docs/CYCLES.md) connects existing authoring and Card
 services with atomic output links, pause/resume and all0–11 stage dispositions.
 Cycles now follow exact research, knowledge/board delivery and artwork outcomes.

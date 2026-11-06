@@ -346,3 +346,40 @@ freezes `narrative_review_snapshot` and each level's proposal/reason. Later revi
 do not rewrite it. See [Narrative](NARRATIVE.md#maintained-narrative-in-lorecard-cycles--november-5)
 for payloads, bounds, real-source/browser acceptance and remaining scope. Legacy
 cycles retain their original plan. No new native execution or store is introduced.
+
+
+## Attributed handoff briefings — November 5
+
+A saved cycle context now offers **Add handoff briefing** (or **Amend handoff
+briefing**). Summarize what the cycle established in at most500 words, state
+remaining work/limits, name the next useful action and author, and select the
+supporting saved stages. The briefing is attributed synthesis: valid stage
+references do not independently verify the prose or authorize execution.
+
+The existing `save-record` CLI and POST `/v1/dreamer/records` accept an amended
+`context` edition with `id`, `expected_revision`, unchanged title/source refs and
+body, plus `body.briefing` containing `summary`, `remaining`, `next_action`,
+`author`, and integer `basis_steps`. Summary≤6000 characters/500 words;
+remaining/next_action≤2000 characters each; author≤200. At least one distinct
+included stage other than6 is required. The complete UTF-8 packet still fits
+24,000bytes; no frozen fields or qualifications are truncated to make room.
+
+Only the briefing may change in a later cycle-context edition. Original source
+refs, stage dispositions, owner receipts, exact output commitments, dates and
+cycle identity remain intact. Current source permission is checked before
+amendment. Optimistic revision checks reject competing edits, while an exact
+request-key replay returns the already saved edition. Initial cycle-context
+creation stays on the atomic cycle route. Historical context links retain their
+original edition; its detail offers the latest briefing explicitly. These changes
+use the existing record/event store and add no worker, model call or owner write.
+
+A real integration cycle `cycle:591a55f7e0b63080971d7c96` now joins all twelve
+stage dispositions over18 saved evidence refs and10 source snapshots. Four exact
+owner outcomes (Codex capture, one indexed video, Second Brain delivery and a
+board update) meet their saved criteria. Repository/history/Truth/Narrative
+editions are explicitly reused and dated. The illustration queue is prepared,
+without artwork or custody completion. Context
+`record:3dcac215778613be3b7e899a`1 is16,970bytes and remains immutable. This is
+integrated real-result composition, not a fresh whole-ecosystem audit or completion
+of DRM29's broader acceptance. Reuse the saved cycle rather than replaying its
+native inputs. Proof: `../outputs/hapa-dreamer/integrated-cycle-acceptance.json`.

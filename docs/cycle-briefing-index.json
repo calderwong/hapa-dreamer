@@ -1,0 +1,11 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-cycles-v1",
+      "title": "Hapa Dreamer \u2014 finite cycles and attributed handoff briefings",
+      "path": "docs/CYCLES.md"
+    }
+  ]
+}

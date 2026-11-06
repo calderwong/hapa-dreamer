@@ -2,6 +2,18 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
+## Integrated cycle and useful handoff — November 5
+
+One real saved-result cycle now connects all twelve stages over18 evidence
+references/10 sources, including four acknowledged owner outcomes, dated
+repository/Truth/history reviews, Narrative and a prepared Card queue. No native
+work was rerun or artwork generated. Its original16,970-byte context remains
+pinned. Attributed briefing editions add a≤500-word summary, gaps and next action
+without changing frozen evidence/receipts. Source permissions, competing edits,
+replay and whole-packet byte bounds are enforced. See CYCLES.md and the current
+handoff for final deployment and interface acceptance. Full product/DRM29
+qualification and native aggregate quotas remain open; restoration stays deferred.
+
 ## External research integration — November 5
 
 Retained external citations now connect an enabled research brief to pass findings,

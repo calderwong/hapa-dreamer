@@ -26,7 +26,7 @@ async function recordDetail(item,{returnTo=null,returnLabel='Back to comparison'
  if(b.schema===discussionLinkSchema)nodes.push(...discussionLinkNodes(r));
  else if(b.schema===miningSchema)nodes.push(...miningNodes(r));
  else if(storyKinds.includes(r.kind)&&b.schema)nodes.push(...storyNodes(r));
- else if(r.kind==='context'&&b.schema==='hapa.dreamer.cycle-context.v1')nodes.push(...cycleContextNodes(b));
+ else if(r.kind==='context'&&b.schema==='hapa.dreamer.cycle-context.v1')nodes.push(...cycleContextNodes(b,r));
  else if(r.kind==='research'&&b.schema==='hapa.dreamer.research-dossier.v1')nodes.push(...researchDossierNodes(r));
  else if(['goal','history_review'].includes(r.kind)&&b.schema)nodes.push(...intentionNodes(r));
  else if(r.kind==='board_proposal'&&b.schema==='hapa.dreamer.board-proposal.v1')nodes.push(...proposalNodes(r));

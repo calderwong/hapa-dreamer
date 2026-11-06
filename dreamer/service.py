@@ -376,6 +376,9 @@ class Dreamer:
             if head and json.loads(old['body']).get('schema') in {'hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1','hapa.dreamer.native-card-design.v1'} and body.get('schema')!=json.loads(old['body'])['schema']:
                 raise Refusal('card_schema_required','Keep the Card lineage contract on subsequent editions.',400)
             old_schema = json.loads(old['body']).get('schema') if head else None
+            if old_schema == 'hapa.dreamer.cycle-context.v1' or body.get('schema') == 'hapa.dreamer.cycle-context.v1':
+                from .cycle_briefing import validate
+                validate(self, db, kind, body, refs, unpack(old) if head else None, _db is not None)
             if old_schema == 'hapa.dreamer.mining.v1' and body.get('schema') != old_schema:
                 raise Refusal('mining_schema_required', 'Keep the mining lineage contract on later editions.', 400)
             if body.get('schema') == 'hapa.dreamer.mining.v1':
