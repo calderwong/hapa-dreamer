@@ -68,6 +68,10 @@ run detail: typed counts, attempts, deadlines, native counters, source/output
 watermarks and conditional estimates. Checks never masquerade as advancement;
 unknown protection and billing remain explicit. See [run telemetry](docs/RUN_TELEMETRY.md).
 
+The [finite owner-delivery routes](docs/OWNER_DELIVERY_ACCEPTANCE.md) are qualified
+against real capture, media, research and Card-design import receipts. Native Card
+publication and the full composed cycle remain open.
+
 Canonical source: `/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer`.
 
 Finite Photos/video deltas and the connected media → Lore/Cards → Narrative

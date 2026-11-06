@@ -1,0 +1,16 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-readme-v1",
+      "title": "Hapa Dreamer",
+      "path": "README.md"
+    },
+    {
+      "slug": "hapa-dreamer-owner-delivery-acceptance-v1",
+      "title": "Hapa Dreamer finite native-owner delivery qualification",
+      "path": "docs/OWNER_DELIVERY_ACCEPTANCE.md"
+    }
+  ]
+}
