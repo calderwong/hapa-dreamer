@@ -73,6 +73,7 @@ class Execution:
         try:
             def admit(db):
                 r,m,c=validate(self.app,db,p.get('run_id'));u=unit(db,r['id'])
+                card_owner.require_admission(self.app,db,m)
                 if r['status']!='acknowledged' or not u.get('receipt') or n>m['cards']:
                     raise Refusal('execution_import_required','Acknowledge the exact imported designs before artwork.')
                 for row in db.execute("SELECT result FROM units WHERE stage='owner_delivery'"):
@@ -131,6 +132,7 @@ class Execution:
             registration=msg['type']=='registration'
             def grant(db):
                 r,m,c=validate(self.app,db,self.context['run_id']);u=unit(db,r['id']);e=u['execution']
+                if not registration:card_owner.require_admission(self.app,db,m)
                 if c!=self.context['config'] or e['key']!=self.context['key'] or e['state']!='running':raise Refusal('execution_changed','Execution changed.')
                 if (not registration and len(e['permits'])>=e['image_limit']) or time.time()+(60 if registration else 330)>e['deadline']:raise Refusal('execution_exhausted','Allocation or remaining execution time is exhausted.')
                 if any(x['nonce']==nonce for x in e['permits']):raise Refusal('execution_replay','Permit replay is not allowed.')

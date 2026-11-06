@@ -28,6 +28,14 @@ class CardCustodyTests(unittest.TestCase):
         q=self.app.queue()['items'][0];self.assertEqual(q['state'],'owner_design_ready');self.assertTrue(q['body']['custody_receipt']['exists'])
         self.assertEqual(self.app.run(self.rid)['status'],original);self.assertFalse(q['body']['custody_receipt']['publication']['durableAcknowledgement'])
         with self.assertRaises(Refusal):self.call('create','custody-extra-write',True)
+
+    def test_paused_queue_blocks_birth_but_preserves_readback(self):
+        from test_queue_control import decide
+        self.call('check','custody-before-pause');decide(self.app,'pause','custody-paused')
+        with self.assertRaises(Refusal) as e:self.call('create','custody-held-create',True)
+        self.assertEqual(e.exception.code,'queue_admission_held')
+        self.assertEqual(self.call('check','custody-paused-check')['state'],'ready')
+        self.assertEqual(self.app.run(self.rid)['units'][0]['result']['custody'][self.source['id']]['attempts'],[])
     def test_two_interruptions_preserve_consumed_attempt_and_reconcile(self):
         self.call('check','custody-precheck')
         for i,action in enumerate(['create','check']):

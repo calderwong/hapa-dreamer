@@ -55,6 +55,8 @@ def operate(app,p,key):
         entries=u.setdefault('custody',{});entry=entries.setdefault(source['id'],{'source':source,'owner_config':c,'attempts':[],'checks':0,'state':'unobserved'})
         if entry['source']!=source or entry['owner_config']!=c:raise Refusal('custody_owner_changed','The exact custody route or design changed.')
         if action=='create':
+            from .queue_control import require_admission
+            require_admission(db,m['illustration_run'],source['id'])
             from .lineage import require_current
             require_current(app,db,{'kind':'record',**source});require_current(app,db,{'kind':'record',**m['record']})
             if entry['state']!='ready' or clock-entry.get('checked_at',0)>60:raise Refusal('fresh_check_required','Check the exact native origin before creation; unresolved writes require readback.')
@@ -80,7 +82,7 @@ def operate(app,p,key):
         if report and report['exists']:
             qid=admitted['manifest']['illustration_run']+':'+source['id'];row=db.execute('SELECT body FROM queue WHERE id=?',(qid,)).fetchone()
             body=json.loads(row[0]);body['custody_receipt']={**report,'handoff':rid,'observed_at':entry['observed_at']}
-            db.execute('UPDATE queue SET body=?,updated_at=? WHERE id=?',(encoded(body),now(),qid))
+            db.execute('UPDATE queue SET body=?,version=version+1,updated_at=? WHERE id=?',(encoded(body),now(),qid))
         db.execute('UPDATE units SET result=?,updated_at=? WHERE run_id=?',(encoded(u),now(),rid))
         result={'ok':failure is None,'run_id':rid,'source':source,'action':action,**{k:entry[k] for k in ('state','receipt','error','observed_at','elapsed_seconds')}}
         app.store.event(db,'card_custody.result',result,key);return result

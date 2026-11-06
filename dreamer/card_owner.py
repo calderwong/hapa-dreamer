@@ -69,6 +69,7 @@ def prepare(app, p, key):
         art=unpack(db.execute('SELECT * FROM runs WHERE id=?',(p.get('illustration_run'),)).fetchone())
         if not art or art['manifest'].get('kind')!='illustration':raise Refusal('invalid_card_run','Select a saved illustration run.',400)
         a=art['manifest'];rid='card-owner:'+digest(art['id'])[:24]
+        require_admission(app,db,{'illustration_run':art['id']})
         if db.execute('SELECT 1 FROM runs WHERE id=?',(rid,)).fetchone():raise Refusal('delivery_exists','Reuse the saved Builder handoff '+rid+'.')
         if not re.fullmatch(r'[a-zA-Z0-9_.:-]{1,120}',a['model']):raise Refusal('invalid_model','Prepare a comparison run with an explicit model identifier before handoff.',400)
         if a['settings']!={'width':1024,'height':1536}:raise Refusal('unsupported_settings','This Builder route requires exactly 1024 × 1536 and no seed or extra settings. Prepare a comparison run with those settings.',400)
@@ -167,7 +168,12 @@ def accept_report(app,db,m,report):
         b=json.loads(row[0]);b['owner_receipt']={'owner':m['owner'],'run_id':m['native_run'],'handoff': 'card-owner:'+digest(m['illustration_run'])[:24],
             'observed_at':now(),**c}
         state='owner_registered_candidate' if c.get('registration') else ('owner_artwork_saved' if c.get('image') else 'owner_design_ready')
-        db.execute('UPDATE queue SET body=?,state=?,updated_at=? WHERE id=?',(encoded(b),state,now(),qid))
+        db.execute('UPDATE queue SET body=?,state=?,version=version+1,updated_at=? WHERE id=?',(encoded(b),state,now(),qid))
+
+
+def require_admission(app,db,m):
+    from .queue_control import require_admission as check
+    check(db,m['illustration_run'])
 
 
 def advance(app,p,key):

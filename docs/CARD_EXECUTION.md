@@ -23,7 +23,12 @@ alongside the owned execution so pause remains usable.
 
 Before each paid fetch the helper requests one permit over its private pipe.
 Dreamer rechecks source permission, frozen configuration, remaining deadline
-and request count, then durably charges the permit before replying. Registration obtains a separate fresh source/configuration
+and the exact queue's local admission/review holds before allocating and before
+each new paid request. Queue pause/cancel does not interrupt already admitted
+work; its result may still register under the existing source/authority checks.
+See [queue admission](CARD_CONTROLS.md#exact-queue-decisions-and-admission--november-5).
+Dreamer also rechecks the request count, then durably charges the permit before
+replying. Registration obtains a separate fresh source/configuration
 permit before owner delivery without consuming an image allowance. A lost
 permit is conservatively consumed; it never buys an automatic replay. Native
 request/response receipts remain authoritative for provider outcome. Unknown

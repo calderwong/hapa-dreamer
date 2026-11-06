@@ -28,6 +28,10 @@ exact design, frozen prompt and saved owner history. See [queue browsing](docs/C
 Expand **Concept, source, Lore, review & queued dates** to find Cards by their
 frozen concept, declared type/review, source collection, exact Lore edition or
 inclusive UTC queue dates. Missing declarations remain explicitly not recorded.
+**Review / control selected Cards** saves attributed review or pause/cancel/resume
+decisions for exact selected queue versions. Admission controls stop new work while
+preserving outputs and owner readback; they never start a model or clear a native
+pause. See [queue controls](docs/CARD_CONTROLS.md#exact-queue-decisions-and-admission--november-5).
 An imported design can now **Check native Card origin** and **Create native Card
 origin** before artwork. Its verified Builder identity appears in the saved queue;
 publication and subscriber acknowledgement remain separate. See

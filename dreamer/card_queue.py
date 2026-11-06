@@ -4,6 +4,7 @@ from .discovery import Access, timestamp, criteria
 from .service import unpack
 from .store import Refusal, digest, encoded
 from .visibility import reason
+from .queue_control import state as control_state, blocker as control_blocker
 
 MAX_ROWS = 10000
 MAX_BYTES = 8 * 1024 * 1024
@@ -13,10 +14,10 @@ UNKNOWN = '__unknown__'
 
 
 def browse(app, q='', state='', model='', run='', set_id='', sort='updated', after=0, limit=40, watermark=None,
-           concept='', card_type='', source='', lore='', review='', queued_from='', queued_to=''):
+           concept='', card_type='', source='', lore='', review='', queued_from='', queued_to='', admission='', blocker=''):
     query = dict(q=q, state=state, model=model, run=run, set_id=set_id, sort=sort,
                  concept=concept, card_type=card_type, source=source, lore=lore, review=review,
-                 queued_from=queued_from, queued_to=queued_to)
+                 queued_from=queued_from, queued_to=queued_to,admission=admission,blocker=blocker)
     if any(not isinstance(v, str) or len(v)>300 for v in query.values()) or sort not in SORTS:
         raise Refusal('invalid_queue_query', 'Use bounded queue filters and a supported order.', 400)
     if type(after) is not int or after<0 or type(limit) is not int or not 1<=limit<=40:
@@ -44,6 +45,8 @@ def browse(app, q='', state='', model='', run='', set_id='', sort='updated', aft
             if i>=MAX_ROWS or consumed>MAX_BYTES or time.monotonic()-started>5:
                 raise Refusal('queue_scope_limit', 'Queue exceeds its 10,000-item, 8 MiB or five-second read bound; no partial result is claimed.', 413)
             item=unpack(raw);commitments.append(digest(item))
+            item['controls']=control_state(item['body']);item['admission']=item['controls']['admission']
+            item['blocker']=control_blocker(item['controls'])
             try:
                 design=record(item['body']['id'],item['body']['revision'])
                 cardset=record(item['set_id'],item['set_revision'])
@@ -64,7 +67,7 @@ def browse(app, q='', state='', model='', run='', set_id='', sort='updated', aft
                     value=body.get(key)
                     return value if isinstance(value,str) and value else UNKNOWN
                 item['metadata']={'concept':[declared('concept_id')],'card_type':[declared('card_type')],
-                                  'review':[declared('review_state')],'source':sorted(sources) or [UNKNOWN],
+                                  'review':[item['controls']['review'] if item['controls']['review']!='not_recorded' else declared('review_state')],'source':sorted(sources) or [UNKNOWN],
                                   'lore':sorted(set(lores)) or [UNKNOWN]}
             except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:
                 if isinstance(exc,Refusal) and exc.code=='queue_scope_limit':raise
@@ -72,6 +75,7 @@ def browse(app, q='', state='', model='', run='', set_id='', sort='updated', aft
                 item['body']={'name':'Restricted design' if issue['category']=='restriction' else 'Unavailable design','withheld':issue['reason']}
                 item['state']='source_restricted' if issue['category']=='restriction' else 'source_unavailable'
                 item['model']=None
+                item['blocker']=item['state']
                 item['metadata']={k:[] for k in FILTERS}
             items.append(item)
         # Bind continuation to queue content, current access and local evidence/review changes.
@@ -81,9 +85,9 @@ def browse(app, q='', state='', model='', run='', set_id='', sort='updated', aft
             db.execute('SELECT coalesce(max(seq),0) FROM events').fetchone()[0]])
         if watermark and stamp!=watermark:
             raise Refusal('queue_changed', 'The queue, filters or source access changed. Refresh the queue before continuing.')
-        facets={k:sorted({x[k] for x in items if x.get(k)}) for k in ('state','model','run_id','set_id')}
+        facets={k:sorted({x[k] for x in items if x.get(k)}) for k in ('state','model','run_id','set_id','admission','blocker')}
         facets.update({k:sorted({v for x in items for v in x['metadata'][k]}) for k in FILTERS})
-        matches=[x for x in items if all(not v or x[k]==v for k,v in [('state',state),('model',model),('run_id',run),('set_id',set_id)])
+        matches=[x for x in items if all(not v or x[k]==v for k,v in [('state',state),('model',model),('run_id',run),('set_id',set_id),('admission',admission),('blocker',blocker)])
                  and all(not query[k] or query[k] in x['metadata'][k] for k in FILTERS)
                  and (not queued_from or (timestamp(x.get('queued_at')) or '')[:10]>=queued_from)
                  and (not queued_to or bool(timestamp(x.get('queued_at'))) and timestamp(x['queued_at'])[:10]<=queued_to)
@@ -103,7 +107,7 @@ def browse(app, q='', state='', model='', run='', set_id='', sort='updated', aft
                 'scope':'Saved illustration queue only; design, artwork, native origin and subscriber delivery remain separate.',
                 'labels':{'lore':{k:v for k,v in labels.items() if k in facets['lore']},
                           'source':{sid:app.sources.config.get(sid,{}).get('title',sid) for sid in facets['source'] if sid!=UNKNOWN}},
-                'metadata_meaning':'Concept, Card type and review are declarations on the frozen design, not inferred from prose or owner import. Lore includes original design and this frozen set occurrence. Missing declarations are unknown; access-withheld metadata is excluded from facets.',
+                'metadata_meaning':'Concept/type are frozen declarations. Review uses an attributed queue decision when present, otherwise the frozen design declaration; neither verifies human identity or authorizes spend. Lore includes original design and this frozen set occurrence. No recorded blocker is not a fresh native eligibility check. Private metadata is excluded from facets when access is withheld.',
                 'date_meaning':'Queued = frozen illustration-run creation; date filters use inclusive UTC days and exclude unknown dates. Updated = latest queue receipt or state update. Neither measures provider execution or source age.',
                 'coverage':{'inspected':len(items),'serialized_input_bytes':consumed,'restricted_or_unavailable':sum('visibility' in x for x in items)}}
         if len(encoded(result).encode())>1024*1024:raise Refusal('queue_response_limit','This queue page exceeds 1 MiB; request fewer items.',413)

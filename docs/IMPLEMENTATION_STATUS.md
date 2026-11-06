@@ -2,6 +2,34 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
+## Durable queue controls delivered — November 5
+
+**DRM-40 is Done; board36 done /10 in progress /6 backlog.** Exact queue
+occurrences now support attributed approval/revision/rejection and independent
+pause/cancel/eligible local resume. Batch selection freezes IDs and versions;
+stale input refuses atomically. Existing queue bodies/versions and run events
+retain all decisions. Source access/lineage checks protect positive admission;
+stop controls stay usable when prose is restricted. Native import, Card birth,
+allocation and each new paid permit respect the saved control. Already admitted
+result registration and exact readback stay available. No native pause/deadline
+or consumed budget is reset. See [queue controls](CARD_CONTROLS.md).
+
+26 distinct affected cases passed:25 in the main run, then the one corrected HTTP
+error-shape assertion. The full422-case baseline was reused. Live browser selection
+of one Frame Witness occurrence saved pause then local resume, retaining versions
+1/2/3 and two history events;18 queue entries remain. Keyboard submission and390px
+page/scroll/356px dialog passed; no worker/native dispatch. The app is deployed.
+Proofs: `queue-controls-delivery.json`, `queue-controls-live.json`,
+`queue-controls-board.json`. A test-helper filename error overwrote its shared
+report; the main25/26 result is explicitly retained from the observed tool output,
+with the separate passing HTTP receipt. No test rerun was used to recreate it.
+
+This closes the queue implementation/qualification criteria, not native outbox
+publication (DRM08), live paid generation, wider acquisition or human full-app
+acceptance. Native origin/source/attempt/output evidence remains separately dated.
+Next complete the remaining dashboard/incremental-media journeys and reconcile
+their actual criteria; do not rebuild these controls or resume restoration.
+
 ## Acceptance scope correction and queue discovery — November 5
 
 DRM-26, DRM-18 and DRM-19 are now Done against their unchanged acceptance and

@@ -165,7 +165,10 @@ collections, and Lore entry editions. Missing declarations are **Not recorded**
 (`__unknown__` in API/CLI); they are never inferred from Card prose or successful
 owner import. The original design's Lore and the selected frozen set's occurrence
 both participate, so reusing a concept does not lose its later Lore connection.
-Later design revisions do not change a queued edition's metadata.
+Later design revisions do not change a queued edition's metadata. An explicit
+attributed queue review now takes precedence for the review filter; the original
+design declaration remains intact. See [queue decisions](CARD_CONTROLS.md#exact-queue-decisions-and-admission--november-5)
+for independent review/admission states, exact batch selection and history.
 
 Additional API parameters: `concept`, `card_type`, `source`, `lore`, `review`,
 `queued_from`, `queued_to`; CLI uses corresponding hyphenated flags. Lore filters

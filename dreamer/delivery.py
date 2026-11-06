@@ -22,6 +22,7 @@ def advance(app,p,key,adapter):
             raise Refusal('delivery_in_flight','An owner action has a live saved lease; at most one delivery child is admitted.')
         if u['lease_until']>clock:raise Refusal('delivery_in_flight','An owner action may still be active; inspect its saved lease before reconciliation.')
         if mode=='apply':
+            if hasattr(adapter,'require_admission'):adapter.require_admission(app,db,m)
             from .lineage import require_current
             if getattr(adapter,'SOURCE_CONTENT_REQUIRED',True):
                 require_current(app,db,{'kind':'record',**m['record']})

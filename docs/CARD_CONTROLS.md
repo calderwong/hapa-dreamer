@@ -1,5 +1,61 @@
 # Builder batch and pause controls
 
+## Exact queue decisions and admission — November 5
+
+Cards → **Review / control this Card**, or explicitly select rows and choose
+**Review / control selected Cards**. Selection freezes IDs and versions across
+pages; it never selects every search match. The dialog lists the whole selection,
+requires attribution and reason, and saves one atomic decision. A changed queue
+version refuses the whole batch so an old selection cannot overwrite new receipts.
+
+Supported decisions: approve the exact design occurrence, request revision,
+reject, pause new-work admission, resume eligible paused admission, or cancel
+new-work admission. Review and admission are independent of saved artwork, native
+custody and delivery. An approval is attributed operator/agent review, not proof
+of human identity, canon or permission to spend. Review uses the frozen design;
+corrections require a new edition/explicit branch. Imported legacy designs with
+no decision remain **not recorded**, without fabricated retroactive approval.
+
+Pause/cancel/rejection prevent new owner imports, native Card births, artwork
+allocations and subsequent paid-request permits. Already admitted work may finish;
+saving its result and exact owner readback remain available. Native cooperative
+pause is still the separate control below. Local resume checks current source
+permission and observed lineage, opens only paused admission, starts no worker,
+clears no native pause, renews no deadline and resets no consumed allowance.
+Cancelled admission cannot reopen; a later explicit run preserves the old history.
+Stop decisions remain available when source prose is restricted.
+
+Queue rows show admission, attributed review and recorded blocker separately.
+Filters support `admission` and `blocker`; `none_recorded` does not mean a fresh
+native eligibility check. Review matching prefers a queue decision and otherwise
+uses the frozen design declaration. Existing source restrictions still hide
+private facet metadata. Open the illustration run for append-only decision history.
+
+POST `/v1/dreamer/queue/control` and CLI `queue-control FILE --request-key KEY`
+share the same domain action. Payload: `items: [{id, version}]`, `action`
+(`approve`, `request_revision`, `reject`, `pause`, `resume`, `cancel`), `actor`,
+`reason`. At most128 unique items,200-character actor and2,000-character reason;
+CLI input at most64KiB. Reads/startup dispatch nothing. There is no new process,
+table, model or native writer: decisions update existing queue bodies/versions
+and append compact grouped events in the existing128MiB transaction budget.
+Owner receipt updates also advance queue versions. An identical request receipt
+replays without another decision; two interrupted transactions retain prior work.
+
+Qualification:26 distinct affected cases passed across the main run and one
+corrected HTTP assertion. The initial assertion expected a nested error object;
+only that case was rerun against the existing flat error contract. Tests cover
+atomic stale selections, two interrupted decisions, persisted pause/cancel,
+withdrawn-source stopping, blocked imports/births/allocations/next permits,
+available readback and registration of an already admitted result. Existing
+bounded worker/server checks returned to their process/temp baseline. The full
+422-case suite was reused; this does not qualify live paid generation.
+Live browser qualification selected one Frame Witness queue occurrence, saved
+pause then eligible local resume, and retained versions1/2/3 and two history
+events with18 items still present. Keyboard submission and390px/356px page/dialog
+passed. Native dispatch remained false, one app process and no children. DRM40
+is qualified within its implementation/fixture/live-local scope; publication and
+the complete dashboard/release remain separate. Proof: `queue-controls-live.json`.
+
 Delivered local selected-batch preparation and native cooperative pause/readback. Reuse the frozen comparison/member selection and
 exact design import; Builder remains the artwork executor. This change adds
 explicit selected-batch preparation and a typed pause/check route. It does not
@@ -83,7 +139,7 @@ outputs/hapa-dreamer/control-delivery-receipt.json.
 The separate [execution route](CARD_EXECUTION.md) now connects explicit bounded
 artwork allocation to Builder without blocking Dreamer. These check/pause
 controls still never start work. Live paid qualification, monetary budgeting and
-full DRM-40/44 acceptance remain open.
+full DRM-44/dashboard acceptance remain open; DRM-40 queue controls are now qualified.
 
 Live batch acceptance: Whispers of the Heart remained on its exact reviewed
 edition and prompt, became a separate frozen one-Card run, and was imported and

@@ -1,1 +1,31 @@
-{"contract": "hapa.protocol-index/v1", "owner": "hapa-dreamer", "documents": [{"slug": "hapa-dreamer-card-controls-v1", "title": "Hapa Dreamer selected Builder batches and native pause controls", "path": "docs/CARD_CONTROLS.md"}, {"slug": "hapa-dreamer-card-owner-v1", "title": "Hapa Dreamer reviewed designs and Builder artwork receipts", "path": "docs/CARD_OWNER.md"}]}
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-card-controls-v1",
+      "title": "Hapa Dreamer selected Builder batches and native pause controls",
+      "path": "docs/CARD_CONTROLS.md"
+    },
+    {
+      "slug": "hapa-dreamer-card-owner-v1",
+      "title": "Hapa Dreamer reviewed designs and Builder artwork receipts",
+      "path": "docs/CARD_OWNER.md"
+    },
+    {
+      "slug": "hapa-dreamer-readme-v1",
+      "title": "Hapa Dreamer",
+      "path": "README.md"
+    },
+    {
+      "slug": "hapa-dreamer-docs-implementation-status-v1",
+      "title": "Hapa Dreamer implementation status",
+      "path": "docs/IMPLEMENTATION_STATUS.md"
+    },
+    {
+      "slug": "hapa-dreamer-card-execution-v1",
+      "title": "Hapa Dreamer bounded native artwork execution",
+      "path": "docs/CARD_EXECUTION.md"
+    }
+  ]
+}

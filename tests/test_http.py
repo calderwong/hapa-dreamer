@@ -73,6 +73,14 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request('GET','/v1/dreamer/queue?limit=41',h)[0],400)
         self.assertEqual(self.request('GET','/v1/dreamer/queue?after=1',h)[0],400)
 
+    def test_queue_control_requires_auth_and_exact_existing_selection(self):
+        path='/v1/dreamer/queue/control'
+        self.assertEqual(self.request('POST',path,body='{}')[0],401)
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'fixture-queue-control'}
+        body=json.dumps({'items':[{'id':'missing','version':1}],'action':'pause','actor':'Fixture','reason':'Exact missing selection'})
+        status,_,raw=self.request('POST',path,h,body)
+        self.assertEqual(status,409);self.assertEqual(json.loads(raw)['error'],'queue_changed')
+
     def test_media_ingest_requires_auth_and_keeps_missing_owner_visible(self):
         path='/v1/dreamer/media/ingest/latest'
         self.assertEqual(self.request('GET',path)[0],401)
