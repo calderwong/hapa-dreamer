@@ -73,8 +73,8 @@ restricted reports accepted-unavailable. A new draft never silently replaces it.
 Unknown chronology, incomplete source coverage and omitted scope remain visible.
 Native flags remain at their owner; local curation cannot override them.
 
-Full native narrative publication, cycle-generated proposals and independent
-compression-quality acceptance remain separately tracked work. Authored local
+Full native narrative publication and independent compression-quality acceptance
+remain separately tracked work. Integrated cycle proposals are described below. Authored local
 curation must not imply that every source or historical period was covered.
 
 ## Selected live qualification — November 4, 2026 (Pacific)
@@ -159,3 +159,65 @@ atomic quote/access refusal and mandatory context qualifiers. Six transport
 checks retain authentication/replay behavior. Private receipt and screenshots:
 `outputs/hapa-dreamer/fidelity-acceptance.json`, `fidelity-review.png`,
 `fidelity-narrow.png` and `fidelity-context.png` in the parent workspace.
+
+
+## Maintained Narrative in Lore/Card cycles — November 5
+
+New UI Lore/Card cycles use `maintain_narrative: true`. First save or reuse a
+complete attributed Lore edition through the existing Narrative editor, including
+its source-grounded sibling. Save Card consideration in the same cycle: new
+six-field designs, exact existing concepts, or an explicit no-candidate reason.
+That work commits before the hierarchy proposal phase and stays readable while
+Chapter, Book, Volume and synopsis decisions are unfinished.
+
+**Complete Narrative proposals** then records an exact proposed edition or an
+attributed no-change reason for each of the four levels. Create/amend opens the
+existing editor and returns to the same proposal form with prior choices retained.
+Each proposed edition must cite the cycle's evidence directly or through pinned
+contents; historical members may retain their older sources. Use meaningful
+changes to decide boundaries. An unchanged level creates no empty collection.
+Pickers show up to 100 current editions and retain newly saved exact editions.
+
+Completing proposals does not select a new synopsis automatically. The cycle
+shows current local curation/fidelity states and opens each exact edition for
+accept, edit, defer or reject. Review returns to the originating cycle. The last
+accepted synopsis remains until an explicit attributed decision selects another.
+The saved context includes all four proposal decisions and a dated review snapshot;
+later reviews update the live cycle, never the historical handoff.
+
+UI/API/CLI share the existing `cycles/prepare` and `cycles/advance` actions:
+prepare stage9 with `action: lore_cards, maintain_narrative: true`; first advance
+supplies `bundle.narrative_record` (exact id/revision/digest) or a new typed
+`bundle.narrative`, alongside the ordinary Card bundle. The pending stage reports
+`narrative_phase: awaiting_proposals`. The next advance supplies
+`narrative_proposals: {actor, decisions}` with chapter/book/volume/synopsis keys;
+each has `disposition: proposed|unchanged`, `reason`, and an exact `record` when
+proposed. Completion reports `proposals_complete`. The existing `run` reader
+returns `narrative_review_state`. Legacy plans without the flag preserve their
+original behavior; no saved cycle is silently migrated.
+
+No new store, schema migration, native dispatch, model, media copy or worker.
+Each phase reuses the bounded transaction and request-key replay. Completed Lore
+and Card outputs survive interrupted proposal commits. At most six stage9 output
+references and four decisions are added under the existing control/response caps.
+Source rollback is871d73e plus retained immutable editions/events. The selected
+real authored work reserved2MiB incremental control growth within the128MiB cap;
+admission showed22,301,888bytes used and80,224,256bytes database growth available.
+
+Qualification:396 full application tests passed; the four targeted cycle cases
+also passed after adding dated-context immutability coverage. The browser saved a
+synopsis amendment, retained earlier proposal choices, completed the same cycle,
+explicitly accepted the new synopsis and traversed its hierarchy/source links.
+390px layout, keyboard navigation, API/CLI/domain parity and empty sampled error
+logs passed. The synthetic server exited and removed159,994bytes of temporary data.
+
+Real selected acceptance joined three human Turn citations, one Library Volume
+and one existing video analysis. The Glimpse and the Echo now has a typed second
+Lore edition with a source-grounded sibling. A new Chapter and Book join Volume3;
+synopsis4 is358words. Earlier synopsis3 and sealed Volume1 remain readable.
+One existing six-field Card is reused in a new occurrence/set and prepared queue;
+no artwork or native publication ran. The cycle and its context retain all four
+proposal decisions and attributed local reviews. This is selected agent-reviewed
+integration, not complete historical coverage or independent human quality proof.
+Private evidence: `outputs/hapa-dreamer/narrative-cycle-acceptance.json` and
+`narrative-cycle-real-acceptance.json` in the parent workspace.

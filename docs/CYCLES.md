@@ -330,3 +330,19 @@ its exact withdrawal receipt; the original saved context retained its earlier
 acknowledgement. Passive readback appended nothing, sampled console was empty,
 and the temporary server exited with its fixture removed. No actual research was
 withdrawn. See the parent outputs/hapa-dreamer/knowledge-withdrawal-cycle-acceptance.json.
+
+
+## Narrative maintenance in the same cycle — November 5
+
+New UI Lore/Card cycles prepare stage9 with `maintain_narrative: true`.
+The first advance atomically saves typed Lore/Card consideration and keeps the
+stage pending for Chapter, Book, Volume and synopsis proposals. A second advance
+links exact proposals or explicit no-change decisions; downstream queue/context
+stages then become eligible. Existing output editions are reused unchanged.
+Local synopsis acceptance remains a separate attributed review.
+
+The shared `run` reader exposes current `narrative_review_state`; a saved context
+freezes `narrative_review_snapshot` and each level's proposal/reason. Later reviews
+do not rewrite it. See [Narrative](NARRATIVE.md#maintained-narrative-in-lorecard-cycles--november-5)
+for payloads, bounds, real-source/browser acceptance and remaining scope. Legacy
+cycles retain their original plan. No new native execution or store is introduced.

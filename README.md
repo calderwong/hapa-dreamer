@@ -56,6 +56,13 @@ Dreamer owns review/run records, evidence-linked projections, narrative manifest
 
 This repository is initialized before application code, under Calder's November 4 instruction to drain the requirements board and create Hapa Dreamer. See `docs/BUILD_SCOPE.md` for the current scope and implementation evidence. Runtime data and credentials remain ignored and private.
 
+**Maintained Narrative now travels with Lore and Cards.** New cycles preserve typed
+Lore, propose Chapter/Book/Volume and synopsis updates, and keep attributed review
+separate from proposal completion. The cycle links current reviews; context keeps
+a dated snapshot. A real Turn/Library/video selection produced a358-word synopsis,
+preserving earlier editions and reusing an existing Card design. See
+[Narrative cycle integration](docs/NARRATIVE.md#maintained-narrative-in-lorecard-cycles--november-5).
+
 The [finite cycle contract](docs/CYCLES.md) connects existing authoring and Card
 services with atomic output links, pause/resume and all0–11 stage dispositions.
 Cycles now follow exact research, knowledge/board delivery and artwork outcomes.

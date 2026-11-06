@@ -4,6 +4,16 @@
 
 ## Current delivery boundary
 
+Maintained Narrative now connects to the same Lore/Card cycle: typed Lore with
+source-grounded sibling → four hierarchy/synopsis proposals → attributed review →
+prepared Card queue → dated context.396 full tests passed; selected real Turn,
+Library and video evidence produced a358-word synopsis and preserved prior
+editions/sealed history. The browser/API/CLI fixture passed, including amendment
+return, narrow layout and current-versus-saved review state. See NARRATIVE.md.
+This completes the integrated proposal journey; full historical coverage, native
+publication, independent quality acceptance and the complete0–11cycle remain open.
+
+
 Saved media reviews now reconnect to existing cultivation cycles and their current
 stages/outputs. New cycles and context preserve the exact originating review;
 older cycles are discovered by shared exact citations without rewriting history.

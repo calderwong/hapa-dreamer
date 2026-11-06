@@ -124,6 +124,9 @@ def prepare(app, payload, key):
                 raise Refusal('invalid_dependencies', 'Dependencies must be distinct earlier stages in cycle order.', 400)
             if action == 'lore_cards' and selected.get(0, {}).get('action') == 'mine':
                 dependencies = sorted(set(dependencies+[0]))
+            if action == 'lore_cards':
+                if type(p.get('maintain_narrative',False)) is not bool:raise Refusal('invalid_narrative_scope','Choose whether to maintain narrative proposals.',400)
+                plan['maintain_narrative']=p.get('maintain_narrative',False)
             plan['depends_on'] = dependencies
             if action == 'owner_run':
                 from .cycle_owners import freeze, KINDS as OWNER_KINDS
@@ -185,6 +188,7 @@ def context_record(app, db, run, current_units, event_key):
         dispositions.append({'step': plan['step'], 'name': plan['name'], 'action': plan['action'],
             'state': 'being_compiled' if plan['step'] == 6 else 'no_progress' if u['status']=='held' and u['result'].get('no_progress') else u['status'],
             'outputs': u['result'].get('outputs', []), 'reason': u['result'].get('reason'),
+            **({'narrative_proposals':u['result']['narrative_proposals']} if u['result'].get('narrative_proposals') else {}),
             **({'owner_progress': owner} if owner else {})})
         outputs.extend(o for o in u['result'].get('outputs', []) if o['type'] == 'record')
         targets.extend({**o,'kind':o['type']} for o in u['result'].get('outputs',[]) if o['type'] in {'record','run'})
@@ -197,6 +201,11 @@ def context_record(app, db, run, current_units, event_key):
         'text': 'Cycle handoff: '+run['purpose']+'. '+str(sum(u['status']=='accepted' for u in current_units))+' local actions committed; '+str(sum(u['status']=='held' for u in current_units))+' requested stages held. Follow exact output editions below. Reused outputs are not newly generated work.',
         'next_action': 'Resolve remaining stage work within current authority. Native holds require a qualified owner route; this packet does not resume them.'}
     if run['manifest'].get('media_review'):packet['media_review']=run['manifest']['media_review']
+    from .cultivation import narrative_state
+    state=narrative_state(app,db,current_units)
+    if state:
+        state['meaning']='Saved local reviews when this context was compiled. Later review decisions do not rewrite this snapshot; local acceptance is separate from fidelity and canon.'
+        packet['narrative_review_snapshot']=state
     if len(encoded(packet).encode()) > 24000:raise Refusal('context_limit', 'Cycle context exceeds its 24,000-byte bound; split the cycle.', 413)
     return app.save_record({'kind': 'context', 'title': 'Cycle handoff · '+run['purpose'][:450],
         'source_refs': run['manifest']['source_refs'], 'body': packet}, event_key, _db=db)
@@ -250,6 +259,10 @@ def advance(app, payload, key):
             from .mining import produce
             out, details = produce(app, db, run, payload.get('mining'), rid+':'+chosen['id']+':mining')
             origin = 'agent_assisted'
+        elif action == 'lore_cards' and chosen['result'].get('narrative_phase')=='awaiting_proposals':
+            from .cultivation import narrative_proposals
+            out,details=narrative_proposals(app,db,payload.get('narrative_proposals'),chosen['result']['outputs'],m['source_refs'])
+            origin='linked_narrative_proposals'
         elif action == 'lore_cards':
             from .cultivation import produce
             bundle = payload.get('bundle')
@@ -268,11 +281,19 @@ def advance(app, payload, key):
                         design = unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?', (linked['id'], linked['revision'])).fetchone())['body']
                     if not isinstance(design, dict):raise Refusal('invalid_design', 'Supply a structured Card design.', 400)
                     if design.get('concept_id') not in concepts:raise Refusal('unreviewed_mining_concept', 'Only accepted mined concepts enter this cycle’s Card set.', 400)
-                narrative = bundle.get('narrative', {})
-                bundle = {**bundle, 'narrative': {**narrative, 'body': {**narrative.get('body', {}),
-                    'mining_review': ref, 'mining_concepts': sorted(concepts),
-                    'targets': [*narrative.get('body', {}).get('targets', []), {**ref, 'kind':'record'}]}}}
-            out, details = produce(app, db, bundle, m['source_refs'], rid+':'+chosen['id'])
+                if bundle.get('narrative_record') is not None:
+                    lore=record_ref(app,db,bundle['narrative_record'],{'narrative_entry'})
+                    body=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(lore['id'],lore['revision'])).fetchone())['body']
+                    if body.get('mining_review')!=ref or body.get('mining_concepts')!=sorted(concepts):
+                        raise Refusal('mining_lineage_required','The selected Lore must retain this exact mined review and accepted concepts.',400)
+                else:
+                    narrative = bundle.get('narrative', {})
+                    bundle = {**bundle, 'narrative': {**narrative, 'body': {**narrative.get('body', {}),
+                        'mining_review': ref, 'mining_concepts': sorted(concepts),
+                        'targets': [*narrative.get('body', {}).get('targets', []), {**ref, 'kind':'record'}]}}}
+            out, details = produce(app, db, bundle, m['source_refs'], rid+':'+chosen['id'],plan.get('maintain_narrative',False))
+            if plan.get('maintain_narrative'):
+                details['narrative_phase']='awaiting_proposals';unit_state='pending'
             origin = 'authored'
         elif action == 'card_queue':
             queue_plan = dict(plan)
@@ -319,7 +340,7 @@ def advance(app, payload, key):
         state = active_state(remaining)
         reason='No new owner result; inspect linked work before advancing again' if state=='no_progress' else 'Requested native actions remain held' if state=='waiting_for_owner' else None
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, reason, rid))
-        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
+        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.narrative_proposed' if details.get('narrative_phase')=='awaiting_proposals' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
         return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n if unit_state == 'accepted' else None, 'observed_step': n, 'outputs': out, 'native_dispatch': False}
     return app.store.mutation(key, payload, step)
 

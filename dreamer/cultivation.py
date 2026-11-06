@@ -24,7 +24,7 @@ def validate_design(app, db, body, rid, old=None):
     required_text(body, 'actor', 200)
 
 
-def produce(app, db, bundle, source_refs, key):
+def produce(app, db, bundle, source_refs, key, maintained=False):
     """No inference or owner dispatch. All writes share the caller's transaction."""
     from .cycle import record_ref
     if not isinstance(bundle, dict):
@@ -32,8 +32,15 @@ def produce(app, db, bundle, source_refs, key):
     actor = required_text(bundle, 'actor', 200)
     narrative = bundle.get('narrative')
     cards = bundle.get('cards')
-    if not isinstance(narrative, dict) or narrative.get('kind') != 'narrative_entry' or narrative.get('id') or not isinstance(narrative.get('body'), dict):
+    existing=None
+    if bundle.get('narrative_record') is not None:
+        if narrative is not None:raise Refusal('ambiguous_lore','Choose an exact Lore edition or submit new Lore, not both.',400)
+        existing=record_ref(app,db,bundle['narrative_record'],{'narrative_entry'})
+        narrative=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(existing['id'],existing['revision'])).fetchone())
+    if not isinstance(narrative, dict) or narrative.get('kind') != 'narrative_entry' or (narrative.get('id') and not existing) or not isinstance(narrative.get('body'), dict):
         raise Refusal('new_lore_required', 'Supply a new narrative entry; prior editions remain unchanged.', 400)
+    if maintained and (narrative['body'].get('schema')!='hapa.dreamer.narrative.v1' or narrative['body'].get('layer')!='lore'):
+        raise Refusal('typed_lore_required','Maintained Narrative needs a complete attributed Lore edition with its source-grounded sibling.',400)
     refs = narrative.get('source_refs', [])
     if not isinstance(refs, list) or not refs or any(not isinstance(r, str) for r in refs) or not set(refs) <= set(source_refs):
         raise Refusal('evidence_outside_scope', 'Lore needs evidence from the frozen cycle selection.', 400)
@@ -47,7 +54,7 @@ def produce(app, db, bundle, source_refs, key):
     narrative = {**narrative, 'body': {**narrative.get('body', {}),
         'card_consideration': {'actor': actor, 'candidate_count': len(cards),
             'disposition': 'candidates' if cards else 'no_candidate', 'reason': reason}}}
-    lore = record_ref(app, db, app.save_record(narrative, key+':lore', _db=db), {'narrative_entry'})
+    lore = existing or record_ref(app, db, app.save_record(narrative, key+':lore', _db=db), {'narrative_entry'})
     members = []; occurrences = []; concepts = set()
     for i, candidate in enumerate(cards):
         if not isinstance(candidate, dict) or ('design' in candidate) == ('record' in candidate):
@@ -74,4 +81,51 @@ def produce(app, db, bundle, source_refs, key):
             'body': {'schema': SET_SCHEMA, 'actor': actor, 'members': members, 'targets': [{**lore, 'kind': 'record'}], 'occurrences': occurrences}}, key+':set', _db=db)
         out.append(record_ref(app, db, saved_set, {'card_set'}))
     return out, {'candidate_count': len(cards), 'new_designs': sum(o['origin']=='authored' for o in occurrences),
-        'reused_designs': sum(o['origin']=='reused' for o in occurrences), 'no_candidate_reason': reason, 'actor': actor}
+        'reused_designs': sum(o['origin']=='reused' for o in occurrences), 'no_candidate_reason': reason, 'actor': actor,
+        'lore_origin':'reused_exact_edition' if existing else 'authored'}
+
+
+def narrative_proposals(app,db,payload,outputs,source_refs):
+    """Finish a cycle's narrative proposals using the existing typed edition store."""
+    from . import narrative
+    from .cycle import record_ref
+    if not isinstance(payload,dict):raise Refusal('narrative_proposals_required','Record a proposal or explicit no-change decision for Chapter, Book, Volume and synopsis.',400)
+    actor=required_text(payload,'actor',200);decisions=payload.get('decisions')
+    if not isinstance(decisions,dict) or set(decisions)!={'chapter','book','volume','synopsis'}:
+        raise Refusal('narrative_levels_required','Consider each Chapter, Book, Volume and synopsis level.',400)
+    out=list(outputs);saved={}
+    for kind in ['chapter','book','volume','synopsis']:
+        d=decisions[kind]
+        if not isinstance(d,dict) or d.get('disposition') not in {'proposed','unchanged'}:
+            raise Refusal('narrative_disposition','Choose proposed or unchanged for each narrative level.',400)
+        reason=required_text(d,'reason',2000);value={'disposition':d['disposition'],'reason':reason}
+        if d['disposition']=='proposed':
+            ref=record_ref(app,db,d.get('record'),{kind})
+            r=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(ref['id'],ref['revision'])).fetchone())
+            if r['body'].get('schema')!=narrative.SCHEMA:raise Refusal('typed_narrative_required','Upgrade this legacy draft through the existing Narrative editor before linking it.',400)
+            coverage=narrative.coverage(app,db,r)
+            # Existing history may contain older citations, but each new proposal
+            # must actually engage with this cycle's frozen evidence.
+            if not set(coverage['evidence_ids'])&set(source_refs):raise Refusal('unrelated_narrative_proposal','The proposed edition must cite this cycle’s evidence directly or through pinned members.',400)
+            value['record']=ref;out.append(ref)
+        elif d.get('record') is not None:
+            value['record']=record_ref(app,db,d['record'],{kind})
+            out.append(value['record'])
+        saved[kind]=value
+    return out,{'narrative_phase':'proposals_complete','narrative_proposals':{'actor':actor,'decisions':saved,
+        'meaning':'Attributed proposals and no-change decisions. Local curation, fidelity review, canon and native delivery remain separate.'}}
+
+
+def narrative_state(app,db,stage_units):
+    from . import narrative
+    selected_units=[u for u in stage_units if u['result'].get('narrative_phase')]
+    if not selected_units:return None
+    history=narrative.reviews(db);current=narrative.selected(db,history);items=[]
+    for u in selected_units:
+        for ref in u['result'].get('outputs',[]):
+            if ref.get('kind') not in narrative.KINDS:continue
+            state=narrative.disposition(history,ref['id'],ref['revision'])
+            items.append({'record':ref,'curation':state['state'],'review_seq':state['review_seq'],'sealed':state['sealed'],
+                          'fidelity':narrative.fidelity_state(db,ref['id'],ref['revision'])['state']})
+    return {'editions':items,'accepted_synopsis':current,
+            'meaning':'Current saved local reviews, separate from cycle proposal completion. No automatic acceptance or canon promotion.'}
