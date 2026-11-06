@@ -22,6 +22,10 @@ receipts and attributed reviews. Open a run → Prepare another model comparison
 Use **Prepare selected Builder batch** to freeze membership and continue into
 the exact owner handoff. Imported batches expose native pause and execution
 control readback; see [Card controls](docs/CARD_CONTROLS.md).
+An imported design can now **Check native Card origin** and **Create native Card
+origin** before artwork. Its verified Builder identity appears in the saved queue;
+publication and subscriber acknowledgement remain separate. See
+[design-only Card custody](docs/CARD_CUSTODY.md).
 Comparison details now return from six-field designs, supporting evidence,
 native artwork and run history to the same pair/page. **Refresh comparison
 outputs** reads the latest saved receipts. The complete two-Card/two-model

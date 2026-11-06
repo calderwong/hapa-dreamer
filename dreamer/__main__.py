@@ -38,7 +38,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['media-review-prepare','media-review-decide','secondbrain-pin','media-delivery-prepare','media-delivery-advance','capture-execute','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-withdrawal-prepare','knowledge-withdrawal-advance','knowledge-prepare','knowledge-advance','research-cite','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
+    for command in ['media-review-prepare','media-review-decide','secondbrain-pin','media-delivery-prepare','media-delivery-advance','capture-execute','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','card-owner-custody','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','board-prepare','board-advance','lineage-review','knowledge-withdrawal-prepare','knowledge-withdrawal-advance','knowledge-prepare','knowledge-advance','research-cite','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0)
@@ -306,6 +306,11 @@ def main():
                     result=json.loads(raw)
                     if response.status!=200:raise Refusal(result.get('error','execution_unavailable'),result.get('message','Execution unavailable.'),response.status)
                 finally:conn.close()
+        elif cmd=='card-owner-custody':
+            from . import card_custody
+            p=Path(args.file)
+            if p.stat().st_size>16384:raise Refusal('body_limit','Custody request exceeds16KiB.',413)
+            result={'ok':True,'dry_run':True,'effects':'Check or explicitly create one native design origin; no artwork or publication'} if args.dry_run else card_custody.operate(app,json.loads(p.read_text()),args.request_key)
         elif cmd=='card-owner-control':
             from . import card_control
             p=Path(args.file)

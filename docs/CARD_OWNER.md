@@ -112,3 +112,12 @@ one owned server, and all175 checks pass. No assertion was weakened.
 Selected batches and cooperative native pause/check now extend this same handoff;
 see [Card controls](CARD_CONTROLS.md). Import acknowledgement stays distinct from
 a pause flag, worker liveness and paid execution.
+
+## Native identity before artwork — November 5
+
+Imported exact designs now offer a separate **Check/Create native Card origin**
+action through Builder's custody API. Queue identity and the root receipt can be
+verified without artwork or Items registration. See [Card custody](CARD_CUSTODY.md)
+for its finite journal, exact semantic binding, live qualification and remaining
+publication/acknowledgement boundary. Existing import and artwork receipts retain
+their meanings.

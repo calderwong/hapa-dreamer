@@ -564,3 +564,17 @@ premature acceptance polish, reuse locked verification and justify reruns with
 changed evidence. Use the current handoff for changing priorities; dated sequences
 above do not mandate repeating completed work. This documentation change adds no
 application behavior and closes no implementation card.
+
+## November 5 — design-only native Card origin delivered
+
+The exact reviewed-design handoff now creates and independently verifies one
+Builder Hypercore origin before artwork, through shared UI/API/CLI controls.
+The queue links the native identity; lost responses reconcile without duplicate
+creation. Live Sixfold Lens origin and browser queue/detail are verified, native
+workshop pause/source/run and the frozen handoff unchanged, zero artwork/provider
+requests. Six new focused cases include real native Hypercore and two interruptions;
+422 distinct application checks passed across the suite and permission-specific
+HTTP reruns. See [contract and evidence](CARD_CUSTODY.md).
+
+DRM08/40 remain open: native Items/outbox delivery and exact Overwind acknowledgement
+are not implemented by this custody action. No task or dependency is waived.
