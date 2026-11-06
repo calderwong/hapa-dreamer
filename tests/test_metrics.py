@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import tempfile
+import sqlite3
 import unittest
 from unittest.mock import patch
 from dreamer.service import Dreamer
@@ -49,5 +50,42 @@ class MetricsTests(unittest.TestCase):
         while not scan_chunk(root,state):state=json.loads(json.dumps(state))
         self.assertEqual(state['document_words'],len(text.split()));self.assertEqual(state['documents'],1)
     def test_pacific_day(self):self.assertEqual(metrics.day('2026-11-06T01:00:00Z'),'2026-11-05')
+
+    def test_turn_activity_uses_human_message_not_conversation_or_reading_date(self):
+        source=self.root/'ledger.sqlite'
+        with sqlite3.connect(source) as db:
+            db.executescript('''
+              CREATE TABLE reading_editions(edition,created_at);
+              CREATE TABLE reading_units(edition,ordinal,kind_ordinal,title,source,source_time,kind);
+              CREATE TABLE reading_members(edition,unit_ordinal,message_id,position);
+              CREATE TABLE corpus_messages(message_id,role,source_time,body);
+              CREATE TABLE corpus_text_weights(message_id,words);
+              INSERT INTO reading_editions VALUES('r','2026-11-06T20:00:00Z');
+              INSERT INTO reading_units VALUES('r',1,1,'a','test','2026-09-01T12:00:00Z','T');
+              INSERT INTO reading_units VALUES('r',2,2,'b','test','2026-09-01T12:00:00Z','T');
+              INSERT INTO reading_members VALUES('r',1,'u',1),('r',1,'a',2),('r',2,'u2',1);
+              INSERT INTO corpus_messages VALUES('u','user','2026-11-05T23:00:00Z','two words'),('a','assistant','2026-11-06T20:00:00Z','three reply words'),('u2','user',NULL,'undated words');
+            ''')
+        with patch.object(metrics,'path',return_value=source):value=metrics.turns(self.app)
+        self.assertEqual(value['activity'],[{'day':'2026-11-05','turns':1,'human_words':2,'ai_words':3}])
+        self.assertEqual(value['coverage']['undated'],1)
+        self.assertEqual(value['metrics'][0]['value'],2)
+
+    def test_chapter_source_history_is_native_editions_not_today_inspection(self):
+        source=self.root/'ledger.sqlite'
+        with sqlite3.connect(source) as db:
+            db.execute('CREATE TABLE semantic_editions(seq INTEGER,edition,recorded_at,document_json)')
+            for seq,stamp,n in [(1,'2026-09-27T10:00:00Z',1),(2,'2026-09-28T00:00:00Z',2),(3,'2026-09-28T10:00:00Z',3)]:
+                chapters=[{'name':'Chapter','summary':'two words','first_turn':1,'last_turn':2}]*n
+                db.execute('INSERT INTO semantic_editions VALUES(?,?,?,?)',(seq,str(seq),stamp,json.dumps({'chapters':chapters})))
+        with patch.object(metrics,'path',return_value=source):value=metrics.chapters(self.app)
+        with patch.object(metrics,'now',return_value='2026-11-06T20:00:00Z'):metrics.save(self.app,'chapters',value)
+        group=metrics.get(self.app,'chapters')['groups'][0]
+        self.assertEqual([(r['day'],r['count'],r['words']) for r in group['source_history']],[('2026-09-27',2,4),('2026-09-28',3,6)])
+        self.assertEqual(group['history'][0]['day'],'2026-11-06')
+        self.assertEqual(group['activity'],[])
+        # Immutable edition aggregates are reused on the next source check.
+        with patch.object(metrics,'path',return_value=source):again=metrics.chapters(self.app)
+        self.assertEqual(again['source_history'],value['source_history'])
 
 if __name__=='__main__':unittest.main()

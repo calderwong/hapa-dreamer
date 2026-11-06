@@ -10,6 +10,38 @@ running while Dreamer's desktop Terminal service runs. Stopping that service
 stops collection; reopening it resumes saved cursors and overdue checks. This is
 not an OS login service, and no measurements are fabricated for offline days.
 
+## November 6 correction: three different clocks
+
+The earlier daily-total graph placed the existing 7,477 chapter inventory on
+November 6 because that was its inspection date. That did not satisfy the
+requested history. The main UI now separates **Current inventory — all dates**,
+**Today — dated activity**, and **History — native event or saved-edition dates**.
+Inspection history remains in a separate measurement-log table. It is never a
+fallback activity chart. One native date is displayed as a table, not a trend.
+Missing dates stay missing; bars do not connect unobserved intervals.
+
+Turns previously inherited their conversation's creation/earliest-message date
+from reading_units. They now use the human corpus_message source timestamp;
+response words belong to that Turn's input date. An undated human message stays
+undated even if its conversation has a date. Card creation, knowledge import,
+and board events now use Pacific days consistently. Dream completion is labeled
+as current completion of cycles **started** that day, not completion-day activity.
+
+Chapter history now reuses the last native semantic edition on each Pacific day.
+The five available daily editions, September 23–27, contain 7,477 chapters each;
+summary words increase from 216,773 to 1,012,544. These are saved catalog sizes,
+not daily chapter creations. Numeric aggregates are cached by immutable edition
+identity within the existing allocation. No source document or database is copied.
+
+**Remaining coverage:** the connected Turn edition has no dated human messages
+after November 4 at this correction; today's actual activity is unknown, not zero.
+Native capture is not started by a measurement refresh. Nodes, Wiki and current
+document counts have no connected pre-instrumentation series; earlier incompatible
+footprints remain separately labeled. Card activity covers only its named stores.
+Per-record observation logs remain available, but are not native creation or
+revision histories. These gaps keep the complete ten-domain historical requirement
+open. The misleading graph is repaired; full historical coverage is not claimed.
+
 ## Refresh and history
 
 The browser checks measurements every 15 seconds. The server admits one bounded
@@ -31,15 +63,15 @@ counts can still be current: successful observation is not new creative work.
 
 | Area | Current measurement and detail | Historical basis |
 |---|---|---|
-| Turns | Latest native Ledger T units; human/assistant words, per Turn, averages; tools/developer text excluded | Native source dates plus observed daily totals; undated and unanswered coverage retained |
-| Chapters | Latest native semantic edition, chapter summary words and Turn spans | Observed daily totals and each chapter's measurements; provisional summaries are not full books |
+| Turns | Latest native Ledger T units; human/assistant words, per Turn, averages; tools/developer text excluded | Human message source dates plus a separate measurement log; undated and unanswered coverage retained |
+| Chapters | Latest native semantic edition, chapter summary words and Turn spans | Native saved-edition counts/words; individual observation log stays separate |
 | Volumes | Saved campaign volume prose words and chapter memberships | Native save dates and daily inventory; memberships can overlap |
-| Nodes | Second Brain node registry; mapped canonical repository roots and physical source LOC per root | Actual observation dates; older broad filesystem inventory stays separate |
+| Nodes | Second Brain node registry; mapped canonical repository roots and physical source LOC per root | Separate measurement log; older broad filesystem inventory stays separate |
 | Boards | All registered Overwatch projects and live logs, Done and open counts per board | Creation/completion events plus daily inventory; repeated completion transitions are labeled |
 | Cards | Turn/Wisdom/library/Dreamer sources; native Builder Avatar, Item and Tarot stores, plus saved Hell Week designs (planned totals excluded); types and media references | Native creation dates where present; daily source/type and inventory observations |
 | Second Brain | Rows in 16 named content tables; DB/WAL/SHM bytes; human actors, Avatars, entities, transcripts/external knowledge, explicit Calder/agent creator attribution | Import dates and daily observations; rows are not unique knowledge, coauthors may overlap |
-| Wiki | Live Wiki source documents and whitespace words; raw/archive/dependency exclusions declared | Daily observations; no fictitious pre-instrumentation word history |
-| Protocols/docs | Indexed protocol articles; documents and words from canonical root scan | Daily observations and separately labeled older footprint |
+| Wiki | Live Wiki source documents and whitespace words; raw/archive/dependency exclusions declared | Separate measurement log; historical source series remains unavailable |
+| Protocols/docs | Indexed protocol articles; documents and words from canonical root scan | Separate measurement log and separately labeled older footprint |
 | Dreaming | Last cycle, scope status, stages and actual result links | Native run start dates, persisted run results and daily observations |
 
 All registered source definitions live in ignored `data/sources.json`; explicit

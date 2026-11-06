@@ -5,6 +5,7 @@ from pathlib import Path
 from .sources import read_json
 from .board_projection import replay, SUPPORTED
 from .store import Refusal, now
+from .metrics import day as pacific_day
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -47,8 +48,8 @@ def portfolio(app,query='',project='',state='',after=0,limit=40):
                 if task['column']=='in-progress':task['column']='in_progress'
             counts=Counter(t['column'] for t in rows)
             for e in history:
-                day=str(e.get('ts',''))[:10];typ=e.get('type');p=e.get('payload') or {}
-                if len(day)!=10:continue
+                day=pacific_day(e.get('ts'));typ=e.get('type');p=e.get('payload') or {}
+                if not day:continue
                 if typ=='task_created':daily[day]['created']+=1
                 if (typ=='task_moved' and (p.get('to') or p.get('column'))=='done') or (typ=='task_status_changed' and p.get('status') in {'done','completed','complete'}) or (typ=='task_proposal_applied' and p.get('changes',{}).get('column',{}).get('after')=='done'):daily[day]['completed_transitions']+=1
             board={'id':pid,'name':cfg.get('name',pid),'summary':cfg.get('summary',''),'state':'available','counts':dict(counts),'total':len(rows),'last_event':history[-1].get('ts') if history else None,'registered':config_path is not None}
@@ -64,4 +65,4 @@ def portfolio(app,query='',project='',state='',after=0,limit=40):
     tasks.sort(key=lambda t:({'P0':0,'P1':1,'P2':2,'P3':3}.get(t['priority'],4),t['column']=='done',t['project_id'],t['id']))
     counts=Counter()
     for b in boards:counts.update(b['counts'])
-    return {'boards':boards,'counts':dict(counts),'items':tasks[after:after+limit],'matching':len(tasks),'next_cursor':after+limit if after+limit<len(tasks) else None,'history':[{'day':d,**c} for d,c in sorted(daily.items())],'issues':issues,'read_at':now(),'read_bytes':total_bytes,'scope':'All registered projects and existing live board logs under the registered Overwatch owner. Missing logs are listed; seeds are never substituted. Board status is the recorded work state.','history_meaning':'Daily task creations and transitions to Done, including repeated completions; not unique delivered features or a productivity score.'}
+    return {'boards':boards,'counts':dict(counts),'items':tasks[after:after+limit],'matching':len(tasks),'next_cursor':after+limit if after+limit<len(tasks) else None,'history':[{'day':d,**c} for d,c in sorted(daily.items())],'issues':issues,'read_at':now(),'read_bytes':total_bytes,'scope':'All registered projects and existing live board logs under the registered Overwatch owner. Missing logs are listed; seeds are never substituted. Board status is the recorded work state.','history_meaning':'Pacific daily task creations and transitions to Done, including repeated completions; not unique delivered features or a productivity score.'}

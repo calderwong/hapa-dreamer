@@ -34,6 +34,7 @@ class PortfolioTests(unittest.TestCase):
             r=ecosystem.portfolio(Dreamer(data),query='meaningful')
             self.assertEqual(r['matching'],3);self.assertEqual(len(r['boards']),4);self.assertEqual(sum(b['state']=='no_live_log' for b in r['boards']),1)
             self.assertEqual(len({t['project_id'] for t in r['items']}),3)
+            self.assertEqual(r['history'],[{'day':'2026-11-05','created':3}])
 
 class SearchTests(unittest.TestCase):
     def test_full_message_body_and_knowledge_text(self):

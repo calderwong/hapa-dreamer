@@ -6,6 +6,15 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 6 — metric date correction
+
+Overview now separates all-date inventory, today's recorded activity, native
+history and the dashboard's measurement log. Turns use human-message timestamps;
+chapter catalog history recovers five actual September editions. The old graph
+incorrectly put the existing inventory on its November inspection date. Current
+capture gaps and missing historical series remain explicit; the complete historical
+requirement is still open. [Date contract and coverage](docs/METRICS.md).
+
 ## November 6 — human reading overhaul
 
 Calder rejected the former interface after using it. The revised app leads with

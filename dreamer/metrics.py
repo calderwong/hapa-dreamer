@@ -45,6 +45,7 @@ def dbread(path):
     db=sqlite3.connect(p.as_uri()+'?mode=ro',uri=True,timeout=1)
     db.row_factory=sqlite3.Row
     db.execute('PRAGMA query_only=ON');db.execute('PRAGMA temp_store=MEMORY')
+    db.create_function('pacific_day',1,day,deterministic=True)
     until=time.monotonic()+12
     db.set_progress_handler(lambda:int(time.monotonic()>until),5000)
     try:yield db
@@ -133,7 +134,7 @@ def turns(app):
     with dbread(path(app,'turns-ledger')) as db:
         edition=dict(db.execute('SELECT * FROM reading_editions ORDER BY created_at DESC LIMIT 1').fetchone())
         # Native whitespace counts avoid rescanning the captured corpus each refresh.
-        rows=db.execute('''SELECT u.ordinal,u.kind_ordinal,u.title,u.source,u.source_time,m.role,
+        rows=db.execute('''SELECT u.ordinal,u.kind_ordinal,u.title,u.source,m.source_time,m.role,
           w.words,CASE WHEN w.words IS NULL THEN m.body ELSE NULL END AS missing_body
           FROM reading_units u JOIN reading_members r ON r.edition=u.edition AND r.unit_ordinal=u.ordinal
           JOIN corpus_messages m ON m.message_id=r.message_id
@@ -142,7 +143,9 @@ def turns(app):
           ORDER BY u.ordinal,r.position''',(edition['edition'],))
         items={};missing_bytes=0
         for row in rows:
-            item=items.setdefault(row['ordinal'],{'id':str(row['ordinal']),'turn':row['kind_ordinal'],'name':'Turn '+str(row['kind_ordinal']),'source':row['source'],'date':day(row['source_time']),'human_words':0,'ai_words':0,'responses':0})
+            item=items.setdefault(row['ordinal'],{'id':str(row['ordinal']),'turn':row['kind_ordinal'],'name':'Turn '+str(row['kind_ordinal']),'source':row['source'],'date':None,'human_words':0,'ai_words':0,'responses':0})
+            # Reading-unit time orders conversations; it is NOT this Turn's time.
+            if row['role']=='user' and item['date'] is None:item['date']=day(row['source_time'])
             wc=row['words']
             if wc is None:
                 text=row['missing_body'] or '';missing_bytes+=len(text.encode())
@@ -154,14 +157,16 @@ def turns(app):
     for i in values:
         if i['date']:
             daily[i['date']].update(turns=1,human_words=i['human_words'],ai_words=i['ai_words'])
-    return result([metric('count','Turns',len(values)),metric('human_words','Human words',sum(i['human_words'] for i in values),'words'),metric('ai_words','AI words',sum(i['ai_words'] for i in values),'words'),metric('human_average','Human words / Turn',round(sum(i['human_words'] for i in values)/max(1,len(values)),1),'words/Turn'),metric('ai_average','AI words / Turn',round(sum(i['ai_words'] for i in values)/max(1,len(values)),1),'words/Turn')],values,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Latest native Ledger reading edition. One human input plus its assistant responses; tools/developer text excluded. Not all uncaptured chats.',source_at=edition['created_at'],coverage={'edition':edition['edition'],'undated':sum(i['date'] is None for i in values),'without_response':sum(not i['responses'] for i in values)},activity_basis='Original Turn time, Pacific calendar day. Dates not known remain undated.',columns=['turn','name','date','source','human_words','ai_words','responses'])
+    return result([metric('count','Turns',len(values)),metric('human_words','Human words',sum(i['human_words'] for i in values),'words'),metric('ai_words','AI words',sum(i['ai_words'] for i in values),'words'),metric('human_average','Human words / Turn',round(sum(i['human_words'] for i in values)/max(1,len(values)),1),'words/Turn'),metric('ai_average','AI words / Turn',round(sum(i['ai_words'] for i in values)/max(1,len(values)),1),'words/Turn')],values,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Latest native Ledger reading edition. One human input plus its assistant responses; tools/developer text excluded. Not all uncaptured chats.',source_at=edition['created_at'],coverage={'edition':edition['edition'],'undated':sum(i['date'] is None for i in values),'without_response':sum(not i['responses'] for i in values)},activity_basis='Human message date, Pacific calendar day. Response words are attributed to their Turn’s human input date. Conversation start and import dates are never substituted.',columns=['turn','name','date','source','human_words','ai_words','responses'])
 
 def chapters(app):
     with dbread(path(app,'turns-ledger')) as db:
         ed=db.execute('SELECT edition,recorded_at FROM semantic_editions ORDER BY seq DESC LIMIT 1').fetchone()
         rows=db.execute("SELECT n.key,json_extract(n.value,'$.name') name,json_extract(n.value,'$.summary') summary,json_extract(n.value,'$.first_turn') first_turn,json_extract(n.value,'$.last_turn') last_turn FROM semantic_editions s,json_each(s.document_json,'$.chapters') n WHERE s.edition=?",(ed['edition'],))
         items=[{'id':str(r['key']),'name':'Chapter '+str(int(r['key'])+1),'turns':r['last_turn']-r['first_turn']+1 if r['last_turn'] is not None and r['first_turn'] is not None else None,'words':words(r['summary'])} for r in rows]
-    return result([metric('count','Chapters',len(items)),metric('words','Chapter words',sum(i['words'] for i in items),'words'),metric('turn_average','Turns / chapter',round(sum(i['turns'] or 0 for i in items)/max(1,len(items)),1),'Turns/chapter')],items,scope='Latest Ledger semantic chapter edition; provisional summaries/indexes. Word count measures chapter summary prose, excluding source transcripts and metadata.',source_at=ed['recorded_at'],coverage={'edition':ed['edition']},columns=['name','turns','words'])
+    from .metrics_history import chapter_history
+    history=chapter_history(app)
+    return result([metric('count','Chapters',len(items)),metric('words','Chapter words',sum(i['words'] for i in items),'words'),metric('turn_average','Turns / chapter',round(sum(i['turns'] or 0 for i in items)/max(1,len(items)),1),'Turns/chapter')],items,scope='Latest Ledger semantic chapter edition; provisional summaries/indexes. Word count measures chapter summary prose, excluding source transcripts and metadata.',source_at=ed['recorded_at'],coverage={'edition':ed['edition']},columns=['name','turns','words'],**history)
 
 def text_fields(v):
     if isinstance(v,str):return v
@@ -192,19 +197,19 @@ def brain(app):
         attributed={}
         for label,where in [('calder',"a.actor_id='actor:34e17cd5454e4ef2'"),('agents',"a.actor_type IN ('agent','ai_agent','agent collective','human agent collective')")]:
             attributed[label]=db.execute("SELECT count(*) FROM (SELECT DISTINCT i.target_type,i.target_id FROM information_attributions i JOIN information_actors a ON a.actor_id=i.actor_id WHERE i.role='information_created' AND "+where+')').fetchone()[0]
-        for r in db.execute("SELECT substr(created_at,1,10) day,count(*) records FROM content_items GROUP BY 1"):
+        for r in db.execute("SELECT pacific_day(created_at) day,count(*) records FROM content_items GROUP BY 1 HAVING day IS NOT NULL"):
             daily[r['day']]['new_items']=r['records']
     size=Path(p).stat().st_size;sidecars=sum(Path(p+s).stat().st_size for s in ['-wal','-shm'] if Path(p+s).exists())
     metrics=[metric('records','Records in 16 content tables',sum(counts.values())),metric('bytes','Database file',size,'bytes'),metric('sidecar_bytes','WAL / shared memory',sidecars,'bytes'),metric('users','Registered human users',human),metric('avatars','Avatar profiles',counts['avatar_profiles']),metric('entities','Known entities',counts['entities']),metric('external','External knowledge items',external),metric('transcripts','Transcripts',transcripts),metric('calder','Records attributed to Calder',attributed['calder']),metric('agents','Records attributed to agents',attributed['agents'])]
-    return result(metrics,items,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Live Second Brain. Record sum counts rows across the named content tables, not unique pieces of knowledge. Creator counts use explicit information_created attribution; co-authored records can occur in both. External knowledge includes YouTube, reading, music and viewing records.',columns=['name','records'],activity_basis='Content-item import dates in stored UTC calendar days; not original publication time')
+    return result(metrics,items,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Live Second Brain. Record sum counts rows across the named content tables, not unique pieces of knowledge. Creator counts use explicit information_created attribution; co-authored records can occur in both. External knowledge includes YouTube, reading, music and viewing records.',columns=['name','records'],activity_basis='Content-item import dates in Pacific calendar days; not original publication time')
 
 def cards(app):
     items=[];types=Counter();sources=Counter();daily=defaultdict(Counter)
     with dbread(path(app,'second-brain-chats')) as db:
-        for r in db.execute("SELECT card_type,substr(created_at,1,10) day,count(*) count FROM hapa_turn_cards GROUP BY 1,2"):
-            types[r['card_type']]+=r['count'];sources['Second Brain Turn Cards']+=r['count'];daily[r['day']]['cards_created']+=r['count']
-        for r in db.execute("SELECT card_type,substr(created_at,1,10) day,count(*) count FROM turn_wisdom_cards GROUP BY 1,2"):
-            types[r['card_type']]+=r['count'];sources['Second Brain Wisdom Cards']+=r['count'];daily[r['day']]['cards_created']+=r['count']
+        for table,label in [('hapa_turn_cards','Second Brain Turn Cards'),('turn_wisdom_cards','Second Brain Wisdom Cards')]:
+            for r in db.execute('SELECT card_type,pacific_day(created_at) day,count(*) count FROM '+table+' GROUP BY 1,2'):
+                types[r['card_type']]+=r['count'];sources[label]+=r['count']
+                if r['day']:daily[r['day']]['cards_created']+=r['count']
         for r in db.execute("SELECT kind,count(*) count,sum(CASE WHEN image_url IS NOT NULL AND image_url<>'' THEN 1 ELSE 0 END) images,sum(CASE WHEN medium='video' THEN 1 ELSE 0 END) videos FROM content_items WHERE source_system='hapa_cards' GROUP BY kind"):
             sources['Indexed Hapa Card library']+=r['count'];types[r['kind']]+=r['count']
         assets=dict(db.execute("SELECT count(*) count,sum(CASE WHEN image_url IS NOT NULL AND image_url<>'' THEN 1 ELSE 0 END) images,sum(CASE WHEN medium='video' THEN 1 ELSE 0 END) videos FROM content_items WHERE source_system='hapa_cards'").fetchone())
@@ -236,7 +241,7 @@ def cards(app):
     sources['Hell Week saved designs']=hell_saved;types['Native design (type not indexed)']+=hell_saved
     for name,n in sources.items():items.append({'dimension':'source','name':name,'count':n})
     for name,n in types.items():items.append({'dimension':'type','name':name or 'unspecified','count':n})
-    return result([metric('records','Card records across sources',sum(sources.values())),metric('images','Library Cards with image references',assets['images'] or 0),metric('videos','Library Cards marked video',assets['videos'] or 0),metric('generated','Cards with generated visual links',direct_assets),metric('avatars','Second Brain Avatar profiles',avatars),metric('builder_avatars','Builder Avatars',native_avatars),metric('native_images','Builder Cards with image references',native_images if any('count' in x for x in native['stores'].values()) else None),metric('native_videos','Builder Cards with video references',native_videos if any('count' in x for x in native['stores'].values()) else None)],items,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Second Brain Turn/Wisdom Cards, indexed Hapa Card library, Dreamer designs and saved native Hell Week designs (planned totals excluded). Counts retain source identity; cross-store duplicates are not resolved. Image references are not verified local image files. Builder Avatar, Item Manager and Tarot stores are measured directly in resumable chunks; their records remain separately attributed. Media totals count stored references, not file availability.',coverage={'native_builder':native_states,'issues':errors},_pending=pending,columns=['dimension','name','count'],activity_basis='Turn/Wisdom Card creation dates in stored UTC calendar days')
+    return result([metric('records','Card records across sources',sum(sources.values())),metric('images','Library Cards with image references',assets['images'] or 0),metric('videos','Library Cards marked video',assets['videos'] or 0),metric('generated','Cards with generated visual links',direct_assets),metric('avatars','Second Brain Avatar profiles',avatars),metric('builder_avatars','Builder Avatars',native_avatars),metric('native_images','Builder Cards with image references',native_images if any('count' in x for x in native['stores'].values()) else None),metric('native_videos','Builder Cards with video references',native_videos if any('count' in x for x in native['stores'].values()) else None)],items,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Second Brain Turn/Wisdom Cards, indexed Hapa Card library, Dreamer designs and saved native Hell Week designs (planned totals excluded). Counts retain source identity; cross-store duplicates are not resolved. Image references are not verified local image files. Builder Avatar, Item Manager and Tarot stores are measured directly in resumable chunks; their records remain separately attributed. Media totals count stored references, not file availability.',coverage={'native_builder':native_states,'issues':errors},_pending=pending,columns=['dimension','name','count'],activity_basis='Turn/Wisdom and Builder Card creation dates in Pacific calendar days. Indexed library and Hell Week designs are not included in this activity series')
 
 def boards(app):
     from .ecosystem import portfolio
@@ -251,7 +256,7 @@ def dreaming(app):
             units=db.execute('SELECT stage,status,result FROM units WHERE run_id=?',(r['id'],)).fetchall();states=Counter(u['status'] for u in units)
             item={'id':r['id'],'name':r['purpose'],'state':r['status'],'started':r['created_at'],'updated':r['updated_at'],'stages':dict(states),'results':[{'stage':u['stage'],'state':u['status'],'result':json.loads(u['result'])} for u in units]};items.append(item)
             d=day(r['created_at'])
-            if d:daily[d].update(dreams=1,completed=int(r['status'] in ('complete','completed','completed_for_scope')))
+            if d:daily[d].update(dreams=1,completed_started_that_day=int(r['status'] in ('complete','completed','completed_for_scope')))
     return result([metric('count','Dream cycles',len(items)),metric('completed','Completed for selected scope',sum(i['state'] in ('complete','completed','completed_for_scope') for i in items)),metric('last','Last Dream',items[0]['started'] if items else None,'date')],items,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Saved Dreamer cycles and exact stage outcomes. Completion is for each selected scope, not the entire ecosystem.',columns=['name','state','started','updated'],activity_basis='Dream start date, Pacific calendar day')
 
 def legacy_history(app,name):
