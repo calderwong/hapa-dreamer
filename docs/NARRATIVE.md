@@ -7,6 +7,38 @@ hierarchy manifests and synopsis editions. Native Turns, Library interpretations
 and canon remain at their existing owners. Accept means accepted for this local
 narrative, not factual verification, canon promotion or native publication.
 
+## Existing archive versus new Dreamer writing — November 6 correction
+
+The previous Overview label “Readable story: 13 entries” counted only current
+Dreamer-local `narrative_entry` heads. Those records were authored during this
+build (November 4–5 Pacific), including selected Turn/Library/media interpretations
+and creative Lore. It did not count the pre-existing historical archive. Calling
+that the Hapa story was misleading; a full cross-collection historical narrative
+has not been reconciled or accepted.
+
+Overview and Narrative now show an **Existing Hapa archive** table with direct
+reading links. The Volume inventory comes from the dated saved `turns-library`
+source observation; hierarchy metadata is read from the existing native semantic
+edition API. Counts are not hardcoded or summed. At verification: 2,587 Volume
+records from 18,041 chapter inputs (430 saved batches, three author lanes in the
+October 4 campaign); latest semantic edition has 7,477 chapters over Turn range
+1–15,415, saved September 27 Pacific. Collections overlap and include non-Hapa
+material. Volume records are synthesis objects, not necessarily full books.
+
+Local writing counts, time charts and the selected-source summary are now labeled
+as Dreamer-local. The archive remains with its owners; no copying, re-generation,
+native worker resumption or policy change occurred. Syntax checks and live browser
+checks cover the changed Overview/Narrative panels and direct chapter link.
+
+Further existing writing was located through Second Brain article
+`article:e1bb805dbd7da6c6`, “The Story of Hapa — private draft editions and current
+knowledge”: two 36-chapter creative books, *The Unfinished Song* and *The Shores
+We Keep*, with owner routes in Writers Room/Wisdom Studio. This source record
+reports draft editions, not accepted canon or a verified complete build history.
+Those books are not yet a dedicated Dreamer collection. Prioritize reconciling
+existing historical content and making it readable before generating another
+small replacement narrative or polishing acceptance checks.
+
 Entries retain factual/interpretive/Lore layers, expressed ideas, participants,
 time uncertainty, tensions, decisions, outcomes and open questions. Attribution
 records author, agent instance, model, recipe, prompt reference and narrator
