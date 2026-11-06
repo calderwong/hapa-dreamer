@@ -1,0 +1,16 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-overview-v1",
+      "title": "Hapa Dreamer integrated ecosystem overview",
+      "path": "docs/OVERVIEW.md"
+    },
+    {
+      "slug": "hapa-dreamer-docs-implementation-status-v1",
+      "title": "Hapa Dreamer implementation status",
+      "path": "docs/IMPLEMENTATION_STATUS.md"
+    }
+  ]
+}

@@ -2,6 +2,18 @@
 
 **Active goal: drain the 52-task Dreamer board and create the complete app. Goal is not complete.** This is the first usable local source-backed slice, not a full-cycle release.
 
+## Read-only dashboard accepted — November 5
+
+**DRM-27 is Done; current board37 done /9 in progress /6 backlog.** The useful
+read-only dashboard is reconciled against current source and retained navigation,
+keyboard/narrow, source/error and session-authentication proofs. Live API/CLI/domain
+agree on Overview (including saved media/history), Truth, work and discovery, with
+662 events unchanged and no server children. The one discovery comparison retry
+excluded per-request elapsed time; earlier successful comparisons were retained.
+See [Overview acceptance](OVERVIEW.md#read-only-dashboard-acceptance--november-5).
+No criteria/dependency waiver, native action or full-suite rerun. DRM-44 telemetry
+and the remaining acquisition, publication and full-app qualification are open.
+
 ## Durable queue controls delivered — November 5
 
 **DRM-40 is Done; board36 done /10 in progress /6 backlog.** Exact queue

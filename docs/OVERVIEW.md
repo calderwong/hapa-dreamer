@@ -1,5 +1,22 @@
 # Integrated ecosystem overview
 
+## Read-only dashboard acceptance — November 5
+
+DRM-27 is Done against its unchanged read-only dashboard criteria. Current live
+API, CLI and domain readers agree for Overview (including saved media status,
+intentions/history and board/source watermarks), Truth, work and discovery.
+The comparison retained662 events and no server children; reads dispatched no
+native work. Per-request timing is excluded from content equality. Only the
+discovery comparison was repeated after correcting that verification detail.
+
+Existing Overview/history/media keyboard and390px proofs, exact source expansion
+and nested Truth/correction navigation, discovery partial-state coverage and
+session-expiry/CSRF/no-ambiguous-replay proofs remain valid. No full test suite
+or saved user mutation was repeated. Current evidence:
+`dashboard-readonly-readback.json` and `dashboard-readonly-board.json` in the
+workspace outputs. DRM-44 run telemetry, complete six-journey acceptance and
+human release qualification remain open; this is the useful read-only dashboard.
+
 The Overview connects the accepted synopsis, intentions and exact-edition history
 reviews, next work, recent authored outputs, runs, Card queue and saved native
 Photos progress. Every item opens an existing source, record, run or review page.
@@ -76,8 +93,10 @@ eviction, source deletion, media copy or new restoration path occurs.
 SQLite references: [page ceiling](https://sqlite.org/pragma.html#pragma_max_page_count)
 and [rollback/commit behavior](https://sqlite.org/atomiccommit.html). The admission
 formula is Dreamer's conservative implementation, not a claim about owner quotas.
-Native Second Brain/Builder/media storage enforcement and post-delivery native
-withdrawal remain separate unresolved qualification; DRM-26 is still open.
+Native Second Brain/Builder/media storage enforcement remains owner-scoped.
+DRM-26 subsequently closed against NFR-02's Dreamer-owned allocation; existing
+owner databases do not require retroactive quota retrofits for that criterion.
+See [the acceptance scope correction](IMPLEMENTATION_STATUS.md#acceptance-scope-correction-and-queue-discovery--november-5).
 
 Verification: five storage cases cover oversized internal writes twice with
 accepted receipts preserved, aggregate sidecars/directories, redirected paths,
