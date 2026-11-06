@@ -30,29 +30,58 @@ function client(base,root,fetchImpl=fetch){
    let size=0,chunks=[];for await(const chunk of res.body){size+=chunk.length;if(size>32768){controller.abort();throw Error('Native response exceeds32KiB.');}chunks.push(chunk);}
    const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));
    if(res.status===404&&route.startsWith('/api/cards/custody?')&&data.ok===false&&data.receipt===null)return null;
-   if(!res.ok||data.ok!==true)throw Error('Native API did not confirm this action. Reconcile before retrying.');
+   if(!res.ok||(data.ok!==true&&!(route==='/api/overwind/card-origin/status'&&data.ok===false)))throw Error('Native API did not confirm this action. Reconcile before retrying.');
    if(route==='/api/local-ui-session'){cookie=(res.headers.get('set-cookie')||'').split(';')[0];if(!cookie)throw Error('Native session unavailable.');}
    return data;
   }finally{clearTimeout(timer);}
  }
  return {async health(){const h=await request('/api/health');if(h.service!=='hapa-avatar-builder'||h.store!==path.join(root,'data/avatar-store.json'))throw Error('Native API belongs to a different owner.');},
+  async origin(){return request('/api/overwind/card-origin/status');},
   async get(id){const r=await request('/api/cards/custody?cardId='+encodeURIComponent(id));if(r&&r.cardId!==id)throw Error('Wrong native Card returned.');return r?.receipt||null;},
   async create(card,author,evidenceRef){await request('/api/local-ui-session',null);return request('/api/cards/custody/ensure',{card,actorId:author,evidenceRef});}};
+}
+async function publicationState(root,api,receipt,source){
+ // Exact read-only native projection. Never open a writer or a replacement DB.
+ const status=await api.origin(),file=path.join(root,'data/overwind/origin-outbox.sqlite3');
+ if(status.outboxPath!==file||await fs.realpath(file)!==file)throw Error('Native outbox identity differs from its registered owner.');
+ const {DatabaseSync}=require('node:sqlite'),db=new DatabaseSync(file,{readOnly:true});
+ try{
+  const globalId='hapa-card:v1:'+Buffer.from(receipt.originNodeId).toString('base64url')+':'+Buffer.from(receipt.cardId).toString('base64url');
+  const row=db.prepare('SELECT event_id,event_digest,origin_sequence,revision,state,length(CAST(receipt_json AS BLOB)) receipt_bytes,length(CAST(event_json AS BLOB)) bytes FROM outbox WHERE card_id=? ORDER BY origin_sequence DESC LIMIT 1').get(globalId);
+  const prior=db.prepare("SELECT count(*) n,min(origin_sequence) first FROM outbox WHERE state!='acknowledged' AND origin_sequence<?").get(row?row.origin_sequence:Number.MAX_SAFE_INTEGER);
+  const base={state:row?.state||'not_staged',durableAcknowledgement:false,globalCardId:globalId,precedingUnacknowledged:Number(prior.n),firstUnacknowledgedSequence:prior.first===null?null:Number(prior.first),scope:'Exact selected Card; earlier events are not uploaded by this read'};
+  if(!row)return base;
+  if(row.bytes>512*1024||Number(row.receipt_bytes||0)>32768)throw Error('Selected publication metadata exceeds its read bound.');
+  const event=JSON.parse(db.prepare('SELECT event_json FROM outbox WHERE event_id=?').get(row.event_id).event_json),card=event.payload?.card?.content?.authoritative;
+  const custody=card?.custody,reviewed=card?.reviewedDesign||card?.cardRecord?.hellWeek?.reviewedDesign;
+  if(event.card_id!==globalId||custody?.cardCoreKey!==receipt.cardCoreKey||custody?.cardRecordDigest!==receipt.cardRecordDigest||canonical(reviewed?.source)!==canonical(source))throw Error('Native publication does not match this exact design and origin.');
+  const unsigned=JSON.parse(JSON.stringify(event));delete unsigned.digests.event;
+  if('sha256:'+hash(canonical(unsigned))!==row.event_digest||event.digests.event!==row.event_digest||event.digests.content!=='sha256:'+hash(canonical(event.payload)))throw Error('Native publication digest verification failed.');
+  const ackRaw=db.prepare('SELECT receipt_json FROM outbox WHERE event_id=?').get(row.event_id).receipt_json;
+  const ack=ackRaw?JSON.parse(ackRaw):null,cursor=Number(ack?.overwind_watermark||ack?.ledger_position||ack?.cursor||0);
+  const acknowledged=row.state==='acknowledged'&&ack?.event_id===row.event_id&&ack?.durable===true&&Number.isSafeInteger(cursor)&&cursor>0&&['accepted','idempotent_duplicate'].includes(ack?.outcome);
+  return {...base,eventId:row.event_id,eventDigest:row.event_digest,originSequence:Number(row.origin_sequence),revision:Number(row.revision),visibility:event.visibility,durableAcknowledgement:acknowledged,ledgerPosition:acknowledged?cursor:null};
+ }finally{db.close();}
 }
 async function custody({root,profile,packet,ordinal,action,apiBase,author},dependencies={}){
  const started=Date.now();if(!['check','create'].includes(action)||!Number.isInteger(ordinal)||ordinal<0||typeof author!=='string'||!author.trim()||author.length>200)throw Error('Invalid exact custody action.');
  const raw=await bounded(packet,512*1024),{validate}=require(path.join(root,'electron/hell-week-reviewed-designs.cjs')),spec=validate(raw);
  if(ordinal>=spec.cards.length)throw Error('Design ordinal outside frozen set.');
  const dir=path.join(profile,'Hell Week Runs',spec.id);if(await fs.realpath(dir)!==dir)throw Error('Native run directory redirected.');
- await bounded(path.join(dir,'run.json'),128*1024);
- const refuse=async()=>{throw Error('Custody cannot execute providers or artwork.');};
- const engine=dependencies.engine||require(path.join(root,'electron/hell-week-generation.cjs')).createHellWeekGeneration({userDataPath:profile,credentialStore:{read:refuse},fetchImpl:refuse,registerCard:refuse,
-  mediaStore:require(path.join(root,'electron/hell-week-storage.cjs')).createHellWeekStorage({configFile:path.join(profile,'hell-week-storage.json')})});
- const run=await engine.status({id:spec.id,offset:ordinal,limit:1});const native=run.cards?.[0],expected=spec.cards[ordinal];
- if(run.storageError)throw Error('Native design storage unavailable: '+run.storageError);
- if(run.reviewedDesigns?.packetHash!==spec.packetHash||run.phase==='reviewed-design-import'||run.cards?.length!==1||!native||
-  canonical(native.reviewedDesign?.source)!==canonical(expected.source)||native.reviewedDesign?.promptSha256!==expected.promptSha256||
-  native.reviewedDesign?.recordJson!==expected.recordJson||native.reviewedDesign?.packetHash!==spec.packetHash||canonical(native.design)!==canonical(expected.design)||native.id!==spec.id+'-card-'+hash(expected.source.id+':'+expected.source.revision).slice(0,20))throw Error('Saved native design differs from the frozen source.');
+ const control=JSON.parse(await bounded(path.join(dir,'run.json'),128*1024)),expected=spec.cards[ordinal];
+ if(control.reviewedDesigns?.packetHash!==spec.packetHash||control.phase==='reviewed-design-import'||control.totalCards!==spec.cards.length)throw Error('Native import differs from the frozen packet.');
+ let native={id:spec.id+'-card-'+hash(expected.source.id+':'+expected.source.revision).slice(0,20),design:expected.design,reviewedDesign:{source:expected.source}},artworkState='not_inspected';
+ if(action==='create'){
+  const refuse=async()=>{throw Error('Custody cannot execute providers or artwork.');};
+  const engine=dependencies.engine||require(path.join(root,'electron/hell-week-generation.cjs')).createHellWeekGeneration({userDataPath:profile,credentialStore:{read:refuse},fetchImpl:refuse,registerCard:refuse,
+   mediaStore:require(path.join(root,'electron/hell-week-storage.cjs')).createHellWeekStorage({configFile:path.join(profile,'hell-week-storage.json')})});
+  const run=await engine.status({id:spec.id,offset:ordinal,limit:1}),saved=run.cards?.[0];
+  if(run.storageError)throw Error('Native design storage unavailable: '+run.storageError);
+  if(run.reviewedDesigns?.packetHash!==spec.packetHash||run.phase==='reviewed-design-import'||run.cards?.length!==1||!saved||
+   canonical(saved.reviewedDesign?.source)!==canonical(expected.source)||saved.reviewedDesign?.promptSha256!==expected.promptSha256||
+   saved.reviewedDesign?.recordJson!==expected.recordJson||saved.reviewedDesign?.packetHash!==spec.packetHash||canonical(saved.design)!==canonical(expected.design)||saved.id!==native.id)throw Error('Saved native design differs from the frozen source.');
+  native=saved;artworkState=native.image?'saved':'not_saved';
+ }
  const card=semanticCard(native,spec,author),{createCardSemanticSnapshot}=await import(pathToFileURL(path.join(root,'server/card-custody-service.mjs')).href);
  const snapshot=createCardSemanticSnapshot(card),snapshotDigest=hash(canonical(snapshot)),revision='created-'+snapshotDigest.slice(0,16),api=dependencies.api||client(apiBase,root);
  await api.health();let receipt=await api.get(card.id),created=false;
@@ -64,13 +93,15 @@ async function custody({root,profile,packet,ordinal,action,apiBase,author},depen
   receipt=verifyReceipt(await api.get(card.id),card.id,revision,snapshot);
   if(canonical(receipt)!==canonical(saved.receipt))throw Error('Native creation and readback disagree; reconcile without another write.');
  }
+ let publication={state:'origin_required',durableAcknowledgement:false};
+ if(receipt)try{publication=await publicationState(root,api,receipt,expected.source);}catch(e){publication={state:'unavailable',durableAcknowledgement:false,reason:require(path.join(root,'electron/hell-week-generation.cjs')).safeError(e)};}
  return {ok:true,owner:'hapa-avatar-builder',id:spec.id,packetHash:spec.packetHash,action,source:expected.source,nativeCardId:card.id,
   promptSha256:expected.promptSha256,semanticSnapshotDigest:snapshotDigest,created,exists:!!receipt,receipt,
-  artworkState:native.image?'saved':'not_saved',publication:{state:'not_checked',durableAcknowledgement:false},nativeDispatch:false};
+  artworkState,publication,nativeDispatch:false};
 }
 if(require.main===module){
  if(process.env.HAPA_DREAMER_ROLE!=='card-custody')throw Error('Explicit custody worker role required.');
  const [root,profile,packet,index,action,apiBase,author,...extra]=process.argv.slice(2);if(extra.length)throw Error('Unexpected arguments.');
  custody({root,profile,packet,ordinal:Number(index),action,apiBase,author}).then(r=>console.log(JSON.stringify(r))).catch(e=>{const {safeError}=require(path.join(root,'electron/hell-week-generation.cjs'));console.error(JSON.stringify({ok:false,error:safeError(e),nextAction:'Inspect the exact saved design and reconcile; do not replay creation.'}));process.exitCode=1;});
 }
-module.exports={custody,semanticCard,verifyReceipt,client};
+module.exports={custody,semanticCard,verifyReceipt,client,publicationState};

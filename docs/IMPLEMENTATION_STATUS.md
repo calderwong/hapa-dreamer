@@ -578,3 +578,20 @@ HTTP reruns. See [contract and evidence](CARD_CUSTODY.md).
 
 DRM08/40 remain open: native Items/outbox delivery and exact Overwind acknowledgement
 are not implemented by this custody action. No task or dependency is waived.
+
+## November 5 — exact Card publication state and order dependency
+
+Card-origin checks now verify exact native outbox/acknowledgement evidence through
+read-only SQLite and expose the first unacknowledged predecessor. The live Sixfold
+Lens is not staged;1,435 earlier native events (beginning1514) precede a new event.
+Overwind is responsive. Existing-origin checks no longer depend on external artwork
+storage: the real read took0.282s after the previous probe failed at10s. Browser
+queue/detail verified this state; no native outbox mutation or upload occurred.
+
+Builder3acc6db adds private exact staging and one-event ordered delivery primitives;
+five native tests pass, including two failed acknowledgements, stable event reuse,
+no unrelated upload and selection beyond250pending rows. The running native API was
+not restarted. A typed supported writer bridge/live acceptance remains open, as does
+the backlog dependency. The existing owner recovery requirement is not waived and
+no restoration project was started. Six affected Dreamer tests pass; broad unchanged
+acceptance was reused. See CARD_CUSTODY.md and card-publication-readback.json.

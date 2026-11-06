@@ -12,8 +12,9 @@ Private `data/card-custody.json` registers the exact loopback API and hashes of
 Builder's custody service and domain module. Existing owner/executable/profile/
 storage registrations remain binding. No alternate native database writer exists.
 
-Builder's supported `/api/cards/custody/ensure` owns Hypercore birth. Dreamer reads
-the exact saved native design through its existing external resolver and verifies
+Builder's supported `/api/cards/custody/ensure` owns Hypercore birth. Creation reads
+the exact saved native design through its existing external resolver. Checking an
+existing origin uses the frozen packet and local import commitment, then verifies
 the core through `/api/cards/custody?cardId=…`. Native identity is the same ID later
 artwork registration uses. The compact origin snapshot commits to the exact source
 revision/digest and attribution; full six-field content stays in the native design
@@ -22,9 +23,14 @@ adopted or overwritten. The returned record digest is recomputed from the expect
 snapshot and returned origin identity, then compared with a separate native read.
 
 Origin verification is distinct from artwork, Items registration, outbox delivery,
-Overwind acknowledgement, mint, publication and canon. This action does not perform
-those transitions. Publication is explicitly **not checked**, not acknowledged.
-Finishing the native publication/acknowledgement journey remains open under DRM08/40.
+Overwind acknowledgement, mint, publication and canon. Check now reads the exact
+native outbox through a read-only connection after confirming its path with Builder.
+It verifies the Card/core/source and immutable event commitments, then requires an
+exact durable acknowledgement with a positive ledger cursor. Missing publication
+is **not staged**; unavailable or mismatched evidence is not acknowledged. Earlier
+unacknowledged origin events are counted, including the first blocking sequence.
+This read uploads nothing. Native staging/sending is not yet exposed by Dreamer;
+finishing that writer journey remains open under DRM08/40.
 
 ## Bounded execution and interruption
 
@@ -80,3 +86,26 @@ checks plus two loopback permission failures; rerunning only the23 HTTP cases an
 one responsiveness case with local-port permission passed:422 distinct cases in
 all. No broad repeat was needed. Evidence: `../outputs/hapa-dreamer/`
 `card-custody-live.json` and `card-custody-lineage.json`.
+
+## Exact publication readback — November 5, 19:00
+
+The live Sixfold Lens is not staged in the native outbox.1,435 earlier Builder
+origin events await acknowledgement, starting at sequence1514; native head2948,
+acknowledged head1513. Overwind is responsive. This is an origin-order dependency,
+not permission to publish the unrelated backlog or create another origin namespace.
+The browser shows this exact count/sequence beside the verified native Card origin.
+
+An initial publication check hit the native external disk identity probe's10s
+failure. The check path was corrected to use the origin's exact frozen source
+commitment and native core, without accessing artwork storage. The real read then
+finished in0.282s; native workshop controls and helper-process baseline remained
+unchanged. Creation still verifies the external native design. Artwork is reported
+as not inspected on a metadata-only check, not falsely missing or freshly verified.
+
+Reader payload bounds are512KiB per exact event and32KiB per receipt, checked by
+SQL byte lengths before materialization. Node SQLite uses readOnly; no replacement
+store, migration, queue writer or upload is invoked. Pending/acknowledged fixtures
+verify exact source binding, durable cursor, wrong-owner refusal and unchanged
+native state. Six affected application cases pass; the earlier422-case source
+result remains reused. Native selected-delivery primitives are separately qualified
+by five focused tests in Builder commit3acc6db, with no live writer deployment.
