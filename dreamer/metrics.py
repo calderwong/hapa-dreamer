@@ -19,7 +19,7 @@ from .store import Refusal, now, encoded
 ZONE=ZoneInfo('America/Los_Angeles')
 GROUPS={'turns':'Turns','chapters':'Chapters','volumes':'Volumes','nodes':'Nodes',
         'boards':'Boards','cards':'Cards & Avatars','brain':'Second Brain',
-        'wiki':'Wiki','protocols':'Protocols & documentation','dreaming':'Dreaming'}
+        'wiki':'Wiki','protocols':'Protocols','documentation':'Documentation','dreaming':'Dreaming'}
 INTERVAL=300
 MAX_CACHE=24*1024*1024
 SCHEMA='''
@@ -123,12 +123,33 @@ def get(app,name=None,query='',after=0,limit=50):
             if row['name'] in ('nodes','boards'):
                 from .repository_origins import breakdown
                 data['origin_breakdown']=breakdown(data.get('directory') if row['name']=='nodes' else data.get('related_nodes'))
+            if row['name']=='protocols':
+                # Project old combined snapshots without rewriting their retained records.
+                data['metrics']=[m for m in data['metrics'] if m['key']=='count']
+                data['scope']='Current Second Brain articles tagged protocol, including operating guides and agent instructions. One current catalog article per entry; not unique standards or every protocol-bearing file.'
+                data['coverage']={}
+                data.pop('legacy_history',None);data.pop('legacy_basis',None)
             items=data.pop('items',[])
             if name:
                 matches=[r for r in items if query.casefold() in encoded(r).casefold()]
                 data.update(items=matches[after:after+limit],total_items=len(items),matching=len(matches),next_after=after+limit if after+limit<len(matches) else None)
             else:data.update(item_count=len(items),preview=items[:4])
             history=[{'day':r['day'],'observed_at':r['observed_at'],**json.loads(r['data'])} for r in db.execute('SELECT * FROM metric_days WHERE name=? ORDER BY day',(row['name'],))]
+            if row['name']=='protocols':
+                history=[{**h,'metrics':[m for m in h['metrics'] if m['key']=='count'],'scope':data['scope'],'coverage':{}} for h in history]
+            if row['name']=='documentation':
+                # Reuse actual earlier file/word observations from the combined group.
+                old=[{'day':r['day'],'observed_at':r['observed_at'],**json.loads(r['data'])} for r in db.execute('SELECT * FROM metric_days WHERE name=? ORDER BY day',('protocols',))]
+                projected=[]
+                for h in old:
+                    ms=[m for m in h['metrics'] if m['key'] in ('files','words')]
+                    if ms:projected.append({**h,'metrics':ms,'scope':data.get('scope'),'definition_version':data.get('definition_version'),'projected_from':'protocols'})
+                history=sorted({h['day']:h for h in projected+history}.values(),key=lambda h:h['day'])
+            if row['name'] in ('protocols','documentation'):
+                data['source_history']=[{'day':h['day'],**{m['key']:m['value'] for m in h['metrics']}} for h in history]
+                data['source_history_metrics']=([['count','Indexed protocol articles']] if row['name']=='protocols' else [['files','Documentation files'],['words','Documentation words','words']])
+                data['source_history_title']='Measured inventory over time'
+                data['source_history_basis']='Latest saved inventory for each Pacific day, not documents created that day. Earlier documentation totals retain their original observation dates from the combined metric; missing dates stay unknown.'
             if row['name'] in ('nodes','boards') and data.get('directory'):
                 data['source_history']=[{'day':h['day'],**{m['key']:m['value'] for m in h['metrics']}} for h in history if h.get('definition_version')==data.get('definition_version')]
                 data['source_history_metrics']=[['lines','Measured code lines','lines'],['words','Measured documentation words','words']]+([['done','Tasks marked Done'],['open','Open tasks']] if row['name']=='boards' else [])
@@ -237,7 +258,7 @@ def legacy_history(app,name):
     p=Path(path(app,'productivity-metrics'))
     if p.stat().st_size>16*1024*1024:raise Refusal('historical_limit','Historical dashboard exceeds its read allowance.')
     data=json.loads(p.read_text())
-    keys={'turns':['hapa_turns'],'nodes':['apps','lines_of_code'],'boards':['boards_configured'],'protocols':['documentation_files','documentation_words']}[name]
+    keys={'turns':['hapa_turns'],'nodes':['apps','lines_of_code'],'boards':['boards_configured'],'documentation':['documentation_files','documentation_words']}[name]
     rows=[{'day':r['snapshot_date'],**{k:r['metrics'].get(k) for k in keys}} for r in data.get('ecosystem_snapshot_history',[])]
     return {'legacy_history':rows,'legacy_basis':'Retained productivity dashboard snapshots. The older filesystem inventory spans 88 roots including copies and packaged artifacts; old Turn counts use the earlier dashboard definition. These are shown separately, never spliced into the current series.'}
 
@@ -248,10 +269,11 @@ def control(app,action,group=None):
     if not enabled(app):raise Refusal('metrics_paused','Resume measurements before requesting a refresh.')
     with app.store.connect(write=True) as db:
         db.execute('UPDATE metric_current SET next_at=0'+(' WHERE name=?' if group else ''),(group,) if group else ())
-        if group in (None,'nodes'):
+        if group=='documentation':db.execute("UPDATE metric_current SET next_at=0 WHERE name='nodes'")
+        if group in (None,'nodes','documentation'):
             db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',('repository_assessment_refresh_at',now()))
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='node_status'").fetchone():db.execute('UPDATE node_status SET next_at=0')
-        for key in ([group] if group else ['nodes','wiki']):
+        for key in (['nodes'] if group=='documentation' else [group] if group else ['nodes','wiki']):
             if key in ('nodes','wiki'):
                 row=db.execute('SELECT body FROM metric_scan WHERE id=?',(key,)).fetchone()
                 if row:
@@ -262,22 +284,28 @@ def control(app,action,group=None):
 
 def collect(app,name):
     if name not in GROUPS:raise Refusal('unknown_metric','Unknown measurement group.',404)
-    if name in ('nodes','wiki','protocols'):
+    if name in ('nodes','wiki','protocols','documentation'):
         from .metrics_files import collect as files
         value=files(app,name)
     else:value=globals()[name](app)
-    if name in ('turns','nodes','boards','protocols'):
+    if name in ('turns','nodes','boards','documentation'):
         legacy=legacy_history(app,name)
         value.update(legacy)
     save(app,name,value,pending=value.pop('_pending',False))
     return {'ok':True,'group':name,'observed_at':now()}
 
 class Observer:
-    def __init__(self,app):self.app=app;self.next_poll=0;self.last_error=None;self.backoff={}
+    def __init__(self,app):self.app=app;self.next_poll=0;self.last_error=None;self.backoff={};self.groups_ready=False
     def poll(self):
         if time.monotonic()<self.next_poll:return
         self.next_poll=time.monotonic()+1
         if not enabled(self.app):return
+        if not self.groups_ready:
+            # Add new domains without enabling a paused observer or resetting saved work.
+            with self.app.store.connect(write=True) as db:
+                self.app.store.admit_storage(db)
+                for key in GROUPS:db.execute('INSERT OR IGNORE INTO metric_current(name) VALUES(?)',(key,))
+            self.groups_ready=True
         with self.app.store.connect() as db:
             row=db.execute('SELECT name FROM metric_current WHERE next_at<=? ORDER BY next_at,name LIMIT 1',(time.time(),)).fetchone()
         if not row:return

@@ -49,6 +49,46 @@ class MetricsTests(unittest.TestCase):
         state=start_scan();scan_chunk(root,state);self.assertTrue(state.get('large_file'));state=json.loads(json.dumps(state))
         while not scan_chunk(root,state):state=json.loads(json.dumps(state))
         self.assertEqual(state['document_words'],len(text.split()));self.assertEqual(state['documents'],1)
+    def test_protocols_and_documentation_have_independent_sources(self):
+        from dreamer.metrics_files import collect,write_state
+        source=self.root/'brain.sqlite'
+        with sqlite3.connect(source) as db:
+            db.execute('CREATE TABLE wiki_articles(slug,title,updated_at,article_type)')
+            db.executemany('INSERT INTO wiki_articles VALUES(?,?,?,?)',[('guide','Guide','today','protocol'),('other','Other','today','note')])
+        write_state(self.app,'nodes',{'items':[{'id':'/one','name':'One','documents':3,'document_words':20,'state':'measured'},{'id':'/two','name':'Two','state':'queued'}]})
+        with patch('dreamer.metrics_files.path',return_value=source):protocols=collect(self.app,'protocols')
+        with patch('dreamer.metrics_files.dbread',side_effect=AssertionError('Documentation must not read Second Brain')):docs=collect(self.app,'documentation')
+        self.assertEqual([(m['key'],m['value']) for m in protocols['metrics']],[('count',1)])
+        self.assertEqual([(m['key'],m['value']) for m in docs['metrics']],[('files',3),('words',20)])
+        self.assertEqual(docs['items'][1]['documents'],None)
+        self.assertEqual(docs['coverage']['measured_roots'],1)
+        self.assertTrue(docs['coverage']['scan_in_progress'])
+
+    def test_split_preserves_old_dated_totals_without_rewriting_history(self):
+        old=metrics.result([metrics.metric('count','Protocols',2),metrics.metric('files','Documentation files',7),metrics.metric('words','Documentation words',80)],[],legacy_history=[{'day':'2020-01-01','documentation_files':4}])
+        with patch.object(metrics,'now',return_value='2026-11-06T18:00:00+00:00'):metrics.save(self.app,'protocols',old)
+        with patch.object(metrics,'now',return_value='2026-11-07T18:00:00+00:00'):
+            metrics.save(self.app,'protocols',metrics.result([metrics.metric('count','Indexed protocol articles',3)]))
+            metrics.save(self.app,'documentation',metrics.result([metrics.metric('files','Documentation files',9),metrics.metric('words','Documentation words',100)],definition_version='documentation-footprint-v1'))
+        p=metrics.get(self.app,'protocols')['groups'][0];d=metrics.get(self.app,'documentation')['groups'][0]
+        self.assertEqual(p['label'],'Protocols');self.assertEqual(d['label'],'Documentation')
+        self.assertEqual(p['source_history'],[{'day':'2026-11-06','count':2},{'day':'2026-11-07','count':3}])
+        self.assertEqual(d['source_history'],[{'day':'2026-11-06','files':7,'words':80},{'day':'2026-11-07','files':9,'words':100}])
+        with self.app.store.connect() as db:
+            saved=json.loads(db.execute("select data from metric_days where name='protocols' and day='2026-11-06'").fetchone()[0])
+        self.assertEqual(len(saved['metrics']),3)
+
+    def test_new_group_registration_preserves_pause(self):
+        with self.app.store.connect(write=True) as db:db.execute("DELETE FROM metric_current WHERE name='documentation'")
+        metrics.enable(self.app,False)
+        with self.app.store.connect(write=True) as db:db.execute("DELETE FROM metric_current WHERE name='documentation'")
+        observer=metrics.Observer(self.app);observer.poll()
+        with self.app.store.connect() as db:self.assertIsNone(db.execute("SELECT name FROM metric_current WHERE name='documentation'").fetchone())
+        with self.app.store.connect(write=True) as db:db.execute("UPDATE meta SET value='1' WHERE key='metrics_enabled'")
+        observer.next_poll=0
+        with patch.object(metrics,'collect'):observer.poll()
+        with self.app.store.connect() as db:self.assertIsNotNone(db.execute("SELECT name FROM metric_current WHERE name='documentation'").fetchone())
+
     def test_pacific_day(self):self.assertEqual(metrics.day('2026-11-06T01:00:00Z'),'2026-11-05')
 
     def test_turn_activity_uses_human_message_not_conversation_or_reading_date(self):

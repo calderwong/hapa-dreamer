@@ -354,3 +354,23 @@ annotations: category labels such as Second Brain and Open tasks are not exact
 repository mentions. This fixes an injected chooser taking an eleventh grid cell;
 repository status remains available in actual node readers. No measurement
 definition, stored count, update cadence or historical observation was changed.
+
+## Separate Protocols and Documentation domains — November 7
+
+Protocols and Documentation are now independent Overview tiles and metric API/CLI
+groups (`protocols`, `documentation`). Protocols contains only current indexed
+protocol articles and their article inspector. Documentation contains file and
+word totals, source coverage, and an inspector listing each measured root’s path,
+file count, word count and check time. Neither claims unique standards/documents.
+
+Both continue through the existing five-minute observer. Documentation reuses the
+six-hour resumable source scan, without copying documents or querying Second Brain;
+Measure selected source queues the existing source scan too. New domain registration
+respects paused measurements. There is no new worker or schedule.
+
+Each view charts measured inventory over time. Old combined protocol observations
+are projected into count-only Protocols history and file/word Documentation history
+using their original dates. Original records remain unchanged; these are observed
+inventories, not daily creation activity. Older productivity-footprint snapshots
+now belong only to Documentation. Per-root detail history starts when that domain
+first records those rows; earlier aggregate history does not invent root detail.
