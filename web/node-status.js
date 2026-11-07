@@ -5,6 +5,19 @@ const nodeStatusRegistry={items:[],paths:new Map(),aliases:new Map(),matcher:nul
 function nodeStatusFor(n){
  const row=nodeStatusRegistry.paths.get(n.path)||{...n,facets:{github:{label:'Not checked',state:'unknown'},sync:{label:'Not compared',state:'unknown'},docs:{label:'Loading',state:'unknown'},protocol:{label:'Loading',state:'unknown'}}};return nodeStatusStrip([row]);
 }
+function nodeStatusForBoard(board){
+ const host=el('span','node-board-status');host.dataset.nodeBoard=board;host.dataset.nodeStatusIgnore='true';nodeStatusPaintBoard(host);return host;
+}
+function nodeStatusPaintBoard(host){
+ const items=nodeStatusRegistry.items.filter(n=>(n.board_ids||[]).includes(host.dataset.nodeBoard));
+ if(!items.length){host.replaceChildren(el('span','muted',nodeStatusRegistry.watermark?'No repository mapping recorded':'Loading linked repositories…'));return;}
+ host.replaceChildren(...items.map(n=>{const row=el('span','node-board-status-row');row.append(el('strong','node-status-name',n.name),nodeStatusStrip([n]));return row;}));
+}
+function nodeStatusDocsLabel(n){
+ const d=n.assessment?.sections?.Documentation;
+ if(!d)return n.facets.docs.label;
+ return (d.found===d.total?'Coverage present':d.found?'Partial':'Not established')+' · '+d.found+'/'+d.total;
+}
 function nodeStatusStrip(items){
  const host=el('span','node-status-strip');host.dataset.nodePaths=JSON.stringify(items.map(n=>n.path));host.dataset.nodeStatusIgnore='true';nodeStatusPaint(host,items);return host;
 }
@@ -17,11 +30,11 @@ function nodeStatusPaint(host,items){
   const p=n.probe||{},f=n.facets;
   const sync=p.dirty?(p.sync==='current'?'Uncommitted changes':f.sync.label+' + local edits'):f.sync.label;
   for(const [key,label,icon] of [['github','GitHub','⑂'],['sync','Sync','⇅'],['docs','Docs','▤'],['protocol','Protocol','◇']]){
-   const chip=el('span','node-status-chip');chip.dataset.state=key==='sync'&&p.dirty?'behind':f[key].state;chip.append(el('span','node-status-key',icon+' '+label),el('strong','',key==='sync'?sync:f[key].label));b.append(chip);
+   const chip=el('span','node-status-chip');chip.dataset.state=key==='sync'&&p.dirty?'behind':f[key].state;chip.append(el('span','node-status-key',icon+' '+label),el('strong','',key==='sync'?sync:key==='docs'?nodeStatusDocsLabel(n):f[key].label));b.append(chip);
   }
   if(!nodeStatusRegistry.enabled||n.stale||nodeStatusRegistry.error)b.append(el('span','node-status-stale',!nodeStatusRegistry.enabled?'Checks paused':nodeStatusRegistry.error?'Status refresh failed':'Check due'));
  }
- b.title=n.name+' · '+(n.checked_at?'Repository checked '+date(n.checked_at):'Repository check queued')+' · Open for branch, local edits, documentation and compliance details';host.replaceChildren(b);
+ b.title=n.name+' · '+(n.checked_at?'Repository checked '+date(n.checked_at):'Repository check queued')+' · Open for branch, local edits, documentation and compliance details';host.replaceChildren(...(host.dataset.showNodeName&&current.length===1?[el('span','node-status-name',n.name),b]:[b]));
 }
 function nodeStatusDetail(items){
  if(items.length>1){const choice=el('div');choice.dataset.nodeStatusIgnore='true';choice.append(el('p','','This name refers to several inventoried checkouts. Choose the location you mean; their GitHub and local changes can differ.'),dataTable(['Node','Exact location','Open status'],items.map(n=>[n.name,n.path||'Unresolved',button('Inspect this location',()=>nodeStatusDetail([n]),true)])));showDetail('Choose the exact node location',[choice],'Separate checkouts · separate status');return;}
@@ -61,7 +74,7 @@ function nodeStatusUpdateDetails(){
 function nodeStatusIndex(items){
  nodeStatusRegistry.items=items;nodeStatusRegistry.paths=new Map(items.filter(n=>n.path).map(n=>[n.path,n]));const aliases=new Map();
  const generic=new Set(['source','sources','core','node','nodes','work','app','apps','application','build','server','client','frontend','backend','docs','documentation','website','index','public','private','scripts','outputs','examples','test','tests','main','assets','library']);
- for(const n of items){const names=[...n.aliases||[]];for(const name of [...names]){if(/^hapa[-_]/i.test(name)){const plain=name.replace(/[-_]/g,' ');names.push(plain);const short=plain.replace(/^hapa /i,'').replace(/ (node|app)$/i,'');if(short.includes(' '))names.push(short);}}for(const alias of [n.path,...names].filter(Boolean)){const key=alias.toLowerCase();if(key.length<5||generic.has(key))continue;const values=aliases.get(key)||[];if(!values.some(v=>v.path===n.path))values.push(n);aliases.set(key,values);}}
+ for(const n of items){const names=[n.name,...n.aliases||[]];for(const name of [...names]){if(/^hapa[-_ ]/i.test(name)){const plain=name.replace(/[-_]/g,' '),bare=plain.replace(/^hapa /i,'');names.push(plain);if(bare.includes(' '))names.push(bare);const short=bare.replace(/ (node|app)$/i,'');if(short.includes(' '))names.push(short);}}for(const alias of [n.path,...names].filter(Boolean)){const key=alias.toLowerCase();if(key.length<5||generic.has(key))continue;const values=aliases.get(key)||[];if(!values.some(v=>v.path===n.path))values.push(n);aliases.set(key,values);}}
  nodeStatusRegistry.aliases=aliases;const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const keys=[...aliases.keys()].sort((a,b)=>b.length-a.length);
  nodeStatusRegistry.matcher=keys.length?new RegExp('(?<![\\w/-])('+keys.map(escape).join('|')+')(?![\\w/-])','gi'):null;
@@ -84,7 +97,7 @@ function nodeStatusAnnotate(){
     owner._nodeStatusKeys.add(key);pending.push({owner,items});
    }
   }
-  for(const {owner,items} of pending){const strip=nodeStatusStrip(items);if(owner.matches('button,a'))owner.after(strip);else owner.append(strip);}
+  for(const {owner,items} of pending){const strip=nodeStatusStrip(items);if(items.length===1){strip.dataset.showNodeName='true';nodeStatusPaint(strip,items);}if(owner.matches('button,a'))owner.after(strip);else owner.append(strip);}
  }
 }
 async function nodeStatusRefresh(){
@@ -92,6 +105,7 @@ async function nodeStatusRefresh(){
   if(!r.unchanged){nodeStatusRegistry.watermark=r.watermark;nodeStatusIndex(r.items);nodeStatusRegistry.error=r.observer_error;nodeStatusRegistry.enabled=r.enabled;nodeStatusRegistry.pausedReason=r.paused_reason;
    for(const host of document.querySelectorAll('.node-status-strip')){const items=JSON.parse(host.dataset.nodePaths).map(p=>nodeStatusRegistry.paths.get(p)).filter(Boolean);if(items.length)nodeStatusPaint(host,items);}
    nodeStatusUpdateDetails();nodeStatusAnnotate();
+   for(const host of document.querySelectorAll('[data-node-board]'))nodeStatusPaintBoard(host);
   }
  }catch(e){nodeStatusRegistry.error=e.message;for(const host of document.querySelectorAll('.node-status-strip')){const items=JSON.parse(host.dataset.nodePaths).map(p=>nodeStatusRegistry.paths.get(p)).filter(Boolean);if(items.length)nodeStatusPaint(host,items);}}
 }

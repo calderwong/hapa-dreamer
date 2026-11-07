@@ -9,6 +9,14 @@ names open all matching locations rather than selecting one. Raw code/JSON,
 editable fields and navigation are not rewritten. Historical prose stays intact;
 the adjacent strip explicitly describes current status.
 
+Board rows and owning-work task cards use explicit board-to-repository mappings,
+so a similarly named copy does not receive another checkout’s status. Boards
+without a mapping say so. Friendly names such as “Subscriber App” also resolve;
+multiple matching checkouts remain a choice. Prose annotations retain the node
+name beside the four values when their status refreshes. Documentation badges
+state Partial, Coverage present, or Not established alongside the indicator count;
+Coverage present is source coverage, not a certified documentation review.
+
 GitHub **On GitHub** requires a successful authenticated GitHub API read through
 the installed `gh` account. No GitHub remote means **Not linked**, not proof there
 is no unlinked publication. A failed read is unknown/unreachable, not absent.

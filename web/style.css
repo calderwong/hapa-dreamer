@@ -31,3 +31,6 @@
 .node-status-button:focus-visible{outline:2px solid #69dce7;outline-offset:3px}
 .ecosystem-bar-row .node-status-strip{display:block}
 @media(max-width:700px){.node-status-chip{font-size:11px;max-width:160px;padding:4px 6px}.node-status-key{font-size:10px}}
+
+.node-status-name{display:block;font-size:12px;color:var(--hapa-neon-blue);margin:4px 0;overflow-wrap:anywhere}
+.node-board-status,.node-board-status-row{display:block;max-width:100%}

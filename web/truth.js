@@ -102,7 +102,7 @@ function showAttention(a){
    if(i.id==='coverage')p.append(button('See populations, exact selections & remaining coverage',()=>showWholeCoverage(),true));
   }else p.append(el('p','','This historical snapshot predates the explanatory project briefs. Its original task states remain below.'));
   const progress=el('section','attention-work');progress.append(el('h3','','The work behind this item'),badge(stateName(i.state)),el('p','muted',i.summary));
-  for(const t of i.tasks){const card=el('article','attention-task'),e=t.explanation;card.append(el('h4','',e?.title||t.title),badge(stateName(t.state)));
+  for(const t of i.tasks){const card=el('article','attention-task'),e=t.explanation;card.append(el('h4','',e?.title||t.title),badge(stateName(t.state)),nodeStatusForBoard(t.board));
    if(t.error)card.append(el('p','attention',t.error));
    card.append(el('p','prose',e?.work||t.description||'The owning task has not supplied a description of the work. Its recorded completion criteria are below.'));
    if(e?.outcome)card.append(el('strong','','What you gain'),el('p','',e.outcome));
