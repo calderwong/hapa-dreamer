@@ -287,3 +287,15 @@ readable word/line totals. Completed roots are reused across dependent views.
 The HTTP listener permits clean same-address restart (without SO_REUSEPORT),
 and unexpected observer errors cannot terminate the app service. Launch failures
 retain one bounded 32 KiB diagnostic in `data/last-server-error.log`.
+
+### Explicit telemetry totals and units
+
+Nodes/Boards charts display total inventory, total recorded tasks, and full
+measured code/documentation totals with units on every bar. Footprint rankings
+separate the top-12 subtotal from the remaining measured roots; the full total
+is never inferred from just the displayed bars. Coverage states measured versus
+unmeasured locations. Directory tables include a clearly labeled filtered-total
+row over all matching records across every page. Related board IDs and repository
+IDs are deduplicated before summing; unknown measurements remain unknown. These
+are current observed totals, not today's additions. Existing automatic updates
+also update these totals; no additional scan or collection process is required.
