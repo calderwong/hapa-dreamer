@@ -126,6 +126,11 @@ def get(app,name=None,query='',after=0,limit=50):
                 data.update(items=matches[after:after+limit],total_items=len(items),matching=len(matches),next_after=after+limit if after+limit<len(matches) else None)
             else:data.update(item_count=len(items),preview=items[:4])
             history=[{'day':r['day'],'observed_at':r['observed_at'],**json.loads(r['data'])} for r in db.execute('SELECT * FROM metric_days WHERE name=? ORDER BY day',(row['name'],))]
+            if row['name'] in ('nodes','boards') and data.get('directory'):
+                data['source_history']=[{'day':h['day'],**{m['key']:m['value'] for m in h['metrics']}} for h in history if h.get('definition_version')==data.get('definition_version')]
+                data['source_history_metrics']=[['lines','Measured code lines','lines'],['words','Measured documentation words','words']]+([['done','Tasks marked Done'],['open','Open tasks']] if row['name']=='boards' else [])
+                data['source_history_title']='Measured inventory over time'
+                data['source_history_basis']='Latest observed totals for each Pacific day, using the same inventory definition. These are repository/work snapshots, not dates when code was written or tasks were completed. Source activity has its own tab. No earlier values are reconstructed.'
             groups.append({'id':row['name'],'label':GROUPS[row['name']],'checked_at':row['checked_at'],'observed_at':row['good_at'],'next_check':datetime.fromtimestamp(row['next_at'],timezone.utc).isoformat(),'error':row['error'],'stale':not row['good_at'] or time.time()-datetime.fromisoformat(row['good_at']).timestamp()>INTERVAL*2,**data,'history':history})
     groups.sort(key=lambda g:list(GROUPS).index(g['id']))
     return {'enabled':enabled(app),'groups':groups,'timezone':str(ZONE),'refresh_seconds':INTERVAL,'server_time':now(),'history_basis':'Latest observation per local calendar day; source activity is a separate series. Missing days are not zero.'}
@@ -211,10 +216,8 @@ def cards(app):
     return result([metric('records','Card records across sources',sum(sources.values())),metric('images','Library Cards with image references',assets['images'] or 0),metric('videos','Library Cards marked video',assets['videos'] or 0),metric('generated','Cards with generated visual links',direct_assets),metric('avatars','Second Brain Avatar profiles',avatars),metric('builder_avatars','Builder Avatars',native_avatars),metric('native_images','Builder Cards with image references',native_images if any('count' in x for x in native['stores'].values()) else None),metric('native_videos','Builder Cards with video references',native_videos if any('count' in x for x in native['stores'].values()) else None)],items,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Second Brain Turn/Wisdom Cards, indexed Hapa Card library, Dreamer designs and saved native Hell Week designs (planned totals excluded). Counts retain source identity; cross-store duplicates are not resolved. Image references are not verified local image files. Builder Avatar, Item Manager and Tarot stores are measured directly in resumable chunks; their records remain separately attributed. Media totals count stored references, not file availability.',coverage={'native_builder':native_states,'issues':errors},_pending=pending,columns=['dimension','name','count'],activity_basis='Turn/Wisdom and Builder Card creation dates in Pacific calendar days. Indexed library and Hell Week designs are not included in this activity series')
 
 def boards(app):
-    from .ecosystem import portfolio
-    p=portfolio(app,limit=1)
-    items=[{'id':b['id'],'name':b['name'],'done':b['counts'].get('done',0) if b['state']=='available' else None,'open':sum(v for k,v in b['counts'].items() if k!='done') if b['state']=='available' else None,'state':b['state'],'last_changed':b.get('last_event')} for b in p['boards']]
-    return result([metric('count','Boards',len(items)),metric('done','Tasks marked Done',sum(i['done'] or 0 for i in items)),metric('open','Open tasks',sum(i['open'] or 0 for i in items))],items,p['history'],scope=p['scope']+' Boards include node projects and side quests; a board is not proof of a unique node.',coverage={'issues':p['issues']},columns=['name','done','open','state','last_changed'],activity_basis=p['history_meaning'])
+    from .metrics_inventory import board_metrics
+    return board_metrics(app)
 
 def dreaming(app):
     items=[];daily=defaultdict(Counter)

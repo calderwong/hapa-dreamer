@@ -30,9 +30,10 @@ def portfolio(app,query='',project='',state='',after=0,limit=40):
         cfg={}
         try:
             if config_path:cfg=read_json(config_path,256*1024)[0]
+            elif (root/'data/avatar-boards'/(pid+'.json')).is_file():cfg=read_json(root/'data/avatar-boards'/(pid+'.json'),256*1024)[0]
             path=root/'data'/pid/'events.ndjson'
             if not path.is_file():
-                boards.append({'id':pid,'name':cfg.get('name',pid),'summary':cfg.get('summary',''),'state':'no_live_log','counts':{},'total':0});continue
+                boards.append({'id':pid,'name':cfg.get('name',pid),'summary':cfg.get('summary',''),'state':'no_live_log','registered':config_path is not None,'counts':{},'total':None});continue
             if path.is_symlink() or path.resolve().parent!=root/'data'/pid:raise Refusal('board_route','Unexpected board log route.')
             size=path.stat().st_size;total_bytes+=size
             if size>8*1024*1024 or total_bytes>MAX_BYTES:raise Refusal('board_limit','Board read byte allowance reached.')
@@ -53,6 +54,9 @@ def portfolio(app,query='',project='',state='',after=0,limit=40):
                 if typ=='task_created':daily[day]['created']+=1
                 if (typ=='task_moved' and (p.get('to') or p.get('column'))=='done') or (typ=='task_status_changed' and p.get('status') in {'done','completed','complete'}) or (typ=='task_proposal_applied' and p.get('changes',{}).get('column',{}).get('after')=='done'):daily[day]['completed_transitions']+=1
             board={'id':pid,'name':cfg.get('name',pid),'summary':cfg.get('summary',''),'state':'available','counts':dict(counts),'total':len(rows),'last_event':history[-1].get('ts') if history else None,'registered':config_path is not None}
+            board['active']=cfg.get('active')
+            board['open_priorities']=dict(Counter(t['priority'] for t in rows if t['column']!='done'))
+            board['top_open']=[{'id':t['id'],'title':t['title'],'state':t['column'],'priority':t['priority'],'updated_at':t['updated_at']} for t in sorted((t for t in rows if t['column']!='done'),key=lambda t:({'P0':0,'P1':1,'P2':2,'P3':3}.get(t['priority'],4),t['id']))[:8]]
             boards.append(board)
             task_ids={t['id']:t for t in rows}
             for t in rows:
@@ -61,7 +65,7 @@ def portfolio(app,query='',project='',state='',after=0,limit=40):
                 if state and state!='open' and t['column']!=state:continue
                 if query.casefold() not in (' '.join([t['title'],t['description'],pid,board['name']])).casefold():continue
                 tasks.append({**t,'project_id':pid,'project_name':board['name'],'unmet_dependencies':[x for x in t['dependsOn'] if x not in task_ids or task_ids[x]['column']!='done']})
-        except (OSError,ValueError,Refusal) as exc:issues.append({'project':pid,'reason':str(exc)});boards.append({'id':pid,'name':cfg.get('name',pid),'state':'unavailable','counts':{},'total':0})
+        except (OSError,ValueError,Refusal) as exc:issues.append({'project':pid,'reason':str(exc)});boards.append({'id':pid,'name':cfg.get('name',pid),'state':'unavailable','registered':config_path is not None,'counts':{},'total':None})
     tasks.sort(key=lambda t:({'P0':0,'P1':1,'P2':2,'P3':3}.get(t['priority'],4),t['column']=='done',t['project_id'],t['id']))
     counts=Counter()
     for b in boards:counts.update(b['counts'])

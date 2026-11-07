@@ -8,7 +8,7 @@ import time
 from .metrics import config, metric, result, dbread, path
 from .store import encoded, now, Refusal
 
-SKIP={'.git','.hg','.svn','node_modules','.venv','venv','env','vendor','dist','build','target','.next','.cache','__pycache__','data','runtime','outputs','backups','backup','models','Assets','Library','Raw','public/generated','coverage','Pods','obj','bin'}
+SKIP={'.git','.hg','.svn','node_modules','.venv','venv','env','vendor','dist','build','target','.next','.cache','__pycache__','data','runtime','outputs','backups','backup','artifacts','exports','HapaExports','checkpoints','temp','renders','input','output','models','Library','Raw','public/generated','coverage','Pods','obj','bin','CMakeFiles','site-packages','graphify-out','_build','benchmark_build'}
 CODE={'.py','.js','.mjs','.cjs','.jsx','.ts','.tsx','.css','.scss','.html','.vue','.svelte','.rs','.go','.swift','.c','.h','.cpp','.hpp','.cs','.java','.kt','.sh','.zsh','.rb','.php','.sql','.gd'}
 DOC={'.md','.mdx','.rst','.txt'}
 
@@ -37,7 +37,7 @@ def scan_chunk(root,state,other_roots=()):
         try:
             if p.is_symlink():state['symlinks']+=1;continue
             if p.is_dir():
-                if p!=root and (p.name in SKIP or p.name.startswith('.') or p.resolve() in other_roots):continue
+                if p!=root and (p.name in SKIP or p.name.startswith(('.', 'build-', 'cmake-build-')) or (p/'pyvenv.cfg').is_file() or (p/'CMakeCache.txt').is_file() or p.resolve() in other_roots):continue
                 with os.scandir(p) as entries:
                     names=[]
                     for e in entries:
@@ -91,11 +91,9 @@ def read_large_file(root,state):
 
 def start_scan():return {'stack':['.'],'lines':0,'documents':0,'document_words':0,'protocol_files':0,'code_files':0,'errors':0,'oversized':0,'binary':0,'symlinks':0,'visited':0,'examples':[]}
 
-def roots(app):
-    cfg=config(app);audit=json.loads(Path(path(app,'repository-observatory')).read_text())
-    selected={str(Path(r['path']).resolve()):r['name'] for r in audit['repositories'] if r.get('node_map') or 'launch-registry' in r.get('sources',[])}
-    for r in cfg.get('additional_node_roots',[]):selected[str(Path(r['path']).resolve())]=r['name']
-    return [{'id':p,'name':name} for p,name in sorted(selected.items(),key=lambda x:x[1].casefold())]
+def roots(app,inventory=None):
+    from .metrics_inventory import catalog
+    return [{'id':n['path'],'name':n['name']} for n in (inventory if inventory is not None else catalog(app))['nodes'] if n['path'] and n.get('measure_source',True)]
 
 def collect(app,name):
     if name=='protocols':
@@ -104,11 +102,19 @@ def collect(app,name):
         nodes=read_state(app,'nodes') or {};items=nodes.get('items',[])
         measured=[i for i in items if 'documents' in i]
         return result([metric('count','Indexed protocol articles',len(ps)),metric('files','Documentation files',sum(i.get('documents',0) for i in measured) if measured else None),metric('words','Documentation words',sum(i.get('document_words',0) for i in measured) if measured else None,'words')],ps,scope='Protocol articles registered in Second Brain; document counts reuse the current resumable scan of registered node roots. Includes source documentation, excludes dependencies, generated output, runtime data and raw archives.',coverage={'measured_roots':len(measured),'known_roots':len(items),'scan_in_progress':bool(nodes.get('job')),'nontext_files':sum(i.get('binary',0) for i in measured)},columns=['name','updated_at'])
-    cfg=config(app);key=name
-    wanted=[{'id':str(Path(cfg['wiki_root']).resolve()),'name':'Hapa Wiki'}] if name=='wiki' else roots(app)
+    cfg=config(app);key=name;inventory=None
+    if name=='nodes':
+        from .metrics_inventory import catalog
+        inventory=catalog(app)
+    wanted=[{'id':str(Path(cfg['wiki_root']).resolve()),'name':'Hapa Wiki'}] if name=='wiki' else roots(app,inventory)
     state=read_state(app,key) or {'items':[],'round_started':now(),'job':None}
     existing={i['id']:i for i in state['items']}
-    state['items']=[existing.get(r['id'],{**r,'state':'queued'}) for r in wanted]
+    new_paths={Path(r['id']) for r in wanted if r['id'] not in existing}
+    for i in existing.values():
+        if any(Path(i['id']) in p.parents for p in new_paths):i['refresh_requested']=True
+    state['items']=[{**existing.get(r['id'],{'state':'queued'}),**r} for r in wanted]
+    for i in state['items']:
+        if name=='nodes' and i.get('scan_policy')!='assets-v2' and (Path(i['id'])/'Assets').is_dir():i['refresh_requested']=True
     wiki_id=str(Path(cfg['wiki_root']).resolve()) if cfg.get('wiki_root') else None
     waiting_for_wiki=False
     if name=='nodes' and wiki_id:
@@ -119,8 +125,10 @@ def collect(app,name):
             if wi:own.update(wi)
             else:waiting_for_wiki=True;own['state']='waiting for Wiki measurement'
         if state.get('job',{} ) and state['job']['id']==wiki_id:state['job']=None
+    if state.get('job') and state['job']['id'] not in {r['id'] for r in wanted}:state['job']=None
     # Every root is remeasured at least once per six-hour round while running.
     candidates=[i for i in state['items'] if not (name=='nodes' and i['id']==wiki_id) and (i.get('refresh_requested') or not i.get('observed_at') or time.time()-__import__('datetime').datetime.fromisoformat(i['observed_at']).timestamp()>21600)]
+    candidates.sort(key=lambda i:('lines' in i,i['name'].casefold()))
     if state.get('job'):
         target=next((i for i in state['items'] if i['id']==state['job']['id']),None)
     else:
@@ -135,7 +143,7 @@ def collect(app,name):
                 finished=scan_chunk(root,state['job']['scan'],{Path(r['id']) for r in wanted if r['id']!=target['id']})
                 target['state']='refreshing' if target.get('observed_at') else 'measuring'
                 if finished:
-                    target.update({k:v for k,v in state['job']['scan'].items() if k!='stack'},state='measured',observed_at=now(),refresh_requested=False);state['job']=None
+                    target.update({k:v for k,v in state['job']['scan'].items() if k!='stack'},state='measured',observed_at=now(),refresh_requested=False,scan_policy='assets-v2');state['job']=None
             except Refusal as e:
                 target.update(state='unavailable',error=str(e));state['job']['scan']['stack'].append('.') if not state['job']['scan']['stack'] else None
     write_state(app,key,state)
@@ -145,6 +153,8 @@ def collect(app,name):
     if name=='wiki':
         metrics=[metric('count','Wiki articles',sum(i['documents'] for i in measured) if measured else None),metric('words','Wiki words',sum(i['document_words'] for i in measured) if measured else None,'words')]
     else:
-        with dbread(path(app,'second-brain-chats')) as db:registered=db.execute('SELECT count(*) FROM hapa_nodes').fetchone()[0]
-        metrics=[metric('count','Registered node records',registered),metric('roots','Canonical roots selected for measurement',len(rows)),metric('lines','Source lines measured',sum(i['lines'] for i in measured) if measured else None,'lines')]
-    return result(metrics,rows,scope='Live source-file measurements, resumed in bounded chunks. LOC is physical lines in declared code extensions, not a quality or progress score. Symlinks, dependencies, build/runtime/media/raw archives are excluded. Registry includes proposed nodes; measured roots come from existing Node Space/launcher mappings plus explicit additions.',coverage={'measured_roots':len(measured),'known_roots':len(rows),'scan_in_progress':pending,'active_root':target['name'] if target else None,'visited':state['job']['scan']['visited'] if state.get('job') else None,'unread_files':sum(i.get('unread_files',0) for i in rows),'nontext_files':sum(i.get('nontext_files',0) for i in rows),'scan_interval_hours':6},columns=['name','lines','documents','words','nontext_files','state','observed_at'],_pending=pending)
+        from .metrics_inventory import enrich
+        from .ecosystem import portfolio
+        data=enrich(app,rows,portfolio(app,limit=1),inventory);rows=data['nodes']
+        metrics=[metric('count','Declared node / repository roots',len(rows)),metric('mapped','Roots with work boards',data['gap']['nodes_with_boards']),metric('lines','Source lines measured',sum(i['lines'] for i in measured) if measured else None,'lines'),metric('words','Documentation words measured',sum(i['document_words'] for i in measured) if measured else None,'words')]
+    return result(metrics,rows,scope='Live source-file measurements, resumed in bounded chunks. LOC is physical lines in declared code extensions, not a quality or progress score. Symlinks, dependencies, build/runtime/media/raw archives are excluded. Nodes merge the current Node Map, registered launcher roots and explicit board repository declarations by canonical path. Groups use Node Map sections plus labeled inferences for additional declared sources. Nested declared roots are counted separately, excluded from their parent. Runtime is not probed. Source/docs include Unity Assets text; external media is never copied.',coverage={'measured_roots':len(measured),'known_roots':len(wanted),'declared_locations':len(rows),'scan_in_progress':pending,'active_root':target['name'] if target else None,'visited':state['job']['scan']['visited'] if state.get('job') else None,'unread_files':sum(i.get('unread_files',0) for i in rows),'nontext_files':sum(i.get('nontext_files',0) for i in rows),'scan_interval_hours':6},columns=['name','group','boards','lines','documents','words','state','observed_at'],_pending=pending,**({'directory':rows,'related_boards':data['boards'],'gap':data['gap'],'catalog':data['catalog'],'board_read_at':data['board_read_at'],'definition_version':'declared-root-map-v1'} if name=='nodes' else {}))

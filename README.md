@@ -408,3 +408,12 @@ scan cursors survive reopening. See [measurement definitions, cadence and storag
 This explicit opt-in metadata observer is the exception to passive startup:
 it reads native owners and stores compact measurements only. Native capture,
 media/model pipelines and paused workers remain action-controlled.
+
+### Nodes and Boards inventory
+
+Overview now groups declared node/repository locations by capability and connects
+them to native work boards through explicit owner paths and board IDs. It exposes
+code lines, documentation words/files, task states and next work, with searchable
+gap lists and retained daily footprint history. Artifact stores and the Second
+Brain node-article catalog remain visible as separate populations. See
+[measurement definitions and coverage](docs/METRICS.md#nodes-boards-and-repository-footprint--november-6).

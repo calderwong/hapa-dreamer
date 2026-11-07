@@ -140,8 +140,8 @@ counts can still be current: successful observation is not new creative work.
 | Turns | Latest native Ledger T units by input origin; conversation/input/response words and per-record classification; automation/context retained separately | Human message source dates plus a separate measurement log; undated and unanswered coverage retained |
 | Chapters | Latest native semantic edition, chapter summary words and Turn spans | Pinned source Turn dates and per-record coverage; native edition-save history and observation logs stay separate |
 | Volumes | Saved campaign volume prose words and chapter memberships | Pinned source Turn dates with distinct period membership; native save dates retained separately |
-| Nodes | Second Brain node registry; mapped canonical repository roots and physical source LOC per root | Separate measurement log; older broad filesystem inventory stays separate |
-| Boards | All registered Overwatch projects and live logs, Done and open counts per board | Creation/completion events plus daily inventory; repeated completion transitions are labeled |
+| Nodes | Current Node Map, launcher and board-declared roots; logical groups, purpose, capabilities, code lines, documentation words/files and linked work. Second Brain articles remain a separate catalog | Daily measured footprint history; older incompatible inventory stays separate |
+| Boards | All registered Overwatch projects and live logs; task states, priorities, next work and explicitly linked repository code/documentation footprint | Creation/completion events plus daily inventory; repeated completion transitions are labeled |
 | Cards | Turn/Wisdom/library/Dreamer sources; native Builder Avatar, Item and Tarot stores, plus saved Hell Week designs (planned totals excluded); types and media references | Native creation dates where present; daily source/type and inventory observations |
 | Second Brain | Rows in 16 named content tables; DB/WAL/SHM bytes; human actors, Avatars, entities, transcripts/external knowledge, explicit Calder/agent creator attribution | Import dates and daily observations; rows are not unique knowledge, coauthors may overlap |
 | Wiki | Live Wiki source documents and whitespace words; raw/archive/dependency exclusions declared | Separate measurement log; historical source series remains unavailable |
@@ -153,11 +153,74 @@ Wiki/Builder/additional-root routes live in `data/metrics-config.json`. No owner
 DB migrations or writes. Source filenames/titles aren't duplicated into metric
 Turn/chapter/volume rows; full content remains in existing native readers.
 
-The 64 currently selected filesystem roots come from existing Node Space/launcher
-mappings in the repository observatory plus Dreamer and Design Guild. The 170-node
-registry also contains proposed/knowledge records. These numbers have different
-populations. Source-root inventory updates when its owner inventory changes;
-this does not claim every registry record has an available repository.
+## Nodes, Boards and repository footprint — November 6
+
+The expanded view reads the current canonical `hapa/docs/NODE_MAP.md`, preserves
+its role/status/meaning and section groups, and joins explicit board repository
+paths and Node Map board IDs. Desktop aliases resolve to canonical filesystem
+paths; a shared directory appears once. Names alone never establish a relationship.
+The earlier audit contributes declared launcher roots, not current runtime health.
+Additional sources use clearly labeled inferred groups from declared names/purpose;
+unclassified sources remain visible. Related integration-source declarations remain
+inspectable without replacing the owning application's purpose or maturity.
+
+At implementation review: **107 declared locations, 199 boards**, comprising 124
+configured projects and 75 Avatar boards, whose names/purpose come from the native
+`data/avatar-boards` registry. 125 boards contain tasks; 74 are currently empty. **109 boards map to 97 locations**;
+**10 locations lack an available board link**, **90 boards lack a repository link**
+(75 Avatar boards and 15 other project/protocol boards). **Eight locations serve
+multiple boards.** These are different populations, not a subtraction indicating
+missing apps. The 170 Second Brain node records remain a separate searchable
+catalog of knowledge/reference/proposed nodes and duplicate article routes.
+
+Seven explicitly inspected locations are artifact/reference stores, leaving 100
+source/documentation roots for bounded measurement. Their metadata and boards
+remain visible, with the exact reason no repository footprint is assigned. Imported
+chat/Takeout HTML and generated media are not app source code. Per-board footprint
+belongs to the linked repository, not code attributed to task delivery. Shared roots
+repeat for context on boards; aggregate footprint counts each canonical root once.
+No link or unmeasured source produces unknown, never zero. Source lines include
+Unity Assets code; binary media and generated/runtime/archive folders are excluded.
+Nested declared roots are excluded from their parent to prevent double-counting.
+The rendered ranking exposed Magenta C++ build output: the scanner now excludes
+build-/cmake-build directories and CMake/virtual-environment markers, alongside
+the existing generated/dependency exclusions. Only the affected Magenta root was
+remeasured, yielding 131,392 source lines instead of 7,175,676 build-inflated lines.
+
+Local deployment routes are in `metrics-config.json`: `node_map_path` optionally
+selects the native map, `node_path_roots` binds known macros to independently
+verified owner routes, and `non_source_node_roots` records inspected store paths
+and reasons. This installation resolved eight map macros from native manifests,
+registered owner paths and existing node skill root declarations. Unknown macros
+stay unresolved. Source configuration is local; a new deployment must verify its
+own paths. No native node/board source configuration is rewritten by this view.
+
+UI: grouped inventory bars, task-state distribution, top repository code/docs
+rankings, explicit mapping-gap lists, full-inventory search/type/relationship/sort
+controls, and paged detail tables. Select a node for its declared purpose, role,
+capabilities, README/agent-guide presence, filesystem/scan state, exact source
+path and all linked boards. Select a board for its priority queue and recorded
+states, repository measurements and native-board link. Source existence and
+metadata do not assert a running or qualified service. Board task state is not
+human acceptance or a productivity score.
+
+The same enabled observer refreshes maps/task metadata every five minutes and
+source counts in resumable six-hour rounds; new roots are measured first and
+accepted existing counts remain readable during refresh. Current files, task events
+and daily measured inventory keep distinct timestamps. The inventory-history tab
+plots saved daily measurements only; it cannot reconstruct earlier code growth.
+Existing per-record history and source-event charts remain available. Overview
+requests carry the compact directory in addition to the existing paged API.
+At final verification all 100 source/documentation roots had completed measurements;
+seven artifact stores retain explicit non-repository reasons. All payloads/cursors stay in the existing 24 MiB shared metric allocation; no
+repository, media or native database copy is created.
+
+Targeted verification covers path-alias/shared-board joins, unknown macros,
+Node Map semantics, shared-repository aggregate deduplication, unknown footprint
+values, Unity Assets inclusion and exclusion of binary/build-cache material.
+The existing observer/storage/source-day tests and ecosystem portfolio tests pass.
+Browser review checks search → node purpose/measurements → linked board → actual
+open priority queue; human acceptance remains separate.
 
 Card counts are source records, not a deduplicated universal total. A media
 reference is not proof of an accessible file. Builder-native Avatars and Second
