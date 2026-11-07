@@ -120,6 +120,9 @@ def get(app,name=None,query='',after=0,limit=50):
         rows=db.execute('SELECT * FROM metric_current'+(' WHERE name=?' if name else ''),(name,) if name else ()).fetchall()
         for row in rows:
             data=json.loads(zlib.decompress(row['data'])) if row['data'] else {'metrics':[],'items':[],'activity':[]}
+            if row['name'] in ('nodes','boards'):
+                from .repository_origins import breakdown
+                data['origin_breakdown']=breakdown(data.get('directory') if row['name']=='nodes' else data.get('related_nodes'))
             items=data.pop('items',[])
             if name:
                 matches=[r for r in items if query.casefold() in encoded(r).casefold()]

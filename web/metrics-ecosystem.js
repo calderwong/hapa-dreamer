@@ -31,7 +31,7 @@ function ecosystemDetail(kind,item,g){
 }
 function ecosystemView(g){
  const root=el('section','ecosystem-inventory'),isNode=g.id==='nodes',rows=g.directory||[],f=ecosystemFilters[g.id],gap=g.gap||{};
- root.append(repositoryAssessmentPanel(isNode?rows:g.related_nodes||[]));
+ root.append(repositoryAssessmentPanel(isNode?rows:g.related_nodes||[],g.origin_breakdown));
  if(g.census)root.append(filesystemCensusPanel(g.census));
  const intro=panel(isNode?'What is actually here':'Where work is happening');intro.append(el('p','',isNode?'Nodes are the apps, services, tools and knowledge workspaces that make up Hapa. This inventory combines filesystem-discovered Hapa-associated source locations with explicit declarations. Separate copies remain visible; aliases to the same directory merge. Locations are not a count of unique apps.':'Boards hold tasks and decisions. Some build an app; others coordinate a protocol, Avatar, campaign or side quest. A board can use a shared repository, or have no repository at all.'));
  const groups=new Map();for(const r of rows){const k=r.group||'Unclassified';groups.set(k,(groups.get(k)||0)+1);}const groupRows=[...groups].map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count);

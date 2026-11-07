@@ -27,6 +27,9 @@ def saved_groups(db):
                 d=json.loads(zlib.decompress(r['data'])) if r['data'] else {}
                 groups[r['name']]={k:d.get(k) for k in ('metrics','scope','source_at','coverage')}
                 groups[r['name']].update(observed_at=r['good_at'],error=r['error'])
+                if r['name']=='nodes':
+                    from .repository_origins import breakdown
+                    groups[r['name']]['origin_breakdown']=breakdown(d.get('directory'))
             except (ValueError,zlib.error,TypeError):
                 groups[r['name']]={'error':'Saved measurement could not be read.'}
     return groups
@@ -82,6 +85,15 @@ def collect(app):
         stale=bool(g.get('observed_at') and (datetime.now(timezone.utc)-datetime.fromisoformat(g['observed_at'])).total_seconds()>INTERVAL*2)
         state='unavailable' if m.get('value') is None else 'last_good' if g.get('error') else 'partial' if partial else 'older' if stale else 'measured'
         return counter(group+':'+key,label,m.get('value'),unit=m.get('unit','count'),scope=g.get('scope') or 'No source measurement has been saved.',source=GROUPS[group]+' measurement',observed_at=g.get('observed_at'),source_at=g.get('source_at'),state=state,error=g.get('error'),group=group)
+    def origin(key,label):
+        g=groups.get('nodes',{});parts=g.get('origin_breakdown') or {}
+        rows={r['key']:r['count'] for r in parts.get('rows',[])}
+        value=parts.get(key) if key in ('brewed','forked_wrappers') else rows.get(key)
+        scope=parts.get('scope','Node origin breakdown is not measured.')
+        if key=='brewed' and value is not None:scope+=' Brewed total: '+str(parts['brewed_explicit'])+' explicitly identified + '+str(parts['brewed_declared'])+' ownership-declared; the latter is not independently established authorship.'
+        if key=='forked_wrappers' and value is not None:scope+=' Combined total: '+str(rows['forked'])+' forks + '+str(rows['integrated'])+' wrappers/integrations.'
+        basis=native('nodes','count','Known source locations')
+        return counter('nodes:origin:'+key,label,value,source='Current node inventory · saved provenance',scope=scope,observed_at=g.get('observed_at'),state=basis['state'] if value is not None else 'unavailable',error=g.get('error'),group='nodes')
     def local(kind,label):
         r=records.get(kind,{})
         return counter('dreamer:'+kind,label,r.get('n',0),source='Dreamer · current record editions',scope='All current Dreamer '+kind.replace('_',' ')+' records, including drafts and records with source visibility holds. Counts are not ecosystem-wide or accepted/completed output totals. Historical revisions are not counted again.',observed_at=checked,source_at=r.get('changed'))
@@ -91,7 +103,7 @@ def collect(app):
       0:[native('turns','count','Captured Turn records'),native('turns','human_turns','Human inputs'),native('turns','unresolved_turns','Unresolved inputs'),native('turns','automation_turns','Automation inputs'),native('turns','context_turns','Harness / imported context'),native('turns','conversation_input_words','Conversation input words'),native('turns','conversation_ai_words','Conversation response words')],
       7:media_counters(app),
       1:[native('chapters','count','Library Chapters'),native('volumes','count','Library Volumes'),local('history_review','Dreamer reviews'),local('goal','Dreamer intentions'),native('chapters','words','Chapter summary words'),native('volumes','words','Volume prose words')],
-      2:[native('nodes','count','Known source locations'),native('nodes','lines','Code lines'),native('nodes','words','Documentation words'),native('nodes','mapped','Roots linked to boards')],
+      2:[native('nodes','count','Total known locations'),origin('brewed','Hapa Brewed'),origin('forked_wrappers','Forked / Wrapper'),origin('forked','Hapa Forked'),origin('integrated','Wrapper / Integrated'),origin('unresolved','Origin unresolved'),origin('upstream','Upstream'),origin('conflicting','Conflicting provenance'),origin('unassessed','Awaiting assessment'),origin('reference','Reference / artifact stores'),native('nodes','lines','Code lines'),native('nodes','words','Documentation words'),native('nodes','mapped','Roots linked to boards')],
       8:[direct('truth_observations','Saved root observations',truth,'Current source-bound capability observations adopted into Truth. Copies and observations from different sources remain distinct; not unique apps or verified working capabilities.'),local('truth_review','Dreamer reviews'),direct('truth_sources','Source assessments',truth_sources,'Saved repository-assessment source snapshots feeding the Truth projection; not all Hapa historical Truth documents.')],
       3:[native('brain','entities','Known entities'),local('story_frame','Dreamer story frames'),local('gap','Dreamer gaps'),direct('watches','Saved source watches',watches,'All saved Dreamer source-watch runs, including stopped or held runs. Not autonomous research.')],
       4:[native('brain','records','Second Brain records'),local('research','Dreamer findings dossiers'),local('research_brief','Research briefs'),native('brain','external','External knowledge items'),native('wiki','count','Wiki articles')],

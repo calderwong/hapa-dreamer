@@ -110,3 +110,10 @@ remain Unknown. Detail labels identify partial, older and failed-refresh reading
 No new storage, scheduler or worker is introduced. Targeted checks cover refreshed
 counts, error retention, absent-vs-zero behavior, full-versus-delta media scope,
 revision-window exclusion, and preservation of saved history.
+
+Repository step headlines now retain the total and split Hapa Brewed from combined
+Forked / Wrapper work. Details keep forks, wrappers, unresolved/upstream/conflicting
+origins, unassessed locations and reference stores visible alongside code/docs.
+Brewed explicitly includes ownership-declared locations, with the evidence split
+in its counting explanation and the Nodes origin summary. The shared origin
+partition reconciles to the same total; it does not claim unique-app counts.

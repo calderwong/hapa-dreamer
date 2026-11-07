@@ -99,3 +99,20 @@ ownership, current-source corrections, two resumptions preserving completed
 roots, and explicit refresh observing changed attribution. Existing inventory
 alias/board mapping checks pass. Browser/UI qualification is recorded in the
 current handoff separately from human acceptance.
+
+## Brewed versus Forked / Wrapper totals
+
+The execution-flow node counters and Nodes/Boards assessment panel now share
+`repository_origins.breakdown` over the same saved node inventory. The headlines
+show total known locations, Hapa Brewed, and Forked / Wrapper combined. Brewed
+retains its explicit-versus-declared subcounts. The detail table separates forks
+from wrappers/integrations and includes unresolved, upstream, conflicting,
+unassessed and reference/artifact locations; those mutually exclusive rows sum
+to the total. No name-based inference or forced ownership assignment is added.
+
+This uses the node inventory's population, not the larger all-checkout assessment
+catalog or a displayed page. Locations still include physical copies, not unique
+applications. Reference stores remain included in the location total and are
+separate from application repositories. Both UI/API readers calculate this from
+the latest saved measurement; the existing observer/assessment cadence and
+15-second view refresh remain unchanged. Missing inventory is unknown, not zero.
