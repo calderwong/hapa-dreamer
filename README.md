@@ -417,3 +417,14 @@ code lines, documentation words/files, task states and next work, with searchabl
 gap lists and retained daily footprint history. Artifact stores and the Second
 Brain node-article catalog remain visible as separate populations. See
 [measurement definitions and coverage](docs/METRICS.md#nodes-boards-and-repository-footprint--november-6).
+
+
+### Current filesystem census
+
+Repository discovery now walks current filesystem directories and mounted drives,
+including locations absent from launchers or old audits. Nodes/Boards show census
+coverage and grouped counts; **Search the complete filesystem census** exposes
+all discovered paths, repository types, association reasons, aliases and access
+exceptions. Checkouts, bare history stores and nested packages have distinct
+counts. Code/docs measurement follows discovered Hapa source roots through the
+existing observer. [Scope, counting units and continuing updates](docs/REPOSITORY_CENSUS.md).

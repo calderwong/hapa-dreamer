@@ -165,6 +165,9 @@ class Handler(BaseHTTPRequestHandler):
             if not mutation:
                 if path=='/v1/dreamer/native-cards/artwork':return self.respond(200,artwork.read(app,param('run_id'),int(param('ordinal','0')),param('revision')),'image/png')
                 elif path=='/capabilities':result=app.capabilities()
+                elif path=='/v1/dreamer/repositories':
+                    from .repository_census import read as read_census
+                    result=read_census(app,param('q'),param('kind'),param('context'),param('association'),int(param('after','0')),int(param('limit','50')))
                 elif path=='/v1/dreamer/metrics/entity':result=metrics.entity_history(app,param('group'),param('id'))
                 elif path=='/v1/dreamer/metrics':
                     result=metrics.get(app,param('group') or None,param('q'),int(param('after','0')),int(param('limit','50')))

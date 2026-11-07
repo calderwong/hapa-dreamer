@@ -72,12 +72,23 @@ def catalog(app):
         n=add(expand(entry['raw_path'],bindings),entry)
         for b in entry['board_ids']:
             if b in projects:explicit.setdefault(b,set()).add(n['id'])
-    for repo in audit['repositories']:
-        if not(repo.get('node_map') or 'launch-registry' in repo.get('sources',[])):continue
-        root=str(Path(repo['path']).resolve())
-        if root not in nodes:
-            reg=repo.get('registry') or [{}]
-            add(root,{'name':repo['name'],'raw_path':repo['path'],'purpose':reg[0].get('description',''),'source':'Earlier repository / launcher inventory'})
+    census=None
+    census_root=cfg.get('repository_census_root')
+    if census_root and (Path(census_root)/'current.json').is_file():
+        publication=Path(census_root)/'current.json'
+        if publication.stat().st_size>12*1024*1024:raise Refusal('census_limit','Census publication is larger than its declared allowance.')
+        census=json.loads(publication.read_text())
+        for found in census['items']:
+            # All findings remain in the paged census. Node inventory adds Hapa source
+            # boundaries; nested dependency components are not counted as new apps.
+            if not found['hapa_association'] or found['kind'] in {'project component','bare repository','Git metadata marker (unresolved)'}:continue
+            root=found['path']
+            n=add(root,{'name':found['name'],'raw_path':root,'purpose':found['purpose'],'source':'Current filesystem census','group':found['context'],'description':'; '.join(found['association_reasons'])})
+            n['filesystem']=found
+        census={k:v for k,v in census.items() if k not in {'items','aliases'}}
+    else:
+        # Historical routing contributes context only, not proof of exhaustive discovery.
+        census={'state':'not scanned','counts':{},'issues_detail':[]}
     for entry in cfg.get('additional_node_roots',[]):
         root=str(Path(entry['path']).resolve())
         if root not in nodes:add(root,{**entry,'raw_path':entry['path'],'source':'Dreamer explicit source configuration'})
@@ -97,6 +108,10 @@ def catalog(app):
         n['readme']=any(p.glob('README*')) if p and n['exists'] else None
         n['agent_guide']=(p/'AGENTS.md').is_file() if p and n['exists'] else None
         n['measurement_note']=cfg.get('non_source_node_roots',{}).get(n['path'],'')
+        if n.get('filesystem',{}).get('kind')=='bare repository':
+            n['measurement_note']='Bare Git history store; no checked-out source tree. Counted separately in the filesystem census.'
+        elif n.get('filesystem',{}).get('kind')=='Git metadata marker (unresolved)':
+            n['measurement_note']='Git marker could not be resolved to a readable repository. Retained in the census; source measurement is unknown.'
         n['measure_source']=not bool(n['measurement_note'])
         if not n['measure_source']:
             n['repository_kind']='Artifact / reference store'
@@ -123,7 +138,7 @@ def catalog(app):
                 ('Artifacts, exports & reference stores',('artifact','export','staging','reference','engine'))]:
                 if any(term in text for term in terms):n['group']=category;n['group_basis']='Inferred from declared name / purpose';break
         n['unavailable_board_ids']=[bid for bid in n.get('declared_board_ids',[]) if bid not in projects]
-    return {'nodes':list(nodes.values()),'projects':projects,'map_path':str(map_path)}
+    return {'nodes':list(nodes.values()),'projects':projects,'map_path':str(map_path),'census':census}
 
 
 def enrich(app,measurements,portfolio,inventory=None):
@@ -142,7 +157,7 @@ def enrich(app,measurements,portfolio,inventory=None):
     with dbread(path(app,'second-brain-chats')) as db:
         for r in db.execute('SELECT node_id id,label name,node_type,source_path,description FROM hapa_nodes ORDER BY label'):registry.append(dict(r))
     gap={'nodes':len(nodes),'resolved_roots':sum(bool(n['path']) for n in nodes),'nodes_with_boards':sum(bool(n['boards']) for n in nodes),'nodes_without_boards':sum(not n['boards'] for n in nodes),'unresolved_nodes':sum(not n['path'] for n in nodes),'boards':len(boards),'mapped_boards':sum(bool(b['node_ids']) for b in boards),'unmapped_boards':sum(not b['node_ids'] for b in boards),'empty_boards':sum(b['state']=='available' and b.get('total')==0 for b in boards),'shared_roots':sum(n['boards']>1 for n in nodes),'non_source_locations':sum(not n.get('measure_source',True) for n in nodes),'catalog_records':len(registry),'catalog_types':dict(Counter(r['node_type'] for r in registry))}
-    return {'nodes':nodes,'boards':boards,'gap':gap,'catalog':registry,'map_path':inv['map_path'],'board_read_at':portfolio['read_at']}
+    return {'nodes':nodes,'boards':boards,'gap':gap,'catalog':registry,'map_path':inv['map_path'],'board_read_at':portfolio['read_at'],'census':inv.get('census')}
 
 
 def board_metrics(app):
@@ -151,4 +166,4 @@ def board_metrics(app):
     p=portfolio(app,limit=1);state=read_state(app,'nodes') or {};measurements=[{**i,'words':i.get('document_words')} for i in state.get('items',[])]
     data=enrich(app,measurements,p);rows=data['boards']
     measured=[n for n in data['nodes'] if n['boards'] and n.get('lines') is not None]
-    return result([metric('count','Work boards (including empty)',len(rows)),metric('with_tasks','Boards with recorded tasks',sum(b['state']=='available' and bool(b.get('total')) for b in rows)),metric('done','Tasks marked Done',sum(i['done'] or 0 for i in rows)),metric('open','Open tasks',sum(i['open'] or 0 for i in rows)),metric('mapped','Boards linked to repositories',data['gap']['mapped_boards']),metric('lines','Code lines in linked roots (once each)',sum(i['lines'] for i in measured) if measured else None),metric('words','Documentation words in linked roots',sum(i.get('words') or 0 for i in measured) if measured else None,'words')],rows,p['history'],directory=rows,related_nodes=data['nodes'],gap=data['gap'],board_read_at=p['read_at'],definition_version='board-repository-map-v1',scope=p['scope']+' Multiple boards can share a repository. Per-board code/docs describe linked roots, not code written by that board. Aggregate footprint counts each root once; only measured roots contribute.',coverage={'issues':p['issues']},columns=['name','group','done','open','lines','words','mapping'],activity_basis=p['history_meaning'])
+    return result([metric('count','Work boards (including empty)',len(rows)),metric('with_tasks','Boards with recorded tasks',sum(b['state']=='available' and bool(b.get('total')) for b in rows)),metric('done','Tasks marked Done',sum(i['done'] or 0 for i in rows)),metric('open','Open tasks',sum(i['open'] or 0 for i in rows)),metric('mapped','Boards linked to repositories',data['gap']['mapped_boards']),metric('lines','Code lines in linked roots (once each)',sum(i['lines'] for i in measured) if measured else None),metric('words','Documentation words in linked roots',sum(i.get('words') or 0 for i in measured) if measured else None,'words')],rows,p['history'],directory=rows,related_nodes=data['nodes'],census=data['census'],gap=data['gap'],board_read_at=p['read_at'],definition_version='board-filesystem-census-v2',scope=p['scope']+' Multiple boards can share a repository. Per-board code/docs describe linked roots, not code written by that board. Aggregate footprint counts each root once; only measured roots contribute.',coverage={'issues':p['issues']},columns=['name','group','done','open','lines','words','mapping'],activity_basis=p['history_meaning'])

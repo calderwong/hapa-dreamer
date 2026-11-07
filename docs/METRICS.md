@@ -155,6 +155,12 @@ Turn/chapter/volume rows; full content remains in existing native readers.
 
 ## Nodes, Boards and repository footprint — November 6
 
+**Superseded discovery scope:** Calder rejected the launcher/registered-root
+selection later on November 6. Current filesystem discovery now drives candidate
+inclusion; see [Repository Census](REPOSITORY_CENSUS.md). The 107/100 figures below
+are historical measurements of the selected inventory, not ecosystem totals.
+
+
 The expanded view reads the current canonical `hapa/docs/NODE_MAP.md`, preserves
 its role/status/meaning and section groups, and joins explicit board repository
 paths and Node Map board IDs. Desktop aliases resolve to canonical filesystem
