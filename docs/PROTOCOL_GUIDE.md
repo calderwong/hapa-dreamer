@@ -267,3 +267,11 @@ CLI: `python3 -B -m dreamer protocol-media <family> [--refresh]`.
 `protocol-families --media illustrated|card-text|unlinked` shares the UI filters.
 Inventory responses include media coverage; conditional UI refresh supplies both
 inventory and media watermarks. Media refresh does not rerun the master sweep.
+
+## Protocol history — November 7
+
+Families now show how a protocol developed: original human requests, agent
+responses, recovered attachments and their exact containing Chapters/Volumes.
+Four Sequential Pass families have reviewed May 31 introductions and collection
+navigation contributions. Other families remain explicitly unreviewed unless
+they have native associations. [Reader, dates and matching rules](PROTOCOL_HISTORY.md).

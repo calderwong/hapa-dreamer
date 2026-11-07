@@ -65,3 +65,10 @@ paths have no counterpart in the local native owner folder. Source images and
 explicit teaching associations are separate counts. Human acceptance remains open.
 
 The seven media-specific checks also prove source-read failure retains previous coverage and changes the refresh watermark so the failure is visible. They passed after the failure-path correction; unaffected protocol tests were reused.
+
+## Historical lineage addition
+
+Protocol detail now includes a rose-accented history section with labeled counters,
+request/report/attachment excerpts, original-source actions and exact Chapter/Volume
+links. Long semantic synthesis is expandable; named Volume summaries remain visible.
+Existing Cards and practical guides follow this section. [Implementation and scope](../PROTOCOL_HISTORY.md).

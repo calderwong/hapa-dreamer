@@ -26,6 +26,11 @@ image association; source attachments and related teaching Cards are labeled
 separately. Links refresh from native metadata every five minutes while requested.
 [Coverage and remaining media gaps](docs/PROTOCOL_GUIDE.md#existing-protocol-cards-and-artwork--november-7-2026).
 
+Protocol history now attaches reviewed creation/contribution Turns to their
+original messages, attachments, Chapters and Volumes. Start with **Explore a
+traced protocol history** for the May 31 Sequential Pass/Card introduction.
+[Scope, matching and refresh](docs/PROTOCOL_HISTORY.md).
+
 ## November 7 — investigated repository origins
 
 The current458-location Hapa inventory and broader663-location assessment catalog

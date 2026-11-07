@@ -202,6 +202,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/protocols/families':
                     from .protocol_inventory import catalog
                     result=catalog(**{k:param(k) for k in ['q','role','category','reviewed','flag','source','id','watermark','media']},order=param('order','priority'),after=int(param('after','0')),limit=int(param('limit','24')))
+                elif path=='/v1/dreamer/protocols/history':
+                    from .protocol_history import history
+                    result=history(app.sources,param('id'),param('watermark'))
+                elif path=='/v1/dreamer/protocols/history/mentions':
+                    from .protocol_history import mentions
+                    result=mentions(app.sources,param('id'),int(param('after','0')),int(param('limit','12')))
                 elif path=='/v1/dreamer/protocols/media':
                     from .protocol_media import gallery
                     result=gallery(param('id'),int(param('after','0')),int(param('limit','12')),param('refresh')=='1')

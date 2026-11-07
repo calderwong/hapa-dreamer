@@ -18,6 +18,7 @@ def main():
     p=sub.add_parser('protocol-families')
     for key in ['q','role','category','reviewed','flag','source','id','watermark','media']:p.add_argument('--'+key,default='')
     p.add_argument('--order',default='priority');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=24)
+    p=sub.add_parser('protocol-history');p.add_argument('id');p.add_argument('--mentions',action='store_true');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=12)
     p=sub.add_parser('protocol-media');p.add_argument('id');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=12);p.add_argument('--refresh',action='store_true')
     p=sub.add_parser('protocol-article');p.add_argument('id');p.add_argument('--offset',type=int,default=0)
     p=sub.add_parser('protocol-source');p.add_argument('id');p.add_argument('--ordinal',type=int,default=0);p.add_argument('--resolved',action='store_true');p.add_argument('--offset',type=int,default=0);p.add_argument('--digest',default='');p.add_argument('--watermark',default='')
@@ -145,6 +146,9 @@ def main():
         elif cmd=='protocol-families':
             from .protocol_inventory import catalog
             result=catalog(**{k:getattr(args,k) for k in ['q','role','category','reviewed','flag','source','id','watermark','order','after','limit','media']})
+        elif cmd=='protocol-history':
+            from .protocol_history import history, mentions
+            result=mentions(app.sources,args.id,args.after,args.limit) if args.mentions else history(app.sources,args.id)
         elif cmd=='protocol-media':
             from .protocol_media import gallery
             result=gallery(args.id,args.after,args.limit,args.refresh)

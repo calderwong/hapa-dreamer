@@ -66,3 +66,10 @@ API and `protocol-media` CLI: native images, gallery paging, source-linked Card 
 explicit related teaching associations, coverage/gaps and five-minute metadata
 refresh. Images remain owner-resident. Saved video references are visible; this
 slice does not add playback or generation. See [protocol reader](PROTOCOL_GUIDE.md#existing-protocol-cards-and-artwork--november-7-2026).
+
+## Protocol history — November 7
+
+The Hapa Protocols family detail, `/v1/dreamer/protocols/history` and
+`protocol-history FAMILY` share reviewed history, native associations and exact
+Chapter/Volume containment. `/history/mentions` and `--mentions` expose paged
+unreviewed name matches. [Contract and trial scope](PROTOCOL_HISTORY.md).
