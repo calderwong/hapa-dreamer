@@ -457,3 +457,13 @@ legacy cycles: preserve `original_deadline`, accepted units and explicit pause;
 remove the obsolete task expiry and append `cycle.kept_open`. This is an explicit
 local lifecycle update, not native worker execution or a renewed native grant.
 Older examples with a deadline remain valid for explicitly chosen bounded scope.
+
+### Required attention reconciliation — November 6
+
+New cycles include R8 reconciliation even when the caller omitted Truth or chose
+not_requested. It runs automatically alongside the next requested stage, before context, or can be advanced explicitly; it saves exact owning-task states,
+source fingerprints, changed sentences and remaining work in the existing unit
+result. Author/reuse/compose R8 also save this receipt. Old frozen cycles retain
+their original plan. A reconciliation-only cycle is supported with action
+`reconcile`. No background scheduler or native pipeline is started by preparing
+or reading this plan.

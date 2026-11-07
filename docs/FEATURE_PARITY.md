@@ -41,3 +41,5 @@ The conversation reader uses `/secondbrain/conversation?view=human` to show
 nonempty user/assistant text; `view=all` retains every imported entry. The response
 reports the number of technical/empty entries, and the original reader remains
 visible. Search text scans use bounded continuation, not a new corpus mirror.
+
+Attention / coverage: Ecosystem Truth and saved R8/context readers ↔ `truth-overview`, `whole-coverage [--run ID] [--after N]` ↔ `/v1/dreamer/truth/overview`, `/truth/coverage`, `/truth/selection`. All share the native read projections; reconciliation persists through the shared cycle domain.

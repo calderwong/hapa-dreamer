@@ -52,7 +52,7 @@ class NarrativeCycleTests(unittest.TestCase):
         self.assertEqual(result['state'],'completed_for_scope')
         self.assertEqual(context['narrative_review_snapshot']['accepted_synopsis']['id'],updates['decisions']['synopsis']['record']['id'])
         self.assertEqual(next(s for s in context['stages'] if s['step']==9)['narrative_proposals']['actor'],'Fixture reviewer')
-        self.assertEqual({o['kind'] for o in context['outputs']},{'narrative_entry','chapter','book','volume','synopsis'})
+        self.assertEqual({self.app.record(o['id'],o['revision'])['kind'] for o in context['outputs']},{'narrative_entry','chapter','book','volume','synopsis'})
         self.assertEqual(self.phase(rid)['result']['narrative_proposals']['decisions'],{k:{**v,'record':next(o for o in a['outputs'] if o['kind']==k)} for k,v in updates['decisions'].items()})
         # The cycle projects new reviews, but its saved handoff remains dated.
         frozen=copy.deepcopy(context['narrative_review_snapshot'])

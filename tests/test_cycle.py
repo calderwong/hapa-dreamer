@@ -46,7 +46,7 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(len(context['stages']),12)
         self.assertEqual(context['outputs'][0]['id'],a['outputs'][0]['id'])
         self.assertLess(len(encoded(context).encode()),24000)
-        run=self.app.run(rid);self.assertEqual(run['cycle_telemetry']['accepted'],4)
+        run=self.app.run(rid);self.assertEqual(run['cycle_telemetry']['accepted'],5)
         self.assertTrue(all(u['result']['attempts']<=1 for u in run['units']))
         self.assertTrue(self.app.store.verify_history()['ok'])
     def test_two_interrupted_transactions_leave_no_orphans_and_reuse_commits(self):
@@ -82,7 +82,7 @@ class CycleTests(unittest.TestCase):
             self.app=Dreamer(self.data)
             cycle.control(self.app,{'run_id':rid,'action':'resume'},'cycle-resume-'+str(i))
         cycle.control(self.app,{'run_id':rid,'action':'cancel'},'cycle-final-cancel')
-        self.assertEqual(self.app.run(rid)['cycle_telemetry']['accepted'],1)
+        self.assertEqual(self.app.run(rid)['cycle_telemetry']['accepted'],2)
         with self.assertRaises(Refusal):cycle.control(self.app,{'run_id':rid,'action':'resume'},'cannot-resume-cancel')
         other=self.prepare([{'step':6,'action':'context'}],'cycle-expiry-prepare')
         cycle.control(self.app,{'run_id':other,'action':'pause'},'cycle-expiry-pause')

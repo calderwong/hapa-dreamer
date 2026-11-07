@@ -139,3 +139,57 @@ created. Unresolved origin and unclear workspace roles remain visible work.
 
 This introduces no native scan, worker, new store, media copy, publication or
 restoration. Source and fixture tests do not substitute for human acceptance.
+
+## Task-bound attention and whole-source coverage — November 6
+
+The capability-area attention sentences now derive from exact native board/task
+IDs in `dreamer/attention.py`. The live reader replays those owner logs every
+15 seconds while Ecosystem Truth is open. Each sentence opens its owning tasks,
+acceptance and status evidence. Missing tasks and unavailable boards remain
+unknown; all linked tasks Done produces **recorded completion**, not a new runtime
+claim. Music Viz's seven native-feature tasks are recorded Done, superseding the
+old blanket pending sentence. Runtime qualification remains separate open work.
+
+Every newly prepared dream includes R8 task reconciliation. R8 runs alongside the next requested stage (or explicitly), and saves
+an immutable snapshot, source fingerprints, differences from the prior saved
+dream and remaining work. Context includes its receipt and source run. Existing
+frozen cycles are unchanged. Reconciliation reads boards; it does not move tasks,
+resume workers or claim full ecosystem completion. New attention subjects require
+an explicit owning-task mapping; this is not an automatic semantic audit of all
+prose. Dreamer still needs substantive agent review for broader claim changes.
+
+**Coverage: whole sources & exact batches** opens the existing chat-family
+inventory, native media censuses, journal state totals, current holds and every
+saved capture/media request, with pagination. Exact selection opens the native
+Codex file paths and byte boundaries, or saved Photos UUIDs, filenames and results.
+Metadata pages expose start/end cursors and the frozen population. Failures and
+retries remain distinct; the view does not sum overlapping requests into coverage.
+Counts are read when opened/refreshed, not hard-coded. The top-level attention
+view continues its 15-second refresh; the coverage detail is a dated read.
+
+DRM-57 owns the whole-source outcome. Completion requires the source population
+and watermark, per-stage committed coverage, enumerated remainder and explicitly
+accepted exclusions. A complete batch does not close that task. Unknown account,
+remote or legacy populations cannot become zero remaining. Acquisition, search,
+Turn pairing, mining, Lore/Cards and independent protection are separate stages.
+The new view does not itself implement an unattended whole-source drain worker.
+
+At this change's read, the November 5 census reports 406,599 still identities and
+27,623 video identities. The current still journal has 228 indexed, 3,522 pending
+and 1 failed identities; the video journal has 25,863 imported, 866 partially
+indexed, 754 failed, 53 backup-review and 2 index-exception identities. These
+journals do not cover all legacy stores; a whole-library remainder is unknown.
+Native capture is enabled; the last refresh receipt is dated September 25 with
+gaps. The November 5 selected Codex bulk run is complete. Media processing windows
+are expired, with work retained. This is a concrete continuation gap, not finished
+processing or an invented new task deadline. Existing pauses and controls persist.
+
+UI: Ecosystem Truth → Attention / Coverage; saved dream → Truth → reconciliation.
+API: `GET /v1/dreamer/truth/coverage?after=0` and
+`GET /v1/dreamer/truth/selection?run=<id>&after=0`.
+CLI: `whole-coverage [--after N] [--run ID]`; `truth-overview` includes attention.
+Native stores remain query-only. No originals or full transcripts are copied.
+Reconciliation is capped at 96 KiB per saved R8 unit within the existing 128 MiB
+aggregate Dreamer control-store budget (including database/journals/reserves).
+Reads do not accumulate snapshots; this change needs under 1 MiB of new source,
+proof and saved metadata, excluding existing native stores.

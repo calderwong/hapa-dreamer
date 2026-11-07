@@ -146,7 +146,7 @@ class MediaReviewTests(unittest.TestCase):
             'cards':[],'no_candidate_reason':'No distinct Card concept in this selected source.'}
         a=cycle.advance(self.app,{'run_id':c,'step':9,'bundle':bundle},'linked-lore')
         page=review.cultivation_cycles(self.app,rid)['items'][0]
-        self.assertEqual(page['stages'][0]['state'],'accepted');self.assertEqual(page['stages'][1]['state'],'pending')
+        self.assertEqual(next(s for s in page['stages'] if s['step']==9)['state'],'accepted');self.assertEqual(next(s for s in page['stages'] if s['step']==10)['state'],'pending')
         cycle.advance(self.app,{'run_id':c,'step':10},'linked-no-card')
         out=cycle.advance(self.app,{'run_id':c,'step':6},'linked-context')
         context=self.app.record(out['outputs'][0]['id'])['body']

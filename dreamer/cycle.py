@@ -119,9 +119,11 @@ def prepare(app, payload, key):
         selected = {p['step']: p for p in plans};normalized = []
         for step in ORDER:
             p = selected.get(step, {'step': step, 'action': 'not_requested'})
+            if step==8 and p.get('action')=='not_requested':p={**p,'action':'reconcile'}
             action = p.get('action');plan = {'step': step, 'name': STAGES[step][1], 'action': action}
             allowed = {'not_requested', 'native'}
             if step in KINDS:allowed |= {'reuse', 'author', 'compose'}
+            if step == 8:allowed.add('reconcile')
             if step == 0:allowed.add('mine')
             if step == 9:allowed.add('lore_cards')
             if step == 10:allowed.add('card_queue')
@@ -174,7 +176,7 @@ def prepare(app, payload, key):
                 plan['settings'] = settings
             if action == 'native':plan['reason'] = 'Native execution is not connected to this cycle. Existing owner pauses, deadlines and delivery controls remain unchanged.'
             normalized.append(plan)
-        if all(p['action'] == 'not_requested' for p in normalized):raise Refusal('empty_cycle', 'Choose at least one action.', 400)
+        if all(p.get('action') == 'not_requested' for p in plans):raise Refusal('empty_cycle', 'Choose at least one action.', 400)
         manifest = {'kind': 'dream_cycle', 'schema': 'hapa.dreamer.cycle.v1', 'deadline': payload.get('deadline'),
             'sources': frozen, 'source_refs': refs, 'goals': pinned_goals, 'stages': normalized,
             'execution_budget_seconds': 5, 'estimated_unit_seconds': .5, 'commit_reserve_seconds': 1,
@@ -209,7 +211,8 @@ def context_record(app, db, run, current_units, event_key):
             'state': 'being_compiled' if plan['step'] == 6 else 'no_progress' if u['status']=='held' and u['result'].get('no_progress') else u['status'],
             'outputs': u['result'].get('outputs', []), 'reason': u['result'].get('reason'),
             **({'narrative_proposals':u['result']['narrative_proposals']} if u['result'].get('narrative_proposals') else {}),
-            **({'owner_progress': owner} if owner else {})})
+            **({'owner_progress': owner} if owner else {}),
+            **({'attention_receipt':{'run_id':run['id'],'fingerprint':u['result']['attention']['fingerprint'],'remaining':sum(i['state'] not in {'recorded_done','scope_boundary'} for i in u['result']['attention']['items']),'changes':len(u['result']['attention']['changes'])}} if u['result'].get('attention') else {})})
         outputs.extend(o for o in u['result'].get('outputs', []) if o['type'] == 'record')
         targets.extend({**o,'kind':o['type']} for o in u['result'].get('outputs',[]) if o['type'] in {'record','run'})
         if owner:
@@ -254,6 +257,22 @@ def advance(app, payload, key):
             raise Refusal('lease_insufficient', 'No unit admitted: work plus commit reserve does not fit.')
         requested = payload.get('step')
         if requested is not None and (type(requested) is not int or requested not in range(12)):raise Refusal('invalid_stage', 'Use a numbered stage.', 400)
+        # Reconciliation accompanies the requested work; it must not consume an
+        # authoring payload or force humans to perform an extra bookkeeping click.
+        permission(app, db, m, us)
+        auto = next((u for u in us if u['stage']=='8' and u['status']=='pending'), None)
+        auto_plan = next(p for p in m['stages'] if p['step']==8)
+        other_pending = any(u['stage']!='8' and u['status']=='pending' for u in us)
+        if auto and auto_plan['action']=='reconcile' and requested!=8 and other_pending and dependencies_ready(auto_plan,us):
+            from .attention import snapshot
+            receipt=snapshot(app,db)
+            result={**auto['result'],'attention':receipt,'attempts':auto['result']['attempts']+1,
+                    'outputs':[],'output_digest':digest([]),'origin':'reconciled',
+                    'reason':'Owning tasks reconciled; remaining work stays open.',
+                    'accepted_meaning':'Task-state reconciliation, not whole-source completion.'}
+            db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',('accepted',encoded(result),now(),rid,auto['id']))
+            app.store.event(db,'cycle.attention_reconciled',{'run_id':rid,'step':8,'fingerprint':receipt['fingerprint'],'changes':receipt['changes']},key+':attention')
+            us=units(db,rid)
         candidates = [u for u in us if (u['status'] == 'pending' or requested is not None and u['status'] == 'held' and u['result'].get('owner_progress')) and (requested is None or int(u['stage']) == requested)]
         chosen = None
         for u in candidates:
@@ -339,6 +358,10 @@ def advance(app, payload, key):
         elif action == 'context':out = [record_ref(app, db, context_record(app, db, run, us, rid+':context'))]
         elif action == 'dashboard':
             out = [{'type': 'projection', 'id': rid, 'route': '/v1/dreamer/runs/detail?id='+rid, 'scope': 'Cycle stages, outputs and retained history are projected from the shared run store.'}]
+        if n==8:
+            from .attention import snapshot
+            details['attention']=snapshot(app,db)
+            details['reason']='Attention reconciled against exact owner tasks; remaining work is not marked complete.'
         if action in {'owner_run','compose'} or action == 'card_queue' and out:
             from .cycle_owners import outcome, outcome_digest, composition_outcome
             owner = composition_outcome(app,db,plan) if action=='compose' else outcome(app, db, out[0]);details['owner_progress'] = owner

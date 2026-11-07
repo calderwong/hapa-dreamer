@@ -183,7 +183,7 @@ class HttpTests(unittest.TestCase):
             status,_,body=self.request('POST','/v1/dreamer/cycles/advance',h,json.dumps({'run_id':rid,'step':step}));self.assertEqual(status,200,body)
         self.assertEqual(json.loads(body)['state'],'completed_for_scope')
         status,_,body=self.request('GET','/v1/dreamer/runs/detail?id='+rid,h);self.assertEqual(status,200)
-        self.assertEqual(json.loads(body)['cycle_telemetry']['accepted'],2)
+        self.assertEqual(json.loads(body)['cycle_telemetry']['accepted'],3)
         self.assertEqual(self.request('GET','/cycles.js')[0],200)
 
     def test_declared_ui_scripts_are_served(self):

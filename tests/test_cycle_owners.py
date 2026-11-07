@@ -43,7 +43,7 @@ class ArtworkCycleTests(unittest.TestCase):
         stopped=cycle.advance(self.app,{'run_id':rid,'step':10},'no-progress-stop')
         self.assertEqual(stopped['state'],'no_progress')
         self.assertEqual(unit(self,rid)['result']['outputs'],first['outputs'])
-        self.assertEqual(self.app.run(rid)['cycle_telemetry']['accepted'],0)
+        self.assertEqual(self.app.run(rid)['cycle_telemetry']['accepted'],1)
         self.assertEqual(unit(self,rid)['result']['attempts'],2)
         stable=self.app.store.verify_history()
         for i in range(2):
@@ -81,7 +81,7 @@ class ArtworkCycleTests(unittest.TestCase):
         self.assertEqual(context['state'],'no_progress')
         body=self.app.record(context['outputs'][0]['id'])['body']
         self.assertEqual(next(s for s in body['stages'] if s['step']==10)['state'],'no_progress')
-        self.assertEqual(self.app.run(rid)['cycle_telemetry']['accepted'],2)
+        self.assertEqual(self.app.run(rid)['cycle_telemetry']['accepted'],3)
         with patch('dreamer.cycle.time.time',return_value=time.time()+90000):
             self.assertEqual(cycle.advance(self.app,{'run_id':rid,'step':10},'no-progress-expired')['state'],'deadline_expired')
         self.assertEqual(unit(self,rid)['result']['attempts'],2)

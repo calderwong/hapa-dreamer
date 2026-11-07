@@ -66,6 +66,7 @@ def main():
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('media-review-inspect');p.add_argument('run_id');p.add_argument('id')
     sub.add_parser('media-coverage')
+    p=sub.add_parser('whole-coverage');p.add_argument('--after',type=int,default=0);p.add_argument('--run',default='')
     p=sub.add_parser('media-delivery-items');p.add_argument('--lane',default='stills');p.add_argument('--state',default='');p.add_argument('--after',default='');p.add_argument('--limit',type=int,default=30)
     p=sub.add_parser('secondbrain-threads');p.add_argument('--platform',default='');p.add_argument('--query',default='');p.add_argument('--after',default='')
     p=sub.add_parser('secondbrain-conversation');p.add_argument('id');p.add_argument('--after',type=int,default=-1)
@@ -190,6 +191,9 @@ def main():
         elif cmd=='check-proposal':
             from .work import check_proposal
             result=check_proposal(app,args.id,args.revision)
+        elif cmd=='whole-coverage':
+            from .whole_coverage import view,selection
+            result=selection(app,args.run,args.after) if args.run else view(app,args.after)
         elif cmd=='truth-overview':
             from .truth_overview import view,guide
             result=guide(args.source) if args.source else view(app)

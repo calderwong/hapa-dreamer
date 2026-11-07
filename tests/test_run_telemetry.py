@@ -12,10 +12,10 @@ class CycleProgressTests(unittest.TestCase):
     stages=test_cycle.CycleTests.stages
     def test_shared_dependency_readiness_and_no_progress_does_not_refresh_advance(self):
         rid=self.prepare(self.stages());before=self.app.store.verify_history()
-        t=self.app.run(rid)['progress'];self.assertEqual((t['requested'],t['eligible'],t['committed']),(4,2,0))
+        t=self.app.run(rid)['progress'];self.assertEqual((t['requested'],t['eligible'],t['committed']),(5,3,0))
         self.assertEqual(before,self.app.store.verify_history())
         cycle.advance(self.app,{'run_id':rid,'step':9,'records':[self.narrative]},'telemetry-actual-output')
-        t=self.app.run(rid)['progress'];self.assertEqual((t['admitted'],t['committed'],t['eligible']),(1,1,2))
+        t=self.app.run(rid)['progress'];self.assertEqual((t['admitted'],t['committed'],t['eligible']),(2,2,2))
         with self.app.store.connect(write=True) as db:self.app.store.event(db,'cycle.no_progress',{'run_id':rid},'telemetry-observation-only')
         later=self.app.run(rid)['progress'];self.assertEqual(t['last_durable_advance'],later['last_durable_advance']);self.assertIsNone(later['eta_seconds']);self.assertIsNone(later['protection']['lag_units'])
         before=self.app.store.verify_history();summary=next(x for x in self.app.runs()['items'] if x['id']==rid)['progress']
@@ -24,7 +24,7 @@ class CycleProgressTests(unittest.TestCase):
     def test_withdrawal_keeps_counts_but_no_private_model_watermarks_or_outputs(self):
         rid=self.prepare(self.stages());cycle.advance(self.app,{'run_id':rid,'step':9,'records':[self.narrative]},'telemetry-private-output')
         with self.app.store.connect(write=True) as db:db.execute('UPDATE evidence SET restricted=1 WHERE id=?',(self.ev,))
-        t=self.app.run(rid)['progress'];self.assertEqual(t['committed'],1);self.assertEqual(t['eligible'],0);self.assertEqual(t['input_watermarks'],[]);self.assertIsNone(t['admitted']);self.assertTrue(all(x['output_count'] is None for x in t['stages']))
+        t=self.app.run(rid)['progress'];self.assertEqual(t['committed'],2);self.assertEqual(t['eligible'],0);self.assertEqual(t['input_watermarks'],[]);self.assertIsNone(t['admitted']);self.assertTrue(all(x['output_count'] is None for x in t['stages']))
     def test_approval_and_cancel_never_become_generated_artwork_or_backup(self):
         rid=self.app.prepare_card_run({'set_id':self.cardset['id'],'set_revision':1,'model':'fixture'},'telemetry-art')['run_id']
         item=self.app.queue()['items'][0]

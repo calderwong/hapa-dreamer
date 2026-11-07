@@ -117,3 +117,11 @@ origins, unassessed locations and reference stores visible alongside code/docs.
 Brewed explicitly includes ownership-declared locations, with the evidence split
 in its counting explanation and the Nodes origin summary. The shared origin
 partition reconciles to the same total; it does not claim unique-app counts.
+
+R8 now automatically enters every new dream as **Reconcile attention with owning
+work**, unless a substantive R8 author/reuse/compose action was selected; those
+also save reconciliation when advanced. It compares exact owner tasks, retains
+before/after statements and propagates a receipt into context. The live Truth
+view reads current board states independently. This maintains the task account;
+it does not autonomously verify every runtime claim or dispatch source pipelines.
+See [Truth and whole-source coverage](TRUTH.md#task-bound-attention-and-whole-source-coverage--november-6).

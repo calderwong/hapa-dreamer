@@ -103,18 +103,26 @@ def project(nodes,boards):
                 origins=breakdown(nodes))
 
 def view(app, watermark=None):
-    groups={};version=digest([])
+    from .attention import current, latest
+    attention=current(app)
+    groups={};rows=[];saved=None
     with app.store.connect() as db:
+        saved=latest(db)
+        version=digest([attention['fingerprint'],saved['run_id'] if saved else None])
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='metric_current'").fetchone():
             rows=db.execute("SELECT name,good_at,checked_at,error,data FROM metric_current WHERE name IN ('nodes','boards') ORDER BY name").fetchall()
-            version=digest([[r['name'],r['good_at'],r['checked_at'],r['error']] for r in rows])
+            version=digest([[[r['name'],r['good_at'],r['checked_at'],r['error']] for r in rows],attention['fingerprint'],[saved['run_id'],saved['fingerprint']] if saved else None])
             if watermark==version:return dict(unchanged=True,watermark=version,read_at=now())
             for r in rows:
                 try:d=json.loads(zlib.decompress(r['data'])) if r['data'] else {}
                 except (ValueError,zlib.error,TypeError):d={}
                 groups[r['name']]=dict(items=d.get('directory'),observed_at=r['good_at'],checked_at=r['checked_at'],error=r['error'],source_at=d.get('source_at'))
     result=project(groups.get('nodes',{}).get('items'),groups.get('boards',{}).get('items'))
-    result.update(read_at=now(),watermark=version,sources={k:{field:v for field,v in g.items() if field!='items'} for k,g in groups.items()},
+    for area in result['areas']:
+        area['attention']=[i for i in attention['items'] if i['area']==area['id']]
+        area['gap']=' '.join(i['summary'] for i in area['attention'])
+    attention['last_cycle']={k:v for k,v in saved.items() if k!='items'} if saved else None
+    result.update(attention=attention,read_at=now(),watermark=version,sources={k:{field:v for field,v in g.items() if field!='items'} for k,g in groups.items()},
                   guides=[dict(id=k,title=v[0]) for k,v in GUIDES.items()],
                   framing='Editorial synthesis of Hapa shared intentions, ecosystem architecture, Node Map and the November 5 Dreamer review. Project declarations, assessments and board counts refresh from the saved observer; this is not a fresh fleet runtime test.',
                   framing_date='2026-11-06', refresh_seconds=15,

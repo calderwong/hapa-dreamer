@@ -6,6 +6,15 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 6 — maintained attention and exact coverage
+
+Ecosystem Truth now links its attention statements to exact owner tasks and
+updates them while the view is open. Every new dream saves reconciliation,
+changes and remaining work; context retains the receipt. The coverage reader
+shows known source populations, current owner holds, every saved finite request
+and its exact file/media selection. Whole-source completion remains open under
+DRM-57. [Behavior and limits](docs/TRUTH.md#task-bound-attention-and-whole-source-coverage--november-6).
+
 ## November 6 — Ecosystem Truth facelift
 
 Ecosystem Truth now explains the purpose and relationships of Hapa's capability

@@ -52,7 +52,9 @@ class NativeDiscoveryTests(unittest.TestCase):
     def test_captured_title_families_and_stable_pages(self):
         f=test_secondbrain_chats.ChatReaderTests();f.setUp();self.addCleanup(f.doCleanups)
         a=d.search(f.app,'second-brain-chats','Hapa',limit=1);b=d.search(f.app,'second-brain-chats','Hapa',a['next_cursor'],a['watermark'],1)
-        self.assertEqual(a['items'][0]['family'],'antigravity');self.assertEqual(b['items'][0]['family'],'notebooklm');self.assertIsNone(b['next_cursor'])
+        self.assertEqual(a['items'][0]['family'],'antigravity');self.assertEqual(b['items'][0]['family'],'codex')
+        b=d.search(f.app,'second-brain-chats','Hapa',b['next_cursor'],b['watermark'],1)
+        self.assertEqual(b['items'][0]['family'],'notebooklm');self.assertIsNone(b['next_cursor'])
         self.assertIn('not message content',a['mode']);self.assertIsNone(b['items'][0]['source_time'])
     def test_library_exclusion_and_changed_policy(self):
         p=self.root/'withholds.json';p.write_text(json.dumps({'interpretation_refs':{'chapter:1':'owner reason'}}))
