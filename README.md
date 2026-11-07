@@ -9,7 +9,9 @@ Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered be
 ## November 6 — maintained attention and exact coverage
 
 Ecosystem Truth now links its attention statements to exact owner tasks and
-updates them while the view is open. Every new dream saves reconciliation,
+updates them while the view is open. Open an item for its purpose, current
+capabilities, concrete example and what the remaining work will enable; owner
+task details follow the explanation. Every new dream saves reconciliation,
 changes and remaining work; context retains the receipt. The coverage reader
 shows known source populations, current owner holds, every saved finite request
 and its exact file/media selection. Whole-source completion remains open under

@@ -91,9 +91,35 @@ function truthReviewEditor(entity,cell,navigation){
 }
 
 function showAttention(a){
- const nodes=[el('p','muted','Owner task states checked '+date(a.checked_at)+'. Recorded Done is completion claimed by the owning board, not a new runtime test.')];
- for(const i of a.items){const p=panel(i.title);p.append(badge(i.state),el('p','',i.summary),el('p','',i.note));if(i.tasks.length)p.append(dataTable(['Owning task','Recorded state','Acceptance / evidence'],i.tasks.map(t=>{const who=el('div');who.append(el('strong','',t.title),el('p','muted',t.board+' · '+t.id),ecosystemLink(t.board));const evidence=el('div');evidence.append(el('p','',t.error||t.status_evidence?.reason||'Latest status event: '+(t.status_evidence?.type||'not recorded')),el('p','muted',date(t.status_evidence?.at)),jsonDetails('Acceptance and source links',{acceptance:t.acceptance,links:t.links}));return [who,t.state.replaceAll('_',' '),evidence];})));nodes.push(p);}
- if(a.changes)nodes.push(dataTable(['Statement','Previous dream','This dream'],a.changes.map(c=>[c.id,c.before||'First recorded reconciliation',c.after])));showDetail('Attention & owning work',nodes,'Task-bound reconciliation');
+ const stateName=s=>({open:'Work remains',recorded_done:'Linked implementation recorded complete',blocked:'Some work is blocked',needs_mapping:'Ownership or task data needs review',scope_boundary:'Deliberately deferred',backlog:'Not started',ready:'Ready to start',in_progress:'In progress',review:'Awaiting review',done:'Recorded complete'})[s]||s?.replaceAll('_',' ')||'Unknown';
+ const nodes=[];
+ for(const i of a.items){
+  const b=i.explanation,p=panel(a.items.length===1?'What this is':b?.name||i.title);p.classList.add('attention-explainer');
+  if(b){const intro=el('div','attention-intro');intro.append(dreamerFlowIcon(b.icon),el('p','attention-definition',b.what));p.append(intro);
+   const flow=el('ol','attention-flow');for(const step of b.flow)flow.append(el('li','',step));flow.setAttribute('aria-label','How this fits together');p.append(flow);
+   const columns=el('div','attention-explanation-grid');for(const [title,text] of [['What is there today',b.today],['What finishing this work changes',b.outcome]]){const part=el('section');part.append(el('h3','',title),el('p','',text));columns.append(part);}p.append(columns,el('h3','','Why this matters'),el('p','',b.why));
+   const example=el('aside','attention-example');example.append(el('strong','','A concrete example'),el('p','',b.example));p.append(example);
+   if(i.id==='coverage')p.append(button('See populations, exact selections & remaining coverage',()=>showWholeCoverage(),true));
+  }else p.append(el('p','','This historical snapshot predates the explanatory project briefs. Its original task states remain below.'));
+  const progress=el('section','attention-work');progress.append(el('h3','','The work behind this item'),badge(stateName(i.state)),el('p','muted',i.summary));
+  for(const t of i.tasks){const card=el('article','attention-task'),e=t.explanation;card.append(el('h4','',e?.title||t.title),badge(stateName(t.state)));
+   if(t.error)card.append(el('p','attention',t.error));
+   card.append(el('p','prose',e?.work||t.description||'The owning task has not supplied a description of the work. Its recorded completion criteria are below.'));
+   if(e?.outcome)card.append(el('strong','','What you gain'),el('p','',e.outcome));
+   else if(t.acceptance?.length){card.append(el('strong','','Finished when'));const list=el('ul');for(const line of t.acceptance)list.append(el('li','',line));card.append(list);}
+   for(const blocker of t.blockers||[])card.append(el('p','attention','Blocked: '+blocker.reason));
+   const native=el('details');native.append(el('summary','','Owner task, full criteria & latest update'),el('p','muted',t.board+' · '+t.id),el('p','',t.title));
+   if(e&&t.description)native.append(el('p','prose',t.description));
+   if(e&&t.acceptance?.length){const list=el('ul');for(const line of t.acceptance)list.append(el('li','',line));native.append(el('strong','','Owner completion criteria'),list);}
+   if(t.latest_update?.text)native.append(el('h4','','Latest owner update'),el('p','prose',t.latest_update.text),el('p','muted',date(t.latest_update.at)));
+   native.append(el('p','muted','Owner: '+(t.owner||'not recorded')+' · Priority: '+(t.priority||'not recorded')+' · Last task change: '+date(t.updated_at)),ecosystemLink(t.board),jsonDetails('Exact status event & supporting links',{status:t.status_evidence,links:t.links}));card.append(native);progress.append(card);
+  }
+  if(!i.tasks.length)progress.append(el('p','',i.note));p.append(progress);
+  if(b){const basis=el('details');basis.append(el('summary','','About this explanation'),el('p','muted','Project explanation reviewed '+b.reviewed_on+'. Examples describe the intended workflow; task states and owner wording below are read from the boards. A completed task is not a new runtime test.'),...b.basis.map(x=>el('p','muted',x)));p.append(basis);}nodes.push(p);
+ }
+ nodes.push(el('p','muted','Task states read '+date(a.checked_at)+'. Saved dreams preserve their original explanations and task states.'));
+ if(a.changes)nodes.push(dataTable(['Item','Previous dream','This dream'],a.changes.map(c=>[c.id,c.before||'First recorded reconciliation',c.after])));
+ showDetail(a.items.length===1?(a.items[0].explanation?.name||a.items[0].title):'Understand the work behind Hapa',nodes,'Purpose → current capabilities → useful outcome');
 }
 async function showWholeCoverage(after=0){
  showDetail('Whole-source coverage',[el('p','loading','Reading saved source coverage, exact batches and current owner controls…')]);

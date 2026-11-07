@@ -193,3 +193,33 @@ Reconciliation is capped at 96 KiB per saved R8 unit within the existing 128 MiB
 aggregate Dreamer control-store budget (including database/journals/reserves).
 Reads do not accumulate snapshots; this change needs under 1 MiB of new source,
 proof and saved metadata, excluding existing native stores.
+
+## Explain the subject before its tracking records — November 6 correction
+
+Calder rejected the task-table detail as another name-and-location view. Its
+reconciliation mechanics remain useful, but its human-reading acceptance was
+invalidated. Attention details now lead with the actual project/capability:
+what it is, what the source review established, why the work matters, what
+finishing it changes, a concrete example and a three-step information flow.
+All eleven current attention subjects have substantive explanations. Subscriber
+App is described from its actual README, interface contract, HTML and JavaScript:
+a viewer prototype for video, Tarot and phone state, with no declared durable
+subscription service. API/CLI means programmatic and command-line interfaces;
+those tasks first investigate existing capabilities before creating anything.
+
+`attention_notes.py` owns dated, authored project explanations and plain-language
+translations of broad tasks. These are not freshly probed runtime claims. Task
+descriptions, acceptance, current blockers and latest owner updates are read
+from the live boards, included in the fingerprint and saved in R8 snapshots.
+Updating task content therefore refreshes the view even without a status change.
+Descriptions and completion outcomes are the primary content; IDs, event records
+and source links remain available in expandable supporting sections. Historical
+snapshots retain their original prose; those without explanations say so rather
+than receiving current prose as if it had existed then.
+
+Future substantive reviews must update these explanations when project intent or
+capabilities change. Automatic task reconciliation maintains task facts; it does
+not author a new semantic interpretation of source code. Do not claim these are
+automatically generated project descriptions. No new tracker or native pipeline
+was introduced. Current full reconciliation is about64KiB, inside the existing
+96KiB per-receipt and128MiB aggregate control-store limits.

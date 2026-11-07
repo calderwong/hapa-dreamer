@@ -5,6 +5,7 @@ from collections import Counter
 from .store import Refusal, digest, encoded, now
 from .board_projection import replay
 from .ecosystem import owner
+from .attention_notes import BRIEFS, TASK_EXPLANATIONS, REVIEWED
 
 D='hapa-app-hapa-dreamer'
 SPECS=[
@@ -48,14 +49,18 @@ def reconcile(boards):
             b=boards.get(board,{}) ; t=b.get('tasks',{}).get(tid)
             tasks.append(dict(board=board,id=tid,title=t['title'] if t else tid,
                               state=t['column'].replace('-','_') if t else 'unavailable' if b.get('error') else 'missing_task',
+                              description=t.get('description','') if t else '',priority=t.get('priority') if t else None,
+                              explanation=dict(zip(['title','work','outcome'],TASK_EXPLANATIONS[tid])) if tid in TASK_EXPLANATIONS else None,
+                              blockers=[x for x in t.get('blockers',[]) if not x.get('cleared')] if t else [],
+                              latest_update=t.get('latest_comment') if t else None,
                               owner=t.get('owner') if t else None,updated_at=t.get('updated_at') if t else None,
                               acceptance=t.get('acceptance',[]) if t else [],links=t.get('links',[]) if t else [],
                               status_evidence=t.get('latest_status_event') if t else None,error=b.get('error')))
         counts=Counter(t['state'] for t in tasks)
         state='needs_mapping' if counts['missing_task'] or counts['unavailable'] else 'recorded_done' if counts['done']==len(tasks) else 'blocked' if counts['blocked'] else 'open'
         summary=title+': '+', '.join(str(v)+' '+k.replace('_',' ') for k,v in sorted(counts.items()))+'.'
-        items.append(dict(id=key,area=area,title=title,state=state,tasks=tasks,summary=summary,note=note))
-    items.append(POLICY)
+        items.append(dict(id=key,area=area,title=title,state=state,tasks=tasks,summary=summary,note=note,explanation={**BRIEFS[key],'reviewed_on':REVIEWED} if key in BRIEFS else None))
+    items.append({**POLICY,'explanation':{**BRIEFS['restoration'],'reviewed_on':REVIEWED}})
     watermarks={b:{k:v for k,v in d.items() if k!='tasks'} for b,d in boards.items()}
     return dict(items=items,watermarks=watermarks,fingerprint=digest([items,watermarks]),checked_at=now(),
                 process='Every new Dreamer cycle reconciles attention at Truth stage 8, saves changes and remaining work, then carries the receipt into context. The live view also re-reads owner task states. No board mutations or native jobs are dispatched by reconciliation.')

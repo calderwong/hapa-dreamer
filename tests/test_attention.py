@@ -48,3 +48,15 @@ class AttentionTests(unittest.TestCase):
         u=next(u for u in self.app.run(rid)['units'] if u['stage']=='8')
         self.assertEqual(u['status'],'accepted');self.assertIn('attention',u['result'])
         before=self.app.store.verify_history();self.assertEqual(result,cycle.advance(self.app,{'run_id':rid,'step':6},'auto-context'));self.assertEqual(before,self.app.store.verify_history())
+    @patch.object(attention,'SPECS',[('subscriber','apps','Viewer work',[('board','task')],'')])
+    def test_detail_content_changes_even_when_task_status_is_unchanged(self):
+        task={'id':'task','title':'Viewer controls','column':'backlog','description':'Define the video input.','acceptance':['A usable video input.'],'blockers':[{'reason':'Need a supported source','cleared':False},{'reason':'Old issue','cleared':True}]}
+        first=attention.reconcile({'board':{'tasks':{'task':task}}})
+        task['description']='Define video and Tarot inputs.'
+        second=attention.reconcile({'board':{'tasks':{'task':task}}})
+        self.assertNotEqual(first['fingerprint'],second['fingerprint'])
+        self.assertEqual(first['items'][0]['tasks'][0]['description'],'Define the video input.')
+        self.assertEqual(second['items'][0]['tasks'][0]['description'],'Define video and Tarot inputs.')
+        self.assertEqual(len(second['items'][0]['tasks'][0]['blockers']),1)
+        self.assertIn('Tarot',second['items'][0]['explanation']['what'])
+        self.assertIn('No backend API',second['items'][0]['explanation']['today'])
