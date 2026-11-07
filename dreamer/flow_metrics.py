@@ -90,7 +90,7 @@ def collect(app):
         rows={r['key']:r['count'] for r in parts.get('rows',[])}
         value=parts.get(key) if key in ('brewed','forked_wrappers') else rows.get(key)
         scope=parts.get('scope','Node origin breakdown is not measured.')
-        if key=='brewed' and value is not None:scope+=' Brewed total: '+str(parts['brewed_explicit'])+' explicitly identified + '+str(parts['brewed_declared'])+' ownership-declared; the latter is not independently established authorship.'
+        if key=='brewed' and value is not None:scope+=' Brewed total: '+str(parts['brewed_explicit'])+' explicitly identified + '+str(parts['brewed_declared'])+' ownership-declared + '+str(parts.get('brewed_reviewed',0))+' source-reviewed. Reviews describe project relationships and retain component attribution.'
         if key=='forked_wrappers' and value is not None:scope+=' Combined total: '+str(rows['forked'])+' forks + '+str(rows['integrated'])+' wrappers/integrations.'
         basis=native('nodes','count','Known source locations')
         return counter('nodes:origin:'+key,label,value,source='Current node inventory · saved provenance',scope=scope,observed_at=g.get('observed_at'),state=basis['state'] if value is not None else 'unavailable',error=g.get('error'),group='nodes')

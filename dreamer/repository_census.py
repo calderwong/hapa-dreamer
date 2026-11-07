@@ -37,8 +37,11 @@ def git_metadata(root,bare=False):
         if not revision:
             for line in small(common/'packed-refs',2*1024*1024).splitlines():
                 if line.endswith(' '+ref):revision=line.split(' ')[0];break
-    urls=[]
+    urls=[];remote_section=False
     for line in small(common/'config').splitlines():
+        if line.strip().startswith('['):
+            remote_section=bool(re.match(r'\s*\[remote\s+"[^"\n]+"\]\s*$',line))
+        if not remote_section:continue
         m=re.match(r'\s*url\s*=\s*(.*)',line)
         if not m:continue
         value=m[1].strip();scp=re.match(r'(?:[^@/]+@)?([^/:]+):([^/].*)',value)

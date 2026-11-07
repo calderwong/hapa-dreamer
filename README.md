@@ -6,6 +6,15 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 7 — investigated repository origins
+
+The current458-location Hapa inventory and broader663-location assessment catalog
+now have zero unresolved origins after408source reviews. Open an assessment for
+its reason, role, reviewer/date and supporting files. Apps, worktrees, dependencies,
+launchers and authored artifacts remain distinct; reviewed authorship is counted
+separately from declarations. Existing observation checks continue and reopen
+changed evidence for review. [Results and limits](docs/audits/2026-11-07-origin-investigation.md).
+
 ## November 6 — shared Node status
 
 Node mentions now offer a compact GitHub, branch-sync, documentation and protocol

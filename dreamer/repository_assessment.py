@@ -11,7 +11,7 @@ from datetime import datetime,timezone
 from .repository_census import Census,git_metadata
 from .metrics_files import SKIP,CODE
 
-VERSION='protocol-source-assessment-v2'
+VERSION='protocol-source-assessment-v3'
 STANDARD=Path('/Users/calderwong/Desktop/hapa/docs/HAPA_PROTOCOL_STANDARDS.md')
 PROVENANCE=STANDARD.with_name('UPSTREAM_PROVENANCE.md')
 DOC_NAMES=re.compile(r'readme|agents|interface|parity|protocol|upstream|provenance|ownership|architecture|security|privacy|quickstart|runbook|verification|release_review|implementation_status|build_scope|documentation|^index\.',re.I)
@@ -162,7 +162,7 @@ def provenance(root,documents,manifest,git,register):
             'next_action':'Review the cited attribution in context and inspect native history to establish this project’s relationship.' if hints else 'Inspect project creation/history and upstream relationships; record the supported ownership or adaptation, with source references.',
             'method':'declaration scan; no Git-history investigation'}
 
-def inspect(root,name=None):
+def inspect(root,name=None,reviews=None):
     root=Path(root);files,errors=candidates(root);hits={};dhits={};documents=[];manifest={};scanned=0;truncated=[];fingerprint=hashlib.sha256();code_count=0;doc_count=0
     try:git=git_metadata(root) if (root/'.git').exists() else {}
     except (ValueError,OSError):git={}
@@ -194,6 +194,8 @@ def inspect(root,name=None):
     origin=provenance(root,documents,manifest,git,register)
     if origin['category']=='Origin unresolved' and (errors or truncated):
         origin.update(reason='inspection_incomplete',basis='Origin inspection was incomplete because source files were unreadable or truncated. This is an inspection gap, not a finding of ambiguous ownership.',next_action='Resolve the listed read/truncation gaps, then inspect the remaining source/history evidence.')
+    from .origin_reviews import apply
+    origin=apply(root,git,origin,reviews)
     checks=[]
     for key,section,label,_ in RULES:checks.append({'id':key,'section':section,'label':label,'state':'Source indicator' if key in hits else 'Not established','evidence':[hits[key]] if key in hits else [],'next_action':'Verify actual behavior and parity' if key in hits else 'Locate the implementation or add the required surface'})
     for key,label,_ in DOC_RULES:checks.append({'id':key,'section':'Documentation','label':label,'state':'Documented indicator' if key in dhits else 'Not established','evidence':[dhits[key]] if key in dhits else [],'next_action':'Review accuracy against the implementation' if key in dhits else 'Add a substantive section or link to the owning document'})
@@ -218,13 +220,16 @@ def targets(app,inventory):
 
 def advance(app,inventory,seconds=.5):
     from .metrics import config
+    from .origin_reviews import load
     cfg=config(app)
     if not cfg.get('repository_census_root'):return False
+    reviews,review_digest=load(app)
+    assessment_version=VERSION+':'+review_digest
     with app.store.connect(write=True) as db:
         version=db.execute("SELECT value FROM meta WHERE key='repository_assessment_version'").fetchone()
-        if not version or version[0]!=VERSION:
+        if not version or version[0]!=assessment_version:
             app.store.admit_storage(db)
-            db.execute("INSERT OR REPLACE INTO meta VALUES('repository_assessment_version',?)",(VERSION,))
+            db.execute("INSERT OR REPLACE INTO meta VALUES('repository_assessment_version',?)",(assessment_version,))
             db.execute("INSERT OR REPLACE INTO meta VALUES('repository_assessment_refresh_at',?)",(now(),))
         r=db.execute("SELECT value FROM meta WHERE key='repository_assessment_refresh_at'").fetchone();refresh_at=r[0] if r else ''
     try:c=Census(cfg['repository_census_root'])
@@ -232,7 +237,7 @@ def advance(app,inventory,seconds=.5):
     try:
         schema(c);wanted=targets(app,inventory);saved={r[0]:r[1] for r in c.db.execute('SELECT path,checked_at FROM repository_assessments')};due=[p for p in wanted if p not in saved or saved[p]<refresh_at or time.time()-datetime.fromisoformat(saved[p]).timestamp()>21600];due.sort(key=lambda p:(p in saved,p));until=time.monotonic()+seconds
         for p in due:
-            value=inspect(p,wanted[p]);raw=zlib.compress(json.dumps(value).encode())
+            value=inspect(p,wanted[p],reviews);raw=zlib.compress(json.dumps(value).encode())
             if sum(f.stat().st_size for f in c.root.glob('census.sqlite*'))+len(raw)*3>480*1024*1024:raise RuntimeError('Shared census storage allowance reached; previous assessments retained.')
             c.db.execute('INSERT OR REPLACE INTO repository_assessments VALUES(?,?,?)',(p,value['checked_at'],raw));c.db.commit();c.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
             if time.monotonic()>=until:break

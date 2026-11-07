@@ -6,7 +6,7 @@ current filesystem census; it does not reuse old audit verdicts.
 
 ## Meaning
 
-- **Hapa Brewed**: explicit original/Owned relationship. **Hapa Brewed · declared**
+- **Hapa Brewed**: explicit original/Owned relationship or an attributed source-and-lineage review, separately counted. **Hapa Brewed · declared**
   means a native manifest declares Hapa ownership; independent authorship is not
   established. A Hapa name or publication remote alone never supplies this label.
 - **Hapa Forked**: explicit Adapted relationship, including exact matches to Hapa
@@ -105,7 +105,7 @@ current handoff separately from human acceptance.
 The execution-flow node counters and Nodes/Boards assessment panel now share
 `repository_origins.breakdown` over the same saved node inventory. The headlines
 show total known locations, Hapa Brewed, and Forked / Wrapper combined. Brewed
-retains its explicit-versus-declared subcounts. The detail table separates forks
+retains explicit, declared and source-reviewed subcounts. The detail table separates forks
 from wrappers/integrations and includes unresolved, upstream, conflicting,
 unassessed and reference/artifact locations; those mutually exclusive rows sum
 to the total. No name-based inference or forced ownership assignment is added.
@@ -150,3 +150,43 @@ Per-root commits preserve progress across interruption; completed new-version
 roots are not restarted on every pickup. No new scheduler, repository execution,
 Git fetch, GUI launch or media copy. Existing census storage ceilings remain.
 The deployed maintenance replacement uses one managed background service.
+
+
+## November 7 — completed origin investigations survive refresh
+
+The declaration scanner is a first pass, not the final investigator. Dreamer now
+accepts attributed, exact-location source reviews after inspecting project purpose,
+implementation context, creation history and upstream relationships. Reviews label
+analyst synthesis separately from explicit ownership declarations. Hapa-specific
+code built with React, Unity or another framework is not automatically a fork;
+a model/engine wrapper retains the engine's upstream origin. Authored manuscripts,
+patches, launchers and exported demos have explicit roles and remain counted as
+locations, not invented independent apps.
+
+Private `data/repository-origin-reviews.jsonl` preserves append-only review history.
+Each review carries a reason, reviewer/date, source-file hashes, location role and
+available Git creation lineage. Matching is by exact location, never basename.
+Shared worktrees are investigated together but retain separate location records.
+Swift dependencies additionally bind the original URL and exact revision from
+`Package.resolved`; UV caches link to their exact local store and `FETCH_HEAD`
+upstream. Git submodule URLs no longer masquerade as the parent repo's remotes.
+
+The existing observer loads the review history; a changed review digest queues
+one resumable refresh. Normal six-hour reassessment checks every cited file hash,
+Git common-store identity and any pinned dependency revision. Changed/unavailable
+evidence returns to a focused review with the previous category preserved as
+dated history. A contradictory new source declaration is shown as a conflict.
+New locations still require evidence; the system never defaults them to Brewed
+to keep the unresolved counter at zero. No new scheduler, process or GUI launch.
+
+The existing UI/API/CLI reader exposes the same reason, role, review date, author
+and evidence. Nodes/Boards show reviewed-role counts; Execution flow retains the
+same reconciled Brewed/Forked/Integrated totals. Source-reviewed does not mean
+human-accepted, protocol-compliant, operational or independently legally audited.
+
+Storage: review history capped at4MiB within the existing128MiB Dreamer control
+allowance, with one at-most1MiB source anchor read at a time. No media is read or
+copied. Existing census assessments share their480MiB DB/WAL/SHM ceiling. The
+initial408reviews total under600KiB; preparation/audit working files stay under8MiB.
+Source changes are recoverable in Git; reviews append without overwriting prior
+decisions. The original repositories and their authorship files remain untouched.
