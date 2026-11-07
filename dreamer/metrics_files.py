@@ -97,9 +97,8 @@ def roots(app,inventory=None):
 
 def collect(app,name):
     if name=='protocols':
-        with dbread(path(app,'second-brain-chats')) as db:
-            ps=[dict(r) for r in db.execute("SELECT slug id,title name,updated_at FROM wiki_articles WHERE article_type='protocol' ORDER BY title")]
-        return result([metric('count','Indexed protocol articles',len(ps))],ps,scope='Current Second Brain articles tagged protocol, including operating guides and agent instructions. One current catalog article per entry; not unique standards or every protocol-bearing file.',columns=['name','updated_at'])
+        from .protocol_guide import collect as guide
+        return guide(app)
     if name=='documentation':
         nodes=read_state(app,'nodes') or {};items=nodes.get('items',[])
         measured=[i for i in items if 'documents' in i]

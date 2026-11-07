@@ -374,3 +374,12 @@ using their original dates. Original records remain unchanged; these are observe
 inventories, not daily creation activity. Older productivity-footprint snapshots
 now belong only to Documentation. Per-root detail history starts when that domain
 first records those rows; earlier aggregate history does not invent root detail.
+
+## Human protocol guide — November 7
+
+Protocols now leads with a source-informed reading path, applicability-based
+priorities, a catalog-composition chart, purpose categories, full-catalog filters
+and readable source articles. Registry membership remains the headline; story
+references and reports are explicitly separated from operating guidance. The
+existing observer updates the interpretation, counts and available sources.
+See [Protocol guide](PROTOCOL_GUIDE.md) for classification, limits and interfaces.

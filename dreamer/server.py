@@ -53,6 +53,8 @@ STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
 STATIC['/human.js']=('human.js','text/javascript; charset=utf-8')
 STATIC['/human.css']=('human.css','text/css; charset=utf-8')
 STATIC['/metrics-series.js']=('metrics-series.js','text/javascript; charset=utf-8')
+STATIC['/protocol-guide.js']=('protocol-guide.js','text/javascript; charset=utf-8')
+STATIC['/protocol-guide.css']=('protocol-guide.css','text/css; charset=utf-8')
 STATIC['/metrics-ecosystem.js']=('metrics-ecosystem.js','text/javascript; charset=utf-8')
 STATIC['/execution-flow.js']=('execution-flow.js','text/javascript; charset=utf-8')
 STATIC['/execution-flow.css']=('execution-flow.css','text/css; charset=utf-8')
@@ -192,6 +194,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/repository-assessments':
                     from .repository_assessment import read as read_assessments
                     result=read_assessments(app,param('q'),param('origin'),param('protocol'),param('documentation'),int(param('after','0')),int(param('limit','50')),param('path') or None)
+                elif path=='/v1/dreamer/protocols/article':
+                    from .protocol_guide import article
+                    result=article(app,param('id'),int(param('offset','0')))
                 elif path=='/v1/dreamer/metrics/entity':result=metrics.entity_history(app,param('group'),param('id'))
                 elif path=='/v1/dreamer/metrics':
                     result=metrics.get(app,param('group') or None,param('q'),int(param('after','0')),int(param('limit','50')))

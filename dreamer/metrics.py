@@ -130,6 +130,7 @@ def get(app,name=None,query='',after=0,limit=50):
                 data['coverage']={}
                 data.pop('legacy_history',None);data.pop('legacy_basis',None)
             items=data.pop('items',[])
+            if row['name']=='protocols' and data.get('guide'):data['protocol_catalog']=items
             if name:
                 matches=[r for r in items if query.casefold() in encoded(r).casefold()]
                 data.update(items=matches[after:after+limit],total_items=len(items),matching=len(matches),next_after=after+limit if after+limit<len(matches) else None)

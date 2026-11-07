@@ -53,10 +53,10 @@ class MetricsTests(unittest.TestCase):
         from dreamer.metrics_files import collect,write_state
         source=self.root/'brain.sqlite'
         with sqlite3.connect(source) as db:
-            db.execute('CREATE TABLE wiki_articles(slug,title,updated_at,article_type)')
-            db.executemany('INSERT INTO wiki_articles VALUES(?,?,?,?)',[('guide','Guide','today','protocol'),('other','Other','today','note')])
+            db.execute('CREATE TABLE wiki_articles(slug,title,updated_at,article_type,summary,body_md,related_json)')
+            db.executemany('INSERT INTO wiki_articles VALUES(?,?,?,?,?,?,?)',[('guide','Guide','today','protocol','','A guide about useful work.','{}'),('other','Other','today','note','','','{}')])
         write_state(self.app,'nodes',{'items':[{'id':'/one','name':'One','documents':3,'document_words':20,'state':'measured'},{'id':'/two','name':'Two','state':'queued'}]})
-        with patch('dreamer.metrics_files.path',return_value=source):protocols=collect(self.app,'protocols')
+        with patch('dreamer.protocol_guide.path',return_value=source):protocols=collect(self.app,'protocols')
         with patch('dreamer.metrics_files.dbread',side_effect=AssertionError('Documentation must not read Second Brain')):docs=collect(self.app,'documentation')
         self.assertEqual([(m['key'],m['value']) for m in protocols['metrics']],[('count',1)])
         self.assertEqual([(m['key'],m['value']) for m in docs['metrics']],[('files',3),('words',20)])
