@@ -14,7 +14,7 @@ from .service import Dreamer
 from .store import Refusal
 from . import reading, secondbrain_chats, human, metrics
 from . import library
-from . import truth
+from . import truth, truth_overview
 from . import work
 from . import visibility, lineage, board_delivery
 from . import semantic
@@ -221,6 +221,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/work/boards':result=work.boards(app)
                 elif path=='/v1/dreamer/work':result=work.diagnose(app,param('source'),param('q'),int(param('after','0')),int(param('limit','40')),param('watermark') or None,param('issue'))
                 elif path=='/v1/dreamer/work/proposal-check':result=work.check_proposal(app,param('id'),int(param('revision')) if param('revision') else None)
+                elif path=='/v1/dreamer/truth/overview':result=truth_overview.view(app,param('watermark') or None)
+                elif path=='/v1/dreamer/truth/guide':result=truth_overview.guide(param('source'))
                 elif path=='/v1/dreamer/truth/sources':result=truth.registry(app)
                 elif path=='/v1/dreamer/truth':result=truth.catalog(app,param('q'),int(param('after','0')),int(param('limit','24')),param('watermark') or None)
                 elif path=='/v1/dreamer/truth/entity':result=truth.detail(app,param('evidence'))

@@ -6,6 +6,16 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 6 — Ecosystem Truth facelift
+
+Ecosystem Truth now explains the purpose and relationships of Hapa's capability
+areas, connects current projects to descriptions, declared maturity and work,
+and exposes the full location and board inventories through searchable tables.
+Original source observations and review overlays remain available underneath.
+The view checks saved measurements every 15 seconds; unchanged responses are
+compact. Editorial framing and dated demonstrations stay distinct from updating
+project/board data and live runtime qualification. [Reader contract](docs/TRUTH.md).
+
 ## November 6 — metric date correction
 
 Overview now separates all-date inventory, today's recorded activity, native

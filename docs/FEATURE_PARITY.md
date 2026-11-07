@@ -15,7 +15,7 @@ implemented routes, not claims that every scope or native owner is accepted.
 | 5 Work and priorities | Work & Research | Work and board-delivery routes | `work`, `check-proposal`, `board-prepare/advance`; WORK.md, BOARD_DELIVERY.md |
 | 6 Context | Prepare context; cycle handoff | `/context`, `/records` | `context`, `save-record`; CONTEXT.md, CYCLES.md |
 | 7 Photos/video | Media; acquisition/review/cultivation | Media ingest/review and native search routes | `media-search`, `media-ingest-prepare/advance`, `media-review-prepare/decide`; MEDIA.md |
-| 8 Truth | Ecosystem Truth | Truth and lineage routes | `truth`, `truth-entity`, `lineage`; TRUTH.md, LINEAGE.md |
+| 8 Truth | Ecosystem Truth | Truth and lineage routes | `truth-overview` (including `--source`), `truth`, `truth-entity`, `lineage`; TRUTH.md, LINEAGE.md |
 | 9 Narrative | Narrative; current synopsis | Narrative and records routes | `narrative`, `narrative-review`, `current-synopsis`; NARRATIVE.md |
 | 10 Cards | Cards; queue; comparison; native origin | Queue, Card run and owner routes | `queue`, `queue-control`, `prepare-card-run`, `compare-card-runs`, `card-owner-custody`; CARD_OWNER.md, CARD_CUSTODY.md |
 | 11 Dashboard | Overview, Search, Dreaming | `/overview`, discovery, `/runs`, `/runs/detail` | `status`, `discover`, `runs`, `run`; OVERVIEW.md, DISCOVERY.md, RUN_TELEMETRY.md |

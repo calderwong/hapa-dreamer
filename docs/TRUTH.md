@@ -94,3 +94,48 @@ and refresh receipt (under 100 KiB combined), reuses source evidence, and retain
 Git/immutable records for existing continuity. No restoration run or new backup
 copy was performed. Private proof: parent workspace
 `outputs/hapa-dreamer/truth-maintenance-acceptance.json` and comparison screenshots.
+
+## Human ecosystem account — November 6 facelift
+
+The previous primary grid was a directory observation reader. It could establish
+where source existed but did not explain Hapa. It is now retained under
+**Historical source observations & attributed reviews**, with a compact list
+and all original search, pagination, evidence, correction and edition controls.
+
+The front page now provides:
+
+- Hapa's purpose, a three-part relationship diagram and source-qualified maturity.
+- Eight explained areas: memory/knowledge/dreaming; creative/operator workspaces;
+  avatars/media/inference; Cards/contracts/world state; discovery/design/ops;
+  agents/identity/trust; archives/builds/reference; and workspaces needing a role.
+- Concrete, explicitly selected November 5 integration results and full accounts.
+- All inventoried locations, with map-listed projects first, purpose, expandable
+  description, declared maturity, origin, open/Done work, code and document size.
+  Search/filter/sort/pagination are presentation controls, never census caps.
+- All ecosystem boards, work-state chart, blocked-first ordering, purposes and
+  next recorded work. Details retain the owner's top-eight priority projection
+  and direct links to the complete native board.
+- Complete readable shared intentions, architecture, current Node Map and dated
+  Dreamer assessment, through a fixed four-document allowlist. No path dispatcher.
+
+`truth-overview` / GET `/v1/dreamer/truth/overview` use one read-only projection
+of existing `metric_current` nodes and boards. `truth-overview --source KEY` /
+GET `/v1/dreamer/truth/guide?source=KEY` read the four named framing sources.
+The UI checks every 15 seconds while open; unchanged source watermarks return
+only a small acknowledgement. Underlying measurements retain their existing
+five-minute metadata and six-hour file/assessment cadence. Searches, filters,
+pages and focused controls survive refresh. A failed read retains the last good
+values and source dates; missing inventory and work stay unknown, not zero.
+
+Area prose is an attributed November 6 editorial synthesis, not automatically
+regenerated research or a live health claim. Project declarations, assessments
+and board states update from their existing source readers. “Map-listed” is a
+routing distinction, never the sole inventory or an accepted-app count. Explicit
+Node Map memory/Card roles refine its broad sections; other placements retain
+the existing declared/inferred grouping basis. Every inventory row occupies one
+area; exact IDs remain separate, even with repeated names. Board totals count
+each board once; area boards may overlap. No global completion percentage is
+created. Unresolved origin and unclear workspace roles remain visible work.
+
+This introduces no native scan, worker, new store, media copy, publication or
+restoration. Source and fixture tests do not substitute for human acceptance.
