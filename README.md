@@ -6,6 +6,13 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 6 — shared Node status
+
+Node mentions now offer a compact GitHub, branch-sync, documentation and protocol
+strip. Open it for local edits, compared branches, check dates and exact assessment
+findings. Same-name checkouts remain selectable separately. Checks continue while
+Dreamer runs; the UI refreshes every 15 seconds. [Definitions, cadence and limits](docs/NODE_STATUS.md).
+
 ## November 6 — maintained attention and exact coverage
 
 Ecosystem Truth now links its attention statements to exact owner tasks and
@@ -255,6 +262,15 @@ python3 -B -m dreamer serve --port 8824
 ```
 
 Open [Hapa Dreamer](http://127.0.0.1:8824/). A private browser session is established automatically. **Refresh source snapshots** explicitly reads the registered native observations and saves bounded Dreamer projections; opening or refreshing a page does not start source pipelines. If the port already belongs to Dreamer, reuse that app instead of launching a duplicate. Control-C stops a foreground server; it does not stop any native owner pipeline.
+
+**Agent maintenance:** use one existing supervised service or tool-managed process
+handle. A dream, stage, repository check, poll or retry never opens a Terminal
+window. Reuse the running worker while polling; start no replacement until its
+exact exit/cleanup is established. For a necessary backend restart, replace the
+verified service through the existing supervisor/managed handle without a GUI
+launcher. The Desktop `.command` remains a deliberate human launch option;
+`open -a Terminal` is not the maintenance/retry mechanism. Static UI changes are
+served directly and do not require a server restart. See [repetition safety](AGENTS.md#repetition-and-human-screen-safety--2026-11-06).
 
 CLI examples:
 

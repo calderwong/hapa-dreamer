@@ -116,3 +116,10 @@ applications. Reference stores remain included in the location total and are
 separate from application repositories. Both UI/API readers calculate this from
 the latest saved measurement; the existing observer/assessment cadence and
 15-second view refresh remain unchanged. Missing inventory is unknown, not zero.
+
+## Shared status strip
+
+[Node status](NODE_STATUS.md) reuses these source assessments everywhere an inventoried
+node is referenced. Its separate read-only Git/GitHub observer supplies publication,
+branch comparison and dirty-file state. It does not turn structural source checks
+into a compliance certification or replace the six-hour assessment cadence.

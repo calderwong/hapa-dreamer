@@ -66,6 +66,19 @@ class HttpTests(unittest.TestCase):
         status,_,raw=self.request('GET','/v1/dreamer/runs?kind=watch',h)
         self.assertEqual(status,200);self.assertEqual(json.loads(raw)['items'],[])
 
+    def test_node_status_reader_and_mutation_boundary(self):
+        self.assertEqual(self.request('GET','/node-status.js')[0],200)
+        self.assertEqual(self.request('GET','/v1/dreamer/node-status')[0],401)
+        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json','Idempotency-Key':'node-status-http-fixture'}
+        status,_,raw=self.request('GET','/v1/dreamer/node-status',h)
+        self.assertEqual(status,200);v=json.loads(raw);self.assertEqual(v['items'],[])
+        status,_,raw=self.request('GET','/v1/dreamer/node-status?watermark='+v['watermark'],h)
+        self.assertEqual(status,200);self.assertTrue(json.loads(raw)['unchanged'])
+        self.assertEqual(self.request('GET','/v1/dreamer/node-status/check',h)[0],404)
+        self.assertEqual(self.request('POST','/v1/dreamer/node-status/check',body='{}')[0],401)
+        status,_,raw=self.request('POST','/v1/dreamer/node-status/check',h,'{"path":"/unregistered"}')
+        self.assertIn(status,[400,404,409],raw)
+
     def test_native_discovery_requires_auth_and_distinguishes_source_gap(self):
         path='/v1/dreamer/discovery/native?source=turns-ledger&q=Hapa'
         self.assertEqual(self.request('GET',path)[0],401)

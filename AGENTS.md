@@ -129,3 +129,20 @@ one-time report. Startup may resume this explicitly enabled observer; it still
 must not dispatch native capture, media/model work or paused pipelines. Current
 inventory and today's activity must stay distinct. Reuse existing valid checks;
 finish source coverage and the usable view before acceptance polish.
+
+## Repetition and human-screen safety — 2026-11-06
+
+Terminal is allowed; uncontrolled repetition is not. Before repeated actions,
+inspect timers, retries, restarts, child fan-out and GUI/focus side effects. Reuse
+existing processes/windows; do not launch a new window per check or retry. Bound
+attempts and concurrency, preserve stops, and stop the producer immediately when
+the human reports disruption. Diagnose and fix before repeating. Manual retries
+can be as disruptive as an automated loop. Follow the Hapa Protocol Standards
+section **Repetition and human-screen safety — 2026-11-06**.
+
+One dream reuses the existing managed Dreamer service. Stages, per-node checks,
+polls and retries run under that owner without opening Terminal windows. Never
+invoke the retired `/tmp/dreamer-truth-account-restart.sh`. Static UI changes
+need no backend restart. Necessary backend replacements use the verified
+existing supervisor/managed handle, without a GUI launcher; record the new
+handle in the handoff. A user-initiated Terminal remains allowed.

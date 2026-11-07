@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 from . import __version__
 from .service import Dreamer
 from .store import Refusal
-from . import reading, secondbrain_chats, human, metrics
+from . import reading, secondbrain_chats, human, metrics, node_status
 from . import library
 from . import truth, truth_overview, whole_coverage
 from . import work
@@ -60,6 +60,7 @@ STATIC['/repository-assessment.js']=('repository-assessment.js','text/javascript
 STATIC['/metrics.js']=('metrics.js','text/javascript; charset=utf-8')
 STATIC['/metrics.css']=('metrics.css','text/css; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
+STATIC['/node-status.js']=('node-status.js','text/javascript; charset=utf-8')
 
 
 class Server(HTTPServer):
@@ -77,6 +78,7 @@ class Server(HTTPServer):
         if len(self.token)<32:raise Refusal('credential_missing','Initialize a valid local API credential.',503)
         self.sessions={}
         self.metrics_observer=metrics.Observer(self.app)
+        self.node_observer=node_status.Observer(self.app)
         self.execution=card_execution.Execution(self.app)
         self.capture_execution=capture_execution.Execution(self.app)
         super().__init__(address,Handler)
@@ -85,6 +87,10 @@ class Server(HTTPServer):
     def service_actions(self):
         self.execution.poll()
         self.capture_execution.poll()
+        try:self.node_observer.poll()
+        except Exception as exc:
+            self.node_observer.last_error=str(exc)[:500]
+            self.node_observer.next_poll=time.monotonic()+300
         # Serve queued browser requests before admitting another measurement unit.
         if not select.select([self.socket],[],[],0)[0]:
             try:self.metrics_observer.poll()
@@ -95,6 +101,7 @@ class Server(HTTPServer):
         try:
             self.execution.close()
             self.capture_execution.close()
+            self.node_observer.close()
         finally:super().server_close()
     def get_request(self):
         sock,addr=super().get_request();sock.settimeout(5);return sock,addr
@@ -174,6 +181,14 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/execution-flow':
                     from .execution_flow import view
                     result=view(app,param('run'),int(param('after','0')),int(param('limit','30')))
+                elif path=='/v1/dreamer/node-status':
+                    result=node_status.read(app,param('path') or None)
+                    result['observer_error']=self.server.node_observer.last_error
+                    result['checking_path']=self.server.node_observer.path if self.server.node_observer.child else None
+                    from .store import digest
+                    version=digest({k:v for k,v in result.items() if k!='read_at'})
+                    if param('watermark')==version:result={'unchanged':True,'watermark':version}
+                    else:result['watermark']=version
                 elif path=='/v1/dreamer/repository-assessments':
                     from .repository_assessment import read as read_assessments
                     result=read_assessments(app,param('q'),param('origin'),param('protocol'),param('documentation'),int(param('after','0')),int(param('limit','50')),param('path') or None)
@@ -294,14 +309,15 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/EXECUTION_FLOW.md','docs/REPOSITORY_ASSESSMENT.md','docs/REPOSITORY_CENSUS.md','docs/METRICS.md','docs/RELEASE_REVIEW.md','docs/FEATURE_PARITY.md','docs/WATCHES.md','docs/RUN_TELEMETRY.md','docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_CUSTODY.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/NODE_STATUS.md','docs/EXECUTION_FLOW.md','docs/REPOSITORY_ASSESSMENT.md','docs/REPOSITORY_CENSUS.md','docs/METRICS.md','docs/RELEASE_REVIEW.md','docs/FEATURE_PARITY.md','docs/WATCHES.md','docs/RUN_TELEMETRY.md','docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_CUSTODY.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
             else:
                 body=self.body();key=self.headers.get('Idempotency-Key','')
                 if not 8<=len(key)<=200:raise Refusal('request_key_required','A stable request key is required.',400)
-                if path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
+                if path=='/v1/dreamer/node-status/check':result=node_status.request(app,body.get('path'))
+                elif path=='/v1/dreamer/refresh':result=app.refresh(body.get('sources'),key)
                 elif path=='/v1/dreamer/metrics/control':result=metrics.control(app,body.get('action'),body.get('group'))
                 elif path=='/v1/dreamer/capture/preview':result=capture_plan.preview(app,body,key)
                 elif path=='/v1/dreamer/capture/execute':

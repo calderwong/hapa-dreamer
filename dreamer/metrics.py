@@ -250,6 +250,7 @@ def control(app,action,group=None):
         db.execute('UPDATE metric_current SET next_at=0'+(' WHERE name=?' if group else ''),(group,) if group else ())
         if group in (None,'nodes'):
             db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',('repository_assessment_refresh_at',now()))
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='node_status'").fetchone():db.execute('UPDATE node_status SET next_at=0')
         for key in ([group] if group else ['nodes','wiki']):
             if key in ('nodes','wiki'):
                 row=db.execute('SELECT body FROM metric_scan WHERE id=?',(key,)).fetchone()
