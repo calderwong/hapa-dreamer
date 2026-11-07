@@ -41,3 +41,17 @@ Deployment uses the existing Desktop launcher: one qualified Python service,
 no new children, workers or process topology. Existing durable records and scan
 cursors survive replacement of that exact service. Only source/docs and one small
 UI screenshot are added locally; no media copies or large writes.
+
+## Reading without prior Hapa context
+
+The flow now opens with a plain-language explanation of Hapa, Dreamer and a saved
+cycle. The chart names the job and who starts it. Each capability includes its
+purpose, a concrete walkthrough, an explicitly illustrative example, the evidence
+that distinguishes preparation from completed work, and where its result goes
+next. An automation explanation, saved-state definitions and glossary cover Turn,
+mining, node/repository, Truth, Narrative/Lore, Card, Library/Second Brain,
+owner/receipt and queue/handoff. No example is presented as a newly executed run.
+
+These notes live in `dreamer/flow_notes.py` and travel through the same UI/API/CLI
+execution-flow response. Execution order, dependencies, permissions and records
+are unchanged. Existing exact outputs remain accessible when a cycle is selected.

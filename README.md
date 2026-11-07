@@ -464,3 +464,7 @@ inputs, outputs, execution mode and limitations, with a distinct action area.
 Status chips remain separate from category color. Desktop and single-column narrow
 details preserve the existing readers, controls and updates.
 [Design audit](docs/audits/2026-11-06-visual-hierarchy.md).
+
+Execution flow also includes a first-time-reader guide: what Hapa and Dreamer
+are, which work is automatic, the purpose and walkthrough of every step,
+illustrative examples, completion evidence and a plain-language glossary.
