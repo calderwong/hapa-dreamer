@@ -60,3 +60,9 @@ Top-level UI: Hapa Protocols → Find & apply / Inventory & coverage / Redundanc
 Guide text is authored interpretation; examples are illustrative. Source reading
 retains original owner authority and digest-guarded continuation. No new native
 pipeline or generation action is introduced.
+
+Protocol Card attachments share the existing Hapa Protocols surface, `/protocols/media`
+API and `protocol-media` CLI: native images, gallery paging, source-linked Card text,
+explicit related teaching associations, coverage/gaps and five-minute metadata
+refresh. Images remain owner-resident. Saved video references are visible; this
+slice does not add playback or generation. See [protocol reader](PROTOCOL_GUIDE.md#existing-protocol-cards-and-artwork--november-7-2026).

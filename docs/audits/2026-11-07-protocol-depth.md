@@ -40,3 +40,28 @@ No Terminal/browser windows, source workers, schedules or model calls created.
 Guide data stays private; native owner content is read without copying its corpus.
 The knowledge update uses the existing research article and Wiki index via native
 owner routes. Earlier broader release, capture and media tasks remain open.
+
+## Follow-up: existing Cards and artwork
+
+Calder identified that the source reader omitted existing Protocol Card imagery.
+The cause was descriptive-field-only projection and Markdown reading that retained
+text but did not resolve media. The new reader follows native media fields and
+explicit deck relationships, across all registered inventory members; it does not
+create replacement art. Existing cards now appear beside entries and in an image
+and source-detail gallery. Related teaching associations remain explicitly distinct
+from original/source-attached images. All 106 reviewed entries have an association;
+this does not assert dedicated artwork for all 106 or coverage for all 3,399 families.
+
+Resource/process review: passive sequential metadata reads, existing UI poll only,
+no child processes, window creation, native writes or on-disk media copies. Two
+sequential managed replacements (feature, then source-failure retention fix); former PID37601/handle87865 stopped before replacement.
+Changed source checks: 24 protocol tests passed (one new SVG fixture initially selected
+its PNG sibling; corrected to select the SVG and reran that one case). Live For The
+Throat gallery loaded all four native images, including generated variants and
+rendered SVG; image details connect to the existing full Card reader. At 390px the
+dialog scroll width equals client width339px. Native/read-only source inspection
+found 3,578 available image paths and 27 unavailable references; unavailable Windows
+paths have no counterpart in the local native owner folder. Source images and
+explicit teaching associations are separate counts. Human acceptance remains open.
+
+The seven media-specific checks also prove source-read failure retains previous coverage and changes the refresh watermark so the failure is visible. They passed after the failure-path correction; unaffected protocol tests were reused.

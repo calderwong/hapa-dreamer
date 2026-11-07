@@ -198,10 +198,17 @@ class Handler(BaseHTTPRequestHandler):
                     result=read_assessments(app,param('q'),param('origin'),param('protocol'),param('documentation'),int(param('after','0')),int(param('limit','50')),param('path') or None)
                 elif path=='/v1/dreamer/protocols/inventory':
                     from .protocol_inventory import overview
-                    result=overview(param('watermark'))
+                    result=overview(param('watermark'),param('media_watermark'))
                 elif path=='/v1/dreamer/protocols/families':
                     from .protocol_inventory import catalog
-                    result=catalog(**{k:param(k) for k in ['q','role','category','reviewed','flag','source','id','watermark']},order=param('order','priority'),after=int(param('after','0')),limit=int(param('limit','24')))
+                    result=catalog(**{k:param(k) for k in ['q','role','category','reviewed','flag','source','id','watermark','media']},order=param('order','priority'),after=int(param('after','0')),limit=int(param('limit','24')))
+                elif path=='/v1/dreamer/protocols/media':
+                    from .protocol_media import gallery
+                    result=gallery(param('id'),int(param('after','0')),int(param('limit','12')),param('refresh')=='1')
+                elif path=='/v1/dreamer/protocols/media/image':
+                    from .protocol_media import image
+                    raw,mime=image(param('asset'),param('revision'))
+                    return self.respond(200,raw,mime,{'Content-Disposition':'inline','X-Content-Type-Options':'nosniff'})
                 elif path=='/v1/dreamer/protocols/review':
                     from .protocol_inventory import review
                     result=review()

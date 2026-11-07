@@ -203,3 +203,67 @@ output plus this addition remains under 47 MiB, below its 48 MiB aggregate ceili
 This is passive reading: no model calls, native writes, new worker, schedule or
 GUI launcher. Existing polling remains one in-flight request under the same view.
 Source prose is rendered as text nodes, never trusted HTML or executable commands.
+
+## Existing Protocol Cards and artwork — November 7, 2026
+
+The existing top-level Hapa Protocols view now displays artwork beside families,
+with a paged gallery, full-size uncropped images and links to the original Card
+text. The reader follows current Builder mediaAssets/sourceRefs, Dev Proto
+persistence and Atlas media fields, Wiki image references, Second Brain visual
+asset links, the native protocol-card library and the durable-work deck manifest.
+Referenced Skills-app media and native library aliases are included. It reads
+owner files in place; no original or full-size media mirror is created.
+
+There are three distinct relationship labels:
+
+- **Source-attached media:** an existing source record points to that artwork.
+- **Native teaching/deck link:** the source library or manifest links a differently
+  named Card to its protocol (for example, the ten durable-work Cards).
+- **Related teaching Card:** an individually reviewed association explains a
+  principle in the target guide. This is editorial guidance, not a claim that
+  the artwork was made for that specific document or that their identities merge.
+
+All 106 reviewed entries have an existing Card or image association. At the
+November 7 check, 27 had source-attached artwork/native deck links; 102 had
+viewable imagery including related teaching associations, and four had text Cards
+without a viewable image. The complete 3,399-family inventory had 2,582 families
+with imagery, 2,264 with native/associated Card records, and 3,578 distinct viewable
+image paths. These are different units and overlap. File identity is a resolved
+owner path, not a claim of unique visual content; copied encodings can remain
+separate native assets. No family or source identity is deleted or merged.
+
+The reader retained 27 unavailable media references: one missing local image,
+seven Windows image paths with no corresponding file in the local native owner,
+and 19 missing archived videos. The gallery shows these states and exact source
+references. No Card/image-linked yet, text-only Cards and illustrated families
+are filterable. The full inventory remains broader than the reviewed operating
+guide, so association coverage is not claimed for every derived/historical family.
+
+### Updating and resource behavior
+
+The existing 15-second page check reads one shared in-memory metadata edition.
+Native Card metadata/image links are re-read at most every five minutes while
+requested; the gallery offers an explicit recheck. Newly added media links in
+registered source records appear through that refresh. Adding entirely new
+protocol families still requires updating the existing master inventory. Source
+files are checked again at display; changed/missing files fail visibly. A failed
+edition rebuild retains the prior successful edition and reports the error,
+without retrying on every request. No recurring job or native worker is started.
+
+Storage: zero persistent media/cache writes; one 24 MiB serialized metadata
+edition maximum, with at most one candidate edition during replacement. Builder
+arrays stream under the existing 128 MiB store / 4 MiB record read limits. One
+image response is bounded to 16 MiB, no image pre-generation or video prefetch.
+Python object overhead is additional to serialized byte limits; these are read
+bounds, not a claim of a process RSS hard limit. Source/document/image read failures
+remain visible. SVG display strips executable and external elements; only exact
+registered asset IDs resolve, behind the existing local authentication boundary.
+Gallery pages contain up to 12 assets (API maximum 24); pagination retains all
+variants and browser images load lazily. It never opens a new window per image.
+
+API: `GET /v1/dreamer/protocols/media?id=<family>&after=0&limit=12`, optional
+`refresh=1`; image bytes use the returned exact asset ID and revision.
+CLI: `python3 -B -m dreamer protocol-media <family> [--refresh]`.
+`protocol-families --media illustrated|card-text|unlinked` shares the UI filters.
+Inventory responses include media coverage; conditional UI refresh supplies both
+inventory and media watermarks. Media refresh does not rerun the master sweep.

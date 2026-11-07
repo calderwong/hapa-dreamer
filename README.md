@@ -20,6 +20,12 @@ and complete available original sources. Search includes guide text; remaining
 families retain explicit source-derived status. New guide editions update through
 the existing refresh path.
 
+Protocol Cards now appear beside entries, with original artwork variants, full-size
+viewing and native Card text. All 106 reviewed entries have an existing Card or
+image association; source attachments and related teaching Cards are labeled
+separately. Links refresh from native metadata every five minutes while requested.
+[Coverage and remaining media gaps](docs/PROTOCOL_GUIDE.md#existing-protocol-cards-and-artwork--november-7-2026).
+
 ## November 7 — investigated repository origins
 
 The current458-location Hapa inventory and broader663-location assessment catalog

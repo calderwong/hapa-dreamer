@@ -1,0 +1,713 @@
+[
+  {
+    "protocol": "HP-5ef3f83ce3",
+    "protocol_title": "Hapa agent start",
+    "card": "HP-18aaca4145",
+    "card_title": "Hermes Delegation Agent Harness",
+    "reason": "Check the agent profile, task context and writeback route before beginning work.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-572224ac19",
+    "protocol_title": "Hapa Shared Grounding: intentions, purposes and participation",
+    "card": "HP-a81afda661",
+    "card_title": "Love Truth Conviction Vectors",
+    "reason": "Love, Truth and Conviction express the grounding's context, validation and delivery intentions.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-b966eb54ee",
+    "protocol_title": "Hapa Card Hypercore custody",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Append-only Card custody applies the memory Card's rule of retaining attributable history.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-184d3349a3",
+    "protocol_title": "Universal Hapa Card Plane",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "A shared Card contract must remain consistent across each participating surface.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-8550e48fa4",
+    "protocol_title": "Requirement Completion Batch Pilot",
+    "card": "HP-264fc8551e",
+    "card_title": "For The Throat",
+    "reason": "Complete the requested batch with a usable result before polishing additional lanes.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-7b9b886976",
+    "protocol_title": "Validation Protocol: Source Truth Over Assumption",
+    "card": "HP-a81afda661",
+    "card_title": "Love Truth Conviction Vectors",
+    "reason": "The Truth vector teaches checking the source before treating an assumption as a result.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-e9f35daba2",
+    "protocol_title": "Hapa Design System Protocol (NeonBlade Operator)",
+    "card": "HP-1262947f19",
+    "card_title": "With Flair",
+    "reason": "With Flair teaches making proven work legible and useful through presentation.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-afa862ba01",
+    "protocol_title": "Hapa NeonBlade design standard including Observatory",
+    "card": "HP-1262947f19",
+    "card_title": "With Flair",
+    "reason": "The design standard applies the teaching and presentation stage of the sequential pass.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-8d101e53a8",
+    "protocol_title": "Bounded onboarding delivery and honest byte receipts",
+    "card": "HP-f8b3144b1a",
+    "card_title": "The Gate of Enough Time",
+    "reason": "Admit onboarding work that fits its available context and execution budget.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-205b415261",
+    "protocol_title": "Efficient purpose-shaped agent onboarding",
+    "card": "HP-6a8da2f720",
+    "card_title": "Continuous Sharpening Bruce Lee Compression",
+    "reason": "Select useful task context, discard noise and keep the source route.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-02ab82f70c",
+    "protocol_title": "Hapa protocol exposure and context awareness",
+    "card": "HP-ec5131d381",
+    "card_title": "Process Boundary Safety",
+    "reason": "Explicit context and process boundaries prevent inherited state from becoming assumed authority.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-cf8b238c7a",
+    "protocol_title": "Upstream Attribution and Ownership",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Preserve source authorship and the history of adaptation when recording work.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-9854502fbe",
+    "protocol_title": "Hapa Node App Standards",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "Node standards require the same capability contract across UI, API and CLI.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-4675eeb16e",
+    "protocol_title": "Echo Reference Evidence, Canon, Rights, and Privacy Policy",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Keep reference evidence and its rights, privacy and canon distinctions attached to its use.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-60da313e9d",
+    "protocol_title": "Second Brain continuity and scoped freshness",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Scoped Second Brain updates preserve durable source-linked memory.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-4bad8de614",
+    "protocol_title": "Avatar Builder: one complete rollback generation",
+    "card": "HP-c7ff513b40",
+    "card_title": "One Library, Many Shelters",
+    "reason": "Distinguish protected retained work from extra copies and disposable cache.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-a8069028ff",
+    "protocol_title": "Hapa process boundary safety and durable work",
+    "card": "HP-ec5131d381",
+    "card_title": "Process Boundary Safety",
+    "reason": "This is the teaching Card for process-boundary analysis, bounded fan-out and owned cleanup.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-65f25cd66c",
+    "protocol_title": "Required local service recovery",
+    "card": "HP-b59c520a91",
+    "card_title": "The Stormproof Hearth",
+    "reason": "A recoverable service preserves accepted work through interruption.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-b0c0156007",
+    "protocol_title": "Storage Placement and Bounded Working Sets",
+    "card": "HP-c7ff513b40",
+    "card_title": "One Library, Many Shelters",
+    "reason": "One Library, Many Shelters teaches shared payloads, protection boundaries and avoiding redundant mirrors.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-e0af2b1a08",
+    "protocol_title": "Avatar Builder Hell Week: source to Hapa Cards",
+    "card": "HP-1262947f19",
+    "card_title": "With Flair",
+    "reason": "With Flair teaches the memorable visual and explanatory output produced by the source-to-Card workflow.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-d3bac03325",
+    "protocol_title": "Card Library Local Overlay Policy",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Preserve native Card truth while retaining local overlay history separately.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-e58e45a4ec",
+    "protocol_title": "Card Library Master Ledger Contract",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "A master ledger records attributable Card history rather than overwriting prior truth.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-10523c62f0",
+    "protocol_title": "Hell Week Card Handoff Contract",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "The handoff contract makes the same Card payload usable by each receiving surface.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-65b0a56cf4",
+    "protocol_title": "\ud83c\udfb4 Hapa Card Prompting Protocol",
+    "card": "HP-1262947f19",
+    "card_title": "With Flair",
+    "reason": "With Flair teaches making a Card memorable and explanatory; it is related guidance, not the prompting specification.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-8c72eac58a",
+    "protocol_title": "Echo Album: Codex and Conviction working agreement",
+    "card": "HP-a81afda661",
+    "card_title": "Love Truth Conviction Vectors",
+    "reason": "The agreement turns evidence, collaboration and delivery into explicit working responsibilities.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-fc62e09f7d",
+    "protocol_title": "Hapa Maintenance Console and Recurring Refresh Protocol - 2026-06-08",
+    "card": "HP-3317002d77",
+    "card_title": "The Witness of Protection",
+    "reason": "Refreshing observations must distinguish measured protection from claimed success.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-f07696b57d",
+    "protocol_title": "Hapa Production Run Protocol",
+    "card": "HP-f8b3144b1a",
+    "card_title": "The Gate of Enough Time",
+    "reason": "A production run needs a bounded admitted workload with time to preserve results.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-b283fd22d0",
+    "protocol_title": "Multi-Agent Collaboration Protocol \u2014 Hapa LuminaStem Station",
+    "card": "HP-18aaca4145",
+    "card_title": "Hermes Delegation Agent Harness",
+    "reason": "Delegation requires explicit responsibilities and writeback; this supplements the node's own collaboration rules.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-5b8bc9f0fa",
+    "protocol_title": "Multi-Agent Collaboration Protocol \u2014 Hapa Open Tasks Node",
+    "card": "HP-18aaca4145",
+    "card_title": "Hermes Delegation Agent Harness",
+    "reason": "Delegation requires explicit responsibilities and writeback; this supplements the node's own collaboration rules.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-bdbe87f8c4",
+    "protocol_title": "Overwatch Development Protocols and Standards",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "Development standards keep implementation, agent access and documentation aligned.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-1547b5dce0",
+    "protocol_title": "\ud83e\uddf9 Housecleaning Protocol - ALWAYS READ",
+    "card": "HP-06821a9dc8",
+    "card_title": "The Ledger of Kept Work",
+    "reason": "Inventory retained work and its records before changing or cleaning a working environment.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-1a80fc0e91",
+    "protocol_title": "Gravity Design Protocol \u2013 Overwatch Folder Specification",
+    "card": "HP-1262947f19",
+    "card_title": "With Flair",
+    "reason": "The presentation pass explains why visual hierarchy and polish should clarify the work.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-6b6f92e86d",
+    "protocol_title": "Hapa Emoji Keyboard Operating Guide",
+    "card": "HP-1262947f19",
+    "card_title": "With Flair",
+    "reason": "The presentation pass supports discoverable, memorable controls; the keyboard guide remains authoritative.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-eae8775197",
+    "protocol_title": "NeonBlade Observatory dashboard and refresh standard",
+    "card": "HP-3317002d77",
+    "card_title": "The Witness of Protection",
+    "reason": "The Witness of Protection teaches showing actual measurements and their limits.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-f316444523",
+    "protocol_title": "Node Space Telemetry Status UI Protocol",
+    "card": "HP-3317002d77",
+    "card_title": "The Witness of Protection",
+    "reason": "Telemetry must distinguish observed state from an unsupported success claim.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-216e381a77",
+    "protocol_title": "Hapa Protocol Cards",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "The Protocol Spine Card illustrates the index's connection between a rule and its usable surfaces.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-f711438b00",
+    "protocol_title": "Hapa Protocol Standards Consolidation",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "Consolidation connects the canonical contract with consistent UI, API and CLI behavior.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-652e3b9cd2",
+    "protocol_title": "Protocol awareness: local owner CLI",
+    "card": "HP-ec5131d381",
+    "card_title": "Process Boundary Safety",
+    "reason": "Context exposure is an explicit boundary; a past read must not silently become current awareness.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-8998617115",
+    "protocol_title": "Protocols",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "The Protocol Spine Card introduces how the protocol directory connects rules to implementations.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-d87efe2db5",
+    "protocol_title": "Avatar Card Protocol",
+    "card": "HP-6c0e5332d0",
+    "card_title": "Avatar Lineage Trellis Gate",
+    "reason": "The Avatar Lineage Card teaches keeping an avatar's identity and media history connected.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-1f6d4210ff",
+    "protocol_title": "Hapa Avatar Agent Archetype Protocol",
+    "card": "HP-18aaca4145",
+    "card_title": "Hermes Delegation Agent Harness",
+    "reason": "Agent archetypes require declared capabilities, responsibilities and memory routes.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-171d802bb8",
+    "protocol_title": "Hapa Avatar Agent Contract",
+    "card": "HP-18aaca4145",
+    "card_title": "Hermes Delegation Agent Harness",
+    "reason": "Agent contracts make profile, capability, memory and writeback obligations explicit.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-135390fd0e",
+    "protocol_title": "Hermes Profile Protocol: Love, Truth, Conviction",
+    "card": "HP-a81afda661",
+    "card_title": "Love Truth Conviction Vectors",
+    "reason": "The profile protocol directly applies the Love, Truth and Conviction operating checks.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-96b448d0b5",
+    "protocol_title": "Overwatch Agent Identity and Task Protocol",
+    "card": "HP-18aaca4145",
+    "card_title": "Hermes Delegation Agent Harness",
+    "reason": "Agent identity and task ownership must be clear before delegated work begins.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-24313dd2a5",
+    "protocol_title": ".hapaCatalog API CLI UI Protocol Surface Matrix",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "The catalog surface matrix is an application of UI, API and CLI parity.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-4e3cad3310",
+    "protocol_title": "Hapa Flow Explainer Protocol",
+    "card": "HP-6e73f72bbc",
+    "card_title": "Inter Node Flow Control Data Plane",
+    "reason": "The flow Card teaches explaining node handoffs through inputs, outputs and owning records.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-f69b16fea0",
+    "protocol_title": "Hapa Language Documentation and Integration Contract",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "Documentation and integration must describe the same implemented capability across surfaces.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-37d54b7c04",
+    "protocol_title": "Hapa Nodes, Capabilities, Skills Protocol",
+    "card": "HP-6e73f72bbc",
+    "card_title": "Inter Node Flow Control Data Plane",
+    "reason": "Node capabilities and skills are connected through declared identities and handoffs.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-80b32a4dbe",
+    "protocol_title": "Hapa Protocol Parity",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "Protocol parity is the central lesson of the Protocol Spine teaching Card.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-ba9657d9f6",
+    "protocol_title": "P2P v2 Protocol and Threat Model",
+    "card": "HP-6e73f72bbc",
+    "card_title": "Inter Node Flow Control Data Plane",
+    "reason": "Control-plane and data-plane distinctions help explain the P2P protocol's interfaces; the threat model remains authoritative.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-669bf3f203",
+    "protocol_title": "Audio Atlas identity and timing contract",
+    "card": "HP-06821a9dc8",
+    "card_title": "The Ledger of Kept Work",
+    "reason": "Identity and timing must remain in a reliable ledger so downstream media references resolve consistently.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-9e3b7f4076",
+    "protocol_title": "Echo Album update protocol",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Album updates retain attributable source and change history.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-a89fa87fda",
+    "protocol_title": "Echo Director Plan v2 contract",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "A director-plan contract must survive handoff between planning, execution and rendering surfaces.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-6954256a54",
+    "protocol_title": "Echo full-song visual screenplay contract",
+    "card": "HP-1262947f19",
+    "card_title": "With Flair",
+    "reason": "A screenplay turns structure into an understandable visual story; this is presentation guidance alongside the contract.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-6910e18797",
+    "protocol_title": "Echo Reference Card and Graph Contract",
+    "card": "HP-6c0e5332d0",
+    "card_title": "Avatar Lineage Trellis Gate",
+    "reason": "Reference Cards retain media identity, source relationships and lineage for later use.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-c27b7fe684",
+    "protocol_title": "Echo Reference Sharpening Protocol",
+    "card": "HP-6a8da2f720",
+    "card_title": "Continuous Sharpening Bruce Lee Compression",
+    "reason": "Reference sharpening applies the absorb, discard and add cycle to reusable evidence.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-d0c01dc274",
+    "protocol_title": "Hapa Media Generation Queue Protocol",
+    "card": "HP-f8b3144b1a",
+    "card_title": "The Gate of Enough Time",
+    "reason": "Queue execution admits bounded work and preserves outputs before another attempt.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-2da5a136be",
+    "protocol_title": "Living Light implementation contracts",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "Shared implementation contracts keep interacting Living Light surfaces consistent.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-2a68e11587",
+    "protocol_title": "\ud83c\udf0c Hapa Protocol Z-Image Prompts",
+    "card": "HP-1262947f19",
+    "card_title": "With Flair",
+    "reason": "Image prompts use the presentation pass to clarify a proven idea visually.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-a4e3b6011a",
+    "protocol_title": "Actor Attribution And Avatar Memory Protocol",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Actor attribution and avatar memory keep each contribution attached to its durable history.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-f7e400bcaf",
+    "protocol_title": "Content Lifecycle Timeline Protocol",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "A content lifecycle retains changes and provenance across each stage.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-56bc8b060b",
+    "protocol_title": "Continuous Sharpening Loop Protocol",
+    "card": "HP-6a8da2f720",
+    "card_title": "Continuous Sharpening Bruce Lee Compression",
+    "reason": "This teaching Card names the continuous-sharpening loop and its Bruce Lee compression principle.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-db44317a3b",
+    "protocol_title": "Grouping Refresh Provenance Protocol",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Grouping changes need provenance so refreshed organization does not erase source history.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-9afe4630fe",
+    "protocol_title": "Hapa LoRA Training Protocol",
+    "card": "HP-6c0e5332d0",
+    "card_title": "Avatar Lineage Trellis Gate",
+    "reason": "Training depends on reviewed identity material and preserved lineage; the training protocol provides the execution rules.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-7ba9728339",
+    "protocol_title": "Hapa Turn Mining Protocol",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Turn mining carries conversations into durable, source-linked memory.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-8540740ba1",
+    "protocol_title": "Hapa Turn Skill Example Protocol",
+    "card": "HP-6a8da2f720",
+    "card_title": "Continuous Sharpening Bruce Lee Compression",
+    "reason": "Skill examples sharpen a reusable lesson from its original Turn context.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-034561a2b1",
+    "protocol_title": "Hapa Wiki Ops Protocol",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Wiki operations preserve attributable edits and prior versions.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-be812219f0",
+    "protocol_title": "MassiveHistory Integration Protocol",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Historical integration retains original sources while building derived memory views.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-1c61f6e666",
+    "protocol_title": "Offline Wikipedia World Knowledge Node Protocol",
+    "card": "HP-c7ff513b40",
+    "card_title": "One Library, Many Shelters",
+    "reason": "An offline knowledge collection needs an intentional storage and protection boundary.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-3c914d0c16",
+    "protocol_title": "Overwatch Lore and Briefing Process",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Lore and briefings draw from recorded work while preserving the distinction between source and narrative.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-a536fec1e9",
+    "protocol_title": "Public Creator CRM Enrichment Protocol",
+    "card": "HP-7cac0e3c25",
+    "card_title": "Second Brain Enrichment Deployment Map",
+    "reason": "Enrichment connects source knowledge and applications without losing the original reference.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-10fcb67abb",
+    "protocol_title": "Scoped protocol catalog",
+    "card": "HP-7cac0e3c25",
+    "card_title": "Second Brain Enrichment Deployment Map",
+    "reason": "A scoped catalog connects selected protocol records to retrieval and their owning systems.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-9d9fa25ea2",
+    "protocol_title": "Skill Topic Map Protocol",
+    "card": "HP-7cac0e3c25",
+    "card_title": "Second Brain Enrichment Deployment Map",
+    "reason": "A skill topic map connects knowledge, examples and deployment opportunities.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-4930f900d7",
+    "protocol_title": "Topic Group Landing Page Protocol",
+    "card": "HP-7cac0e3c25",
+    "card_title": "Second Brain Enrichment Deployment Map",
+    "reason": "Topic landing pages turn distributed records into navigable knowledge routes.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-b0b65442b0",
+    "protocol_title": "Turn Mining and Retrieval Operations",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Turn retrieval depends on durable, source-linked conversation memory.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-0815877f8f",
+    "protocol_title": "Turns To Results Lineage Protocol",
+    "card": "HP-1a578e9ee7",
+    "card_title": "Roll The Tapes Sovereign Memory",
+    "reason": "Turns-to-results lineage preserves the link from original thinking to delivered work.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-2b8d91d713",
+    "protocol_title": "Generated Artifact And Cache Policy",
+    "card": "HP-c7ff513b40",
+    "card_title": "One Library, Many Shelters",
+    "reason": "Generated artifacts and caches need explicit retention, storage and protection roles.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-f47d0bde11",
+    "protocol_title": "Build: Protocol Design / Governance Loops Media Asset",
+    "card": "HP-8cff91b32d",
+    "card_title": "Protocol Spine UI API CLI Parity",
+    "reason": "Protocol design and governance include a consistent capability contract across surfaces.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  },
+  {
+    "protocol": "HP-494657ec00",
+    "protocol_title": "Production Run - Huemon Trainer and Thor",
+    "card": "HP-f8b3144b1a",
+    "card_title": "The Gate of Enough Time",
+    "reason": "A production run must fit an admitted execution window and preserve accepted results.",
+    "basis": "Reviewed teaching association; not a claim of dedicated original artwork",
+    "reviewed_at": "2026-11-07"
+  }
+]

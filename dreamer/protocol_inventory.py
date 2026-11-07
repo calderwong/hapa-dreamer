@@ -74,10 +74,12 @@ def _load():
         raise Refusal('protocol_inventory_unavailable', 'Cannot read the completed protocol inventory: '+str(exc), 503)
 
 
-def overview(watermark=''):
+def overview(watermark='', media_watermark=''):
     doc = _load()
-    if watermark == doc['watermark']:
-        return {'unchanged': True, 'watermark': watermark}
+    from . import protocol_media
+    media = protocol_media.overview(doc)
+    if watermark == doc['watermark'] and (not media_watermark or media_watermark == media['watermark']):
+        return {'unchanged': True, 'watermark': watermark, 'media_watermark':media_watermark}
     rows = doc['rows']
     roles, categories, sources, owners, owner_families = Counter(), Counter(), Counter(), Counter(), Counter()
     for row in rows:
@@ -97,15 +99,17 @@ def overview(watermark=''):
                  expanded_guides=len(doc['guides']), guide_words=sum(g['words'] for g in doc['guides'].values()),
                  role_counts=dict(roles), repeated_families=sum(r['source_count']>1 for r in rows))
     return {'watermark': doc['watermark'], 'as_of': doc['as_of'], 'scope': doc['scope'],
-            'grouping': doc['grouping'], 'stats': stats, 'categories': dict(categories), 'guide_edition':doc['guide_edition'],
+            'grouping': doc['grouping'], 'media':media, 'stats': stats, 'categories': dict(categories), 'guide_edition':doc['guide_edition'],
             'sources': dict(sources), 'owners': [{'name': k, 'records': v, 'families': owner_families[k]} for k,v in owners.items()],
             'coverage': doc['coverage'], 'refresh': 'Reads the latest completed four-source sweep. Checks for a new edition every 15 seconds while this view is open. Native source collection is a deliberate sweep, not performed by this page.'}
 
 
-def catalog(q='', role='', category='', reviewed='', flag='', source='', order='priority', after=0, limit=24, id='', watermark=''):
+def catalog(q='', role='', category='', reviewed='', flag='', source='', order='priority', after=0, limit=24, id='', watermark='', media=''):
     doc = _load()
     if watermark and watermark != doc['watermark']:
         raise Refusal('protocol_edition_changed', 'The protocol inventory changed. Refresh the catalog to read one consistent edition.', 409)
+    from . import protocol_media
+    media_data=protocol_media.load(doc)
     after, limit = max(0, int(after)), min(100, max(1, int(limit)))
     rows = doc['rows']
     if id:
@@ -124,9 +128,10 @@ def catalog(q='', role='', category='', reviewed='', flag='', source='', order='
                and (not flag or (r['source_count']>1 if flag=='multiple-records' else any(flag.casefold() in s.casefold() for s in r['flags'])))
                and (not source or any(OWNER.get(s,s)==source for s in r['sources']))
                and (not query or query in ' '.join([r['title'],r['summary'],r['applications'],r['protocol_id'],*r['aliases'],doc['guides'].get(r['catalog_id'],{}).get('body_md','')]).casefold())]
+    if media: matches=[r for r in matches if (protocol_media.brief(r['catalog_id'],media_data)['state']==media)]
     if order=='title': matches=sorted(matches,key=lambda r:r['title'].casefold())
     elif order=='records': matches=sorted(matches,key=lambda r:(-r['source_count'],r['title']))
-    return {'items': [{**{k:v for k,v in r.items() if k not in ('record_details','record_indices','aliases')}, 'guide_words':doc['guides'].get(r['catalog_id'],{}).get('words',0)} for r in matches[after:after+limit]],
+    return {'items': [{**{k:v for k,v in r.items() if k not in ('record_details','record_indices','aliases')}, 'guide_words':doc['guides'].get(r['catalog_id'],{}).get('words',0), 'media':protocol_media.brief(r['catalog_id'],media_data)} for r in matches[after:after+limit]],
             'total':len(matches), 'families':len(rows), 'matched_records':sum(r['source_count'] for r in matches),
             'next': after+limit if after+limit<len(matches) else None, 'after':after, 'watermark':doc['watermark']}
 
