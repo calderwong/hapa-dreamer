@@ -428,3 +428,20 @@ all discovered paths, repository types, association reasons, aliases and access
 exceptions. Checkouts, bare history stores and nested packages have distinct
 counts. Code/docs measurement follows discovered Hapa source roots through the
 existing observer. [Scope, counting units and continuing updates](docs/REPOSITORY_CENSUS.md).
+
+
+### Repository protocol, origin and documentation
+
+Nodes and Boards now show **Protocol readiness, origin & documentation**. Browse
+all current repository assessments; filter Hapa Brewed/Forked/Integrated, upstream
+or unresolved origin, then open a location for separate UI/CLI/API findings,
+documentation requirements, file/line evidence, gaps and next steps. Shared
+source coverage and actual runtime verification remain distinct. The existing
+observer updates assessments every six hours; Measure selected source on Nodes
+also requests a new assessment pass.
+
+Read-only API: `GET /v1/dreamer/repository-assessments` with `q`, `origin`,
+`protocol`, `documentation`, `after`, `limit`, or exact `path` for detail.
+CLI: `python -m dreamer repository-assessments --query NAME` and
+`--path /absolute/repository/path`. Both read the same saved evidence as the UI.
+See [definitions and inspection scope](docs/REPOSITORY_ASSESSMENT.md).

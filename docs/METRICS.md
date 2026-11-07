@@ -306,3 +306,14 @@ row over all matching records across every page. Related board IDs and repositor
 IDs are deduplicated before summing; unknown measurements remain unknown. These
 are current observed totals, not today's additions. Existing automatic updates
 also update these totals; no additional scan or collection process is required.
+
+
+### Repository categorization
+
+The current census now feeds [source-backed protocol/origin/documentation
+assessments](REPOSITORY_ASSESSMENT.md). Nodes and Boards expose origin categories,
+UI/CLI/API evidence counts, documentation coverage and per-location requirements.
+Assessment is a separate dimension from LOC, task progress and runtime health.
+Six-hour updates and Nodes manual refresh preserve the same reader through
+UI/API/CLI. Pending, missing indicators, truncated reads and verification gaps
+are explicit; source declarations never become a compliance certification.

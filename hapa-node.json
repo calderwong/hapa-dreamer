@@ -23,7 +23,8 @@
     "Compose exact existing owner outcomes into a bounded12-stage handoff without repeating native work",
     "Inspect finite capture and Photos/video acquisition outcomes with source-owned controls",
     "Compare saved Card designs/prompts/model plans and inspect native origin/publication separately",
-    "Check saved source changes with finite watches and persistent pause/cancel"
+    "Check saved source changes with finite watches and persistent pause/cancel",
+    "Classify repositories by UI/CLI/API protocol evidence, Hapa Brewed/Forked/Integrated origin, and documentation coverage"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -60,7 +61,10 @@
     "docs/CARD_CONTROLS.md",
     "docs/CARD_COMPARISON.md",
     "docs/WATCHES.md",
-    "docs/DASHBOARD_ACCEPTANCE.md"
+    "docs/DASHBOARD_ACCEPTANCE.md",
+    "docs/METRICS.md",
+    "docs/REPOSITORY_CENSUS.md",
+    "docs/REPOSITORY_ASSESSMENT.md"
   ],
   "interfaces": {
     "ui": {

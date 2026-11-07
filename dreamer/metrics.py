@@ -245,6 +245,8 @@ def control(app,action,group=None):
     if not enabled(app):raise Refusal('metrics_paused','Resume measurements before requesting a refresh.')
     with app.store.connect(write=True) as db:
         db.execute('UPDATE metric_current SET next_at=0'+(' WHERE name=?' if group else ''),(group,) if group else ())
+        if group in (None,'nodes'):
+            db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',('repository_assessment_refresh_at',now()))
         for key in ([group] if group else ['nodes','wiki']):
             if key in ('nodes','wiki'):
                 row=db.execute('SELECT body FROM metric_scan WHERE id=?',(key,)).fetchone()

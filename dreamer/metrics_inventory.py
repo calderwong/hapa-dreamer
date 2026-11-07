@@ -138,6 +138,8 @@ def catalog(app):
                 ('Artifacts, exports & reference stores',('artifact','export','staging','reference','engine'))]:
                 if any(term in text for term in terms):n['group']=category;n['group_basis']='Inferred from declared name / purpose';break
         n['unavailable_board_ids']=[bid for bid in n.get('declared_board_ids',[]) if bid not in projects]
+    from .repository_assessment import attach
+    if census_root:attach(app,list(nodes.values()))
     return {'nodes':list(nodes.values()),'projects':projects,'map_path':str(map_path),'census':census}
 
 

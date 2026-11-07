@@ -54,6 +54,7 @@ STATIC['/human.js']=('human.js','text/javascript; charset=utf-8')
 STATIC['/human.css']=('human.css','text/css; charset=utf-8')
 STATIC['/metrics-series.js']=('metrics-series.js','text/javascript; charset=utf-8')
 STATIC['/metrics-ecosystem.js']=('metrics-ecosystem.js','text/javascript; charset=utf-8')
+STATIC['/repository-assessment.js']=('repository-assessment.js','text/javascript; charset=utf-8')
 STATIC['/metrics.js']=('metrics.js','text/javascript; charset=utf-8')
 STATIC['/metrics.css']=('metrics.css','text/css; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
@@ -168,6 +169,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/repositories':
                     from .repository_census import read as read_census
                     result=read_census(app,param('q'),param('kind'),param('context'),param('association'),int(param('after','0')),int(param('limit','50')))
+                elif path=='/v1/dreamer/repository-assessments':
+                    from .repository_assessment import read as read_assessments
+                    result=read_assessments(app,param('q'),param('origin'),param('protocol'),param('documentation'),int(param('after','0')),int(param('limit','50')),param('path') or None)
                 elif path=='/v1/dreamer/metrics/entity':result=metrics.entity_history(app,param('group'),param('id'))
                 elif path=='/v1/dreamer/metrics':
                     result=metrics.get(app,param('group') or None,param('q'),int(param('after','0')),int(param('limit','50')))
@@ -281,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/RELEASE_REVIEW.md','docs/FEATURE_PARITY.md','docs/WATCHES.md','docs/RUN_TELEMETRY.md','docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_CUSTODY.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/REPOSITORY_ASSESSMENT.md','docs/REPOSITORY_CENSUS.md','docs/METRICS.md','docs/RELEASE_REVIEW.md','docs/FEATURE_PARITY.md','docs/WATCHES.md','docs/RUN_TELEMETRY.md','docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_CUSTODY.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)
