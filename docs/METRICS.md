@@ -292,7 +292,8 @@ retain one bounded 32 KiB diagnostic in `data/last-server-error.log`.
 
 Nodes/Boards charts display total inventory, total recorded tasks, and full
 measured code/documentation totals with units on every bar. Footprint rankings
-separate the top-12 subtotal from the remaining measured roots; the full total
+show all measured repositories by default. Optional largest-12/25/50 controls
+separate the displayed subtotal from the remaining measured roots; the full total
 is never inferred from just the displayed bars. Coverage states measured versus
 unmeasured locations. Directory tables include a clearly labeled filtered-total
 row over all matching records across every page. Related board IDs and repository
