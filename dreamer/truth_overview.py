@@ -37,7 +37,7 @@ AREAS = [
       purpose='Retain earlier work and supporting material without presenting every copy as a distinct application.',
       provides='Historical snapshots, capsules, generated packages, reference stores and explicitly categorized build/archive locations remain searchable. Their paths and exact source observations are retained.',
       gap='These locations are part of the inventory, not automatically active products. Repeated names do not prove duplicates; relationships stay explicit. Restoration is outside this work.',route='work'),
- dict(id='unplaced',title='Workspaces still needing a clear role',icon='research',tone='work',
+ dict(id='unplaced',title='Additional workspaces & project relationships',icon='research',tone='work',
       purpose='Expose the part of the inventory that the existing maps cannot yet explain reliably.',
       provides='Filesystem-discovered source and board-declared workspaces remain visible even when there is no useful purpose, explicit family or maturity declaration.',
       gap='Their code exists, but association with Hapa is not authorship or usability. Review the individual purpose, origin and board links before promoting them into the named capability map.',route='work')]
@@ -83,6 +83,12 @@ def project(nodes,boards):
         # Association-reason strings are not a product description.
         p['description']=n.get('description','') if p['map_listed'] else ''
         p['purpose']=n.get('purpose') or 'Purpose not yet documented in this inventory.'
+        origin=(n.get('assessment') or {}).get('origin',{})
+        if origin.get('method')=='Source and lineage review':
+            p['reviewed_role']=origin.get('role')
+            if not p['map_listed']:
+                p['purpose']=origin.get('basis') or p['purpose']
+                p['description']='Source-reviewed role: '+(origin.get('role') or 'Not recorded')
         projects.append(p)
     areas=[]
     for spec in AREAS:

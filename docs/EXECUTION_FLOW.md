@@ -125,3 +125,9 @@ before/after statements and propagates a receipt into context. The live Truth
 view reads current board states independently. This maintains the task account;
 it does not autonomously verify every runtime claim or dispatch source pipelines.
 See [Truth and whole-source coverage](TRUTH.md#task-bound-attention-and-whole-source-coverage--november-6).
+
+
+Repository-step counters use the shared current origin breakdown, including the
+separate explicit, declared and source-reviewed Brewed subcounts. Source reviews
+are retained and rechecked; historical cycle results retain their original dates.
+See [the origin investigation](audits/2026-11-07-origin-investigation.md).

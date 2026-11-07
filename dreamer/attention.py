@@ -1,6 +1,7 @@
 """Task-bound attention; passive owner reads and cycle-owned immutable snapshots."""
 import json
 import hashlib
+import zlib
 from collections import Counter
 from .store import Refusal, digest, encoded, now
 from .board_projection import replay
@@ -16,9 +17,9 @@ SPECS=[
  ('music','media','Music Viz native audio, stems, overlays, photos, webcam, export and crossfade',[('hapa-app-hapa-music-viz',t) for t in ['mv-native-all-audio-engine','mv-native-all-stems-engine','mv-native-all-native-overlays','mv-native-all-photos-native','mv-native-all-webcam-native','mv-native-all-live-export','mv-unified-track-swap-crossfade']],'The earlier blanket “pending native runtime gaps” sentence is superseded by these task states. Board completion is not a new runtime probe.'),
  ('media-proof','media','Reconcile media runtime evidence and the unlinked video-node roadmap',[('hapa-app-hapa-music-viz','hapa-app-hapa-music-viz-runtime-test-audit'),(D,'DRM-59')],'Verify the remaining source/board discrepancy before reopening delivered implementation. Resolve Video Generation’s inventory-to-board link and retained owner evidence.'),
  ('cards','cards','Finish Dreamer native Card custody and acknowledgement',[(D,'DRM-08')],'A local design, native custody, subscriber acknowledgement and canon remain separate outcomes; this task owns Dreamer’s outstanding delivery.'),
- ('mapping','ops','Resolve repository ownership and board-link gaps',[(D,'DRM-58')],'Discovery and measurement are delivered separately from resolving unclear roles, origins and missing mappings.'),
+ ('mapping','ops','Connect reviewed repositories to their owning work boards',[(D,'DRM-58')],'Origin findings and board mappings are separate: completed origin reviews do not close missing board links.'),
  ('trust','trust','Verify identity and telemetry runtime surfaces',[('hapa-app-hapa-agent-registry-node','hapa-app-hapa-agent-registry-node-runtime-test-audit'),('hapa-app-hapa-telemetry-node','hapa-app-hapa-telemetry-node-runtime-test-audit'),(D,'DRM-59')],'These owner tasks concern evidence and runtime qualification. Identity registration or source checklists alone do not certify security.'),
- ('roles','unplaced','Explain the remaining workspaces and their origins',[(D,'DRM-58')],'Keep exact copies and unknowns visible until their roles are established from source/history.'),
+ ('roles','unplaced','Connect reviewed workspaces to their project families',[(D,'DRM-58')],'Retain source-reviewed roles and origins while resolving remaining project-family and board relationships.'),
 ]
 POLICY=dict(id='restoration',area='support',title='Preserve archives; restoration remains deferred',state='scope_boundary',tasks=[],summary='Archives and generated copies remain discoverable. Restoration is explicitly deferred; this is a scope boundary, not a task to automatically execute.',note='No new restoration work is dispatched.')
 
@@ -66,7 +67,35 @@ def reconcile(boards):
                 process='Every new Dreamer cycle reconciles attention at Truth stage 8, saves changes and remaining work, then carries the receipt into context. The live view also re-reads owner task states. No board mutations or native jobs are dispatched by reconciliation.')
 
 
-def current(app):return reconcile(read_boards(app,{b for s in SPECS for b,_ in s[3]}))
+def current(app):
+    value=reconcile(read_boards(app,{b for s in SPECS for b,_ in s[3]}))
+    from .repository_origins import breakdown
+    nodes=None;observed=None;error=None
+    with app.store.connect() as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='metric_current'").fetchone():
+            row=db.execute("SELECT data,good_at,error FROM metric_current WHERE name='nodes'").fetchone()
+            if row:
+                nodes=json.loads(zlib.decompress(row['data'])).get('directory') if row['data'] else None
+                observed=row['good_at'];error=row['error']
+    parts=breakdown(nodes);counts={r['key']:r['count'] for r in parts['rows']}
+    inventory=dict(origins=parts,observed_at=observed,error=error,
+                   unlinked_locations=sum(not n.get('board_ids') for n in nodes) if nodes is not None else None)
+    if nodes is None:message='Current repository origin and board-link coverage has not been measured.'
+    else:
+        message=(f"Origin review: {counts.get('unresolved',0)} unresolved, "
+                 f"{counts.get('conflicting',0)} conflicting and {counts.get('unassessed',0)} awaiting assessment "
+                 f"across {len(nodes)} known locations. {inventory['unlinked_locations']} locations lack an explicit owning-board link. "
+                 'Saved roles and review reasons are available in repository details; project-family consolidation remains separate.')
+        if error:message+=' These are last-good measurements; the latest source check failed.'
+    for item in value['items']:
+        if item['id'] in {'mapping','roles'}:
+            item['inventory']=inventory
+            item['summary']=message+' Owning task: '+', '.join(t['state'] for t in item['tasks'])+'.'
+            if item.get('explanation'):item['explanation']['today']=message
+            for task in item['tasks']:
+                if task['id']=='DRM-58':task['explanation']=dict(title='Finish project-family and board relationships',work=message,outcome='Keep every location understandable and connected to its owning work.')
+    value['fingerprint']=digest([value['items'],value['watermarks']])
+    return value
 
 
 def latest(db):

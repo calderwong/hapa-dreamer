@@ -19,6 +19,14 @@ class TruthOverviewTests(unittest.TestCase):
         self.assertEqual(p['counts']['open'],7)
         self.assertEqual(p['counts']['unlinked_locations'],1)
         self.assertEqual([n['area'] for n in p['projects']],['media','support','unplaced'])
+    def test_reviewed_purpose_reaches_unmapped_project_rows(self):
+        origin={'category':'Hapa Brewed','method':'Source and lineage review','basis':'Authored Card workflow patch.','role':'Staged feature patch'}
+        result=project([{'id':'/patch','name':'patch','board_ids':[], 'assessment':{'origin':origin}}],[])
+        row=result['projects'][0]
+        self.assertEqual(row['purpose'],origin['basis'])
+        self.assertIn(origin['role'],row['description'])
+        self.assertEqual(result['origins']['brewed_reviewed'],1)
+
     def test_missing_inventory_and_work_do_not_become_zero(self):
         p=project(None,None)
         for key in ['locations','map_listed','boards','open','done','blocked']:self.assertIsNone(p['counts'][key])

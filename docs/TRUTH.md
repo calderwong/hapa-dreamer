@@ -223,3 +223,18 @@ not author a new semantic interpretation of source code. Do not claim these are
 automatically generated project descriptions. No new tracker or native pipeline
 was introduced. Current full reconciliation is about64KiB, inside the existing
 96KiB per-receipt and128MiB aggregate control-store limits.
+
+
+## Current origin reviews across Truth — November 7
+
+Truth uses the same saved origin breakdown as Nodes, Boards and Execution flow.
+For locations outside the old Node Map, source-reviewed purpose and role now
+appear in the project rows instead of an unexplained path. Attention and new
+dream/context receipts calculate unresolved, conflicting, unassessed and missing
+board-link counts from current inventory. Completed origin investigation is not
+presented as outstanding simply because DRM-58 still owns project-family and
+board-link work. Historical cycle snapshots remain unchanged and dated.
+
+The November 7 investigation resolved 350 Hapa-view gaps and 58 additional census
+gaps. See [the dated receipt](audits/2026-11-07-origin-investigation.md); live
+counts remain in the shared readers. Source reviews do not certify app operation.

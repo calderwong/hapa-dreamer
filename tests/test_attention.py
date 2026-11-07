@@ -13,6 +13,22 @@ class AttentionTests(unittest.TestCase):
         root=Path(self.tmp.name);Store(root/'data').initialize();source=root/'intent.md';source.write_text('Finish the whole requested outcome.')
         (root/'data/sources.json').write_text(json.dumps({'intent':{'kind':'document','path':str(source),'title':'Intent'}}))
         self.app=Dreamer(root/'data');self.app.refresh(['intent'],'fixture-refresh')
+    def test_attention_uses_current_origin_counts_and_keeps_board_gap_separate(self):
+        from dreamer import metrics
+        metrics.enable(self.app)
+        data=metrics.result([],scope='fixture')
+        data['directory']=[{'path':'/fixture','board_ids':[], 'assessment':{'origin':{'category':'Hapa Brewed'}}}]
+        metrics.save(self.app,'nodes',data)
+        first=attention.current(self.app)
+        item=next(i for i in first['items'] if i['id']=='roles')
+        self.assertIn('0 unresolved',item['summary'])
+        self.assertIn('1 locations lack',item['summary'])
+        data['directory'][0]['assessment']['origin']['category']='Origin unresolved'
+        metrics.save(self.app,'nodes',data)
+        second=attention.current(self.app)
+        self.assertIn('1 unresolved',next(i for i in second['items'] if i['id']=='roles')['summary'])
+        self.assertNotEqual(first['fingerprint'],second['fingerprint'])
+
     def state(self,state):
         return attention.reconcile({'board':{'watermark':state,'tasks':{'task':{'id':'task','title':'Full outcome','column':state,'acceptance':['All items'],'latest_status_event':{'id':state}}}}})
     @patch.object(attention,'SPECS',[('gap','memory','Finish coverage',[('board','task')],'Batch success is not full coverage.')])

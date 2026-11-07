@@ -317,3 +317,17 @@ Assessment is a separate dimension from LOC, task progress and runtime health.
 Six-hour updates and Nodes manual refresh preserve the same reader through
 UI/API/CLI. Pending, missing indicators, truncated reads and verification gaps
 are explicit; source declarations never become a compliance certification.
+
+
+## Origin propagation — November 7
+
+Nodes and Boards calculate `origin_breakdown` from their saved source inventories;
+Ecosystem Truth, Execution flow and per-node assessment details reuse the same
+classifications. Source-reviewed Brewed is separately counted from explicit Owned
+and ownership-declared evidence. Daily histories keep their original observations.
+The source-reviewed role/reason is a current interpretation, not a new app count.
+
+See [origin definitions](REPOSITORY_ASSESSMENT.md) and the
+[dated zero-unresolved receipt](audits/2026-11-07-origin-investigation.md).
+The metadata observer remains responsible for refresh; document counts are dated
+observations, not a substitute for the updating app.

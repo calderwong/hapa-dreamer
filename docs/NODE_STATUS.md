@@ -112,3 +112,10 @@ The temporary checker containment pause is cleared after that diagnosis and fix;
 other native pauses are unchanged. Window reuse/repetition checks are now in
 global instructions, Hapa standards, process/dependency guidance and app AGENTS.
 Terminal remains allowed when useful and controlled, per Calder's clarification.
+
+
+Origin details inherit the retained source reviews described in
+[Repository assessment](REPOSITORY_ASSESSMENT.md). The same node identity and
+assessment are used from the status strip, Nodes/Boards, Truth and Execution flow.
+GitHub sync, documentation and protocol indicators remain independent: resolving
+origin does not change them to passing.
