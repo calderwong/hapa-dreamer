@@ -1,18 +1,23 @@
 'use strict';
 let flowRefreshTimer;
 const flowStateLabel=s=>({accepted:'Saved for scope',pending:'Pending',held:'Held',not_requested:'Outside this cycle'}[s]||s);
+const flowCategory=s=>({0:['protocol','Turns'],7:['media','Media'],1:['lore','History'],2:['node','Repositories'],8:['node','Truth'],3:['knowledge','Knowledge'],4:['knowledge','Research'],5:['work','Work'],9:['lore','Lore'],10:['lore','Cards'],11:['protocol','Dashboard'],6:['protocol','Context']}[s]);
 function flowDetail(step,data){
- const items=[el('p','micro','Execution '+step.order+' of 12 · Requirement R'+step.step),el('p','prose',step.work)];
- for(const [label,text] of [['Inputs',step.inputs],['Produces',step.outputs],['How it runs',step.mode],['Current boundary',step.limits]])items.push(el('h3','',label),el('p','prose',text));
- const x=step.execution;
- if(x){items.push(el('h3','','Selected cycle'),badge(flowStateLabel(x.state)),el('p','',cycleActionLabels[x.action]||x.action),el('p','muted','Last stage change: '+date(x.updated_at)),el('p','','Depends on: '+(x.depends_on.map(s=>'R'+s+' '+data.steps.find(n=>n.step===s).title).join('; ')||'No explicit stage dependencies.')));
- if(x.state==='pending')items.push(el('p','',x.dependencies_ready?'Dependencies satisfied. Advancing still requires the cycle’s current controls and any authored inputs.':'Waiting for the listed dependencies.'));
- if(x.reason)items.push(el('p','attention',typeof x.reason==='string'?x.reason:JSON.stringify(x.reason)));
- if(x.no_progress)items.push(el('p','attention','The owner result has not advanced. Existing outputs are retained.'));
- items.push(el('p','',x.outputs.length+' linked outputs recorded for this stage.'));
- for(const o of x.outputs){if(o.type==='record')items.push(button('Read '+(o.kind||'output')+' · '+o.id,()=>recordDetail(o),true));else if(o.type==='run')items.push(button('Open linked run · '+o.id,()=>runDetail(o.id),true));}
- items.push(button('Open cycle, controls & full history',()=>runDetail(data.run.id),true));}
- items.push(button('Open '+step.title,()=>{$('#detail').close();render(step.route);},true));showDetail(step.title,items,'Execution flow · capability & outputs');
+ const [tone,category]=flowCategory(step.step),hero=el('div','capability-lead');
+ hero.append(el('p','micro',category+' · Execution '+step.order+' of 12 · Requirement R'+step.step),el('p','capability-summary',step.work));
+ const grid=el('div','capability-grid');
+ for(const [label,text,kind] of [['01 · Inputs',step.inputs,'input'],['02 · Outputs',step.outputs,'output'],['03 · How it runs',step.mode,'mode'],['04 · Current limits',step.limits,'boundary']]){
+  const section=el('section','capability-block '+kind);section.append(el('h3','',label),el('p','',text));grid.append(section);
+ }
+ const items=[hero,grid],x=step.execution;
+ if(x){const execution=el('section','capability-run');execution.append(el('h3','','Selected cycle'),badge(flowStateLabel(x.state)),el('p','',cycleActionLabels[x.action]||x.action),el('p','muted','Last stage change: '+date(x.updated_at)),el('p','','Depends on: '+(x.depends_on.map(s=>'R'+s+' '+data.steps.find(n=>n.step===s).title).join('; ')||'No explicit stage dependencies.')));
+ if(x.state==='pending')execution.append(el('p','',x.dependencies_ready?'Dependencies satisfied. Advancing still requires the cycle’s current controls and any authored inputs.':'Waiting for the listed dependencies.'));
+ if(x.reason)execution.append(el('p','attention',typeof x.reason==='string'?x.reason:JSON.stringify(x.reason)));
+ if(x.no_progress)execution.append(el('p','attention','The owner result has not advanced. Existing outputs are retained.'));
+ execution.append(el('h3','',x.outputs.length+' linked outputs'));
+ const outputs=el('div','capability-output-links');for(const o of x.outputs){if(o.type==='record')outputs.append(button('Read '+(o.kind||'output')+' · '+o.id,()=>recordDetail(o),true));else if(o.type==='run')outputs.append(button('Open linked run · '+o.id,()=>runDetail(o.id),true));}
+ execution.append(outputs,button('Open cycle, controls & full history',()=>runDetail(data.run.id),true));items.push(execution);}
+ const actions=el('div','capability-actions');actions.append(button('Open '+step.title,()=>{$('#detail').close();render(step.route);}));items.push(actions);showDetail(step.title,items,'Dreamer capability · '+category);$('#detail').dataset.tone=tone;
 }
 function dreamerExecutionDiagram(data,dependencies){
  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 1050 650');svg.setAttribute('role','group');svg.setAttribute('aria-label',dependencies?'Saved cycle dependencies':'Dreamer execution order');
@@ -22,7 +27,7 @@ function dreamerExecutionDiagram(data,dependencies){
  const edges=dependencies?data.edges:data.steps.slice(1).map((s,i)=>({from:data.steps[i].step,to:s.step,kind:'order'}));
  for(const e of edges){const a=coords.get(e.from),b=coords.get(e.to);let d;if(a.y===b.y){const right=b.x>a.x;d=`M ${a.x+(right?300:0)} ${a.y+60} L ${b.x+(right?0:300)} ${b.y+60}`;}else if(a.x===b.x){d=`M ${a.x+150} ${a.y+120} L ${b.x+150} ${b.y}`;}else{d=`M ${a.x+150} ${a.y+120} C ${a.x+150} ${a.y+145}, ${b.x+150} ${b.y-25}, ${b.x+150} ${b.y}`;}
  svg.append(make('path',{d,class:'flow-edge '+(e.kind==='handoff'?'handoff':''),'marker-end':'url(#flow-arrow)'}));}
- for(const s of data.steps){const pos=coords.get(s.step),state=s.execution?.state||'capability',g=make('g',{transform:`translate(${pos.x} ${pos.y})`,class:'execution-node '+state,role:'button',tabindex:0,'aria-label':s.order+'. '+s.title+' · '+(s.execution?flowStateLabel(state):s.mode)});g.append(make('rect',{width:300,height:120,rx:8}),make('text',{x:16,y:25,class:'flow-number'},String(s.order).padStart(2,'0')+'  /  R'+s.step),make('text',{x:16,y:53,class:'flow-title'},s.title),make('text',{x:16,y:81,class:'flow-label'},s.execution?flowStateLabel(state):'Open capability & steps'),make('text',{x:16,y:104,class:'flow-label'},s.execution?(cycleActionLabels[s.execution.action]||s.execution.action).slice(0,39):'Inputs → work → outputs'));
+ for(const s of data.steps){const [tone,category]=flowCategory(s.step),pos=coords.get(s.step),state=s.execution?.state||'capability',g=make('g',{transform:`translate(${pos.x} ${pos.y})`,class:'execution-node '+state,'data-tone':tone,role:'button',tabindex:0,'aria-label':s.order+'. '+s.title+' · '+(s.execution?flowStateLabel(state):s.mode)});g.append(make('rect',{width:300,height:120,rx:8}),make('text',{x:16,y:25,class:'flow-number'},String(s.order).padStart(2,'0')+'  /  R'+s.step+' · '+category),make('text',{x:16,y:53,class:'flow-title'},s.title),make('text',{x:16,y:81,class:'flow-label'},s.execution?flowStateLabel(state):'Open capability & steps'),make('text',{x:16,y:104,class:'flow-label'},s.execution?(cycleActionLabels[s.execution.action]||s.execution.action).slice(0,39):'Inputs → work → outputs'));
  g.addEventListener('click',()=>flowDetail(s,data));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flowDetail(s,data);}});svg.append(g);}
  const wrap=el('div','execution-diagram');wrap.append(svg);return wrap;
 }
@@ -35,7 +40,7 @@ async function loadExecutionFlow(container){
  function paint(){if(!data)return;const signature=JSON.stringify([data.steps,data.edges,data.run,dependencyMode]);if(signature===lastPaint)return;lastPaint=signature;mode.disabled=!data.run;mode.textContent=dependencyMode?'Show execution order':'Show saved dependencies';body.replaceChildren();
  const map=panel(dependencyMode?'Dependencies in this saved cycle':'Execution order · all twelve capabilities');map.append(el('p','muted',dependencyMode?'Arrows show saved prerequisites. Dashed arrows into Context mean pending actions must finish; held work can be described in the handoff. No arrow means no explicit dependency.':'Arrows show the default traversal order, not mandatory prerequisites or automatic execution. Independent selected steps can advance when their own dependencies are satisfied.'));
  if(data.run){map.append(el('p','execution-intro',data.run.purpose),badge(data.run.effective_state||data.run.status),el('p','muted','Cycle last changed '+date(data.run.updated_at)),button('Open this cycle and its outputs',()=>runDetail(data.run.id),true));if(data.run.visibility)map.append(el('p','attention',data.run.visibility.reason));if(data.run.stop_reason)map.append(el('p','attention',data.run.stop_reason));}
- map.append(dreamerExecutionDiagram(data,dependencyMode),el('p','muted',data.meaning));body.append(map);
+ const legend=el('div','flow-category-legend');for(const [tone,label] of [['protocol','Capture & coordination'],['media','Media'],['lore','History, Lore & Cards'],['node','Repositories & Truth'],['knowledge','Story & research'],['work','Work & priorities']]){const tag=el('span','category-key',label);tag.dataset.tone=tone;legend.append(tag);}map.append(legend,dreamerExecutionDiagram(data,dependencyMode),el('p','muted',data.meaning));body.append(map);
  const table=panel('Steps, results and execution boundaries');table.append(dataTable(['Order / requirement','Capability & work','Inputs → outputs','Execution'],data.steps.map(s=>{const a=el('div');a.append(button(s.title,()=>flowDetail(s,data),true),el('p','',s.work));const io=el('div');io.append(el('p','',s.inputs),el('p','','→ '+s.outputs));const status=el('div');status.append(el('p','',s.execution?flowStateLabel(s.execution.state):s.mode),el('p','muted',s.limits));return[s.order+' / R'+s.step,a,io,status];})));body.append(table);
  const loop=panel('What continues between cycles');loop.append(el('p','','Enabled metadata measurements update the overview while Dreamer runs. Source checks run every five minutes; repository/file assessments use their six-hour cadence. New findings, research and work outcomes become evidence for the next selected cycle.'),el('p','muted','This flow view reads saved state every 15 seconds while open. It does not start capture, media processing, research, artwork or a new cycle. Those actions retain their existing controls.'),button('Open Dreaming controls & run history',()=>render('dreaming'),true));body.append(loop);}
  async function refresh(morePage=false){if(loading)return;loading=true;clearTimeout(flowRefreshTimer);state.textContent=data?'Checking for updated cycle results…':'Reading capability order and saved cycles…';reload.disabled=true;selector.disabled=true;try{

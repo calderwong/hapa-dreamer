@@ -453,3 +453,14 @@ flowchart and readable input → work → output table. Select a saved cycle for
 actual states, dependencies, holds and linked outputs. The view refreshes every
 15 seconds while open and offers manual refresh; opening it starts no work.
 API/CLI share the same map. [Execution flow](docs/EXECUTION_FLOW.md).
+
+### Readable visual hierarchy
+
+The November 6 visual facelift increases reading type, separates page/panel/detail
+surfaces, and gives tables clearer headers and row rhythm. Category color identifies
+media (violet), history/Lore/Cards (rose), repositories/Truth (blue), work (gold)
+and coordination (cyan); labels remain present. Execution details group workflow,
+inputs, outputs, execution mode and limitations, with a distinct action area.
+Status chips remain separate from category color. Desktop and single-column narrow
+details preserve the existing readers, controls and updates.
+[Design audit](docs/audits/2026-11-06-visual-hierarchy.md).
