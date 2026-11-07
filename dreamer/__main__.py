@@ -13,6 +13,7 @@ def main():
     parser.add_argument('--data',default=str(Path(__file__).resolve().parents[1]/'data'))
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('coverage');sub.add_parser('watch-schedules')
+    p=sub.add_parser('execution-flow');p.add_argument('--run',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=30)
     p=sub.add_parser('metrics');p.add_argument('--group')
     p=sub.add_parser('repository-assessments')
     for key in ['query','origin','protocol','documentation','path']:p.add_argument('--'+key,default='')
@@ -115,6 +116,9 @@ def main():
             if not token.exists():
                 fd=os.open(str(token),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
                 with os.fdopen(fd,'w') as f:f.write(secrets.token_urlsafe(48)+'\n')
+        elif cmd=='execution-flow':
+            from .execution_flow import view
+            result=view(app,args.run,args.after,args.limit)
         elif cmd=='repository-assessments':
             from .repository_assessment import read
             result=read(app,args.query,args.origin,args.protocol,args.documentation,args.after,args.limit,args.path or None)

@@ -445,3 +445,11 @@ Read-only API: `GET /v1/dreamer/repository-assessments` with `q`, `origin`,
 CLI: `python -m dreamer repository-assessments --query NAME` and
 `--path /absolute/repository/path`. Both read the same saved evidence as the UI.
 See [definitions and inspection scope](docs/REPOSITORY_ASSESSMENT.md).
+
+### Dreamer execution map
+
+**Execution flow** shows all twelve capabilities in engine order, with a clickable
+flowchart and readable input → work → output table. Select a saved cycle for its
+actual states, dependencies, holds and linked outputs. The view refreshes every
+15 seconds while open and offers manual refresh; opening it starts no work.
+API/CLI share the same map. [Execution flow](docs/EXECUTION_FLOW.md).

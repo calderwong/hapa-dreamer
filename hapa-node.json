@@ -24,7 +24,8 @@
     "Inspect finite capture and Photos/video acquisition outcomes with source-owned controls",
     "Compare saved Card designs/prompts/model plans and inspect native origin/publication separately",
     "Check saved source changes with finite watches and persistent pause/cancel",
-    "Classify repositories by UI/CLI/API protocol evidence, Hapa Brewed/Forked/Integrated origin, and documentation coverage"
+    "Classify repositories by UI/CLI/API protocol evidence, Hapa Brewed/Forked/Integrated origin, and documentation coverage",
+    "Explore Dreamer execution order, capability inputs/outputs and saved-cycle dependencies"
   ],
   "non_goals": [
     "Replace native media or turn custody",
@@ -64,7 +65,8 @@
     "docs/DASHBOARD_ACCEPTANCE.md",
     "docs/METRICS.md",
     "docs/REPOSITORY_CENSUS.md",
-    "docs/REPOSITORY_ASSESSMENT.md"
+    "docs/REPOSITORY_ASSESSMENT.md",
+    "docs/EXECUTION_FLOW.md"
   ],
   "interfaces": {
     "ui": {
