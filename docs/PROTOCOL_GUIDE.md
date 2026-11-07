@@ -75,3 +75,74 @@ articles and paged source reads. The 13 affected metric cases also pass. Live
 browser checks verified composition, filters (190 creative references), search,
 full source reading and the 390px layout without horizontal overflow. Desktop
 layout and quiet focus behavior were inspected; human design acceptance is separate.
+
+## Top-level Hapa Protocols — November 7, 2026
+
+**Hapa Protocols** is now a first-class navigation destination. Overview's Protocols
+measurement links here. The master sweep is integrated into Dreamer, alongside
+its existing indexed article reader; the standalone research HTML is no longer
+the primary app experience.
+
+The view separates counting units:
+
+- **Source records** are occurrences in the requested Avatar Builder, Dev Proto,
+  Second Brain and Wiki sweep, including saved subscriber projections and media
+  variants. They are not unique adopted standards.
+- **Named families** group related normalized names and reviewed aliases for
+  browsing. Grouping retains original titles, native identities and source state;
+  it neither merges records nor establishes semantic equivalence.
+- **Reviewed entries** have authored purpose/application summaries. The complete
+  catalog additionally retains source-stated applications, clearly labeled
+  category-based suggestions, and explicit missing-purpose cases.
+
+Find & apply defaults to the reviewed guide. All families remain searchable by
+name, alias, purpose and application, with role, application-area, source and
+sort controls, complete pagination and immediate family detail. Detail includes
+source-specific descriptions, aliases, declared types, recorded state, digests
+and native references. Deleted subscriber observations are not claims that a
+native Card is deleted. Inventory & coverage supplies role and application-area
+charts, per-source counts, application-basis counts and overlapping diagnostic
+signals. Redundancy & naming embeds the complete reviewed comparison tables and
+recommendations. The indexed reader retains the narrower Second Brain registry
+and its genuine measurement history.
+
+### Freshness and scope
+
+The four-owner research edition is read from the existing private registered
+artifact `../outputs/hapa-protocol-master/master.json`; it is not copied into
+another database or bundled with public source. The page checks this completed
+edition every 15 seconds while open, with a manual check. File changes invalidate
+the bounded cache; changed content returns a new digest. No new native sweep,
+worker or schedule is launched by opening/checking the view. The completed sweep
+time and current check time are separately displayed. Source collection remains
+the deliberate workflow documented beside the artifact. This limitation is
+visible; automatic all-source recollection is not claimed.
+
+The independent Second Brain registry continues under the existing metadata
+observer. While its reader is open, new measurements update without resetting
+focused search controls. A failed inventory read leaves the displayed edition
+visible with an error; absence does not become zero. No invented historical
+series is drawn for the one completed master edition.
+
+One in-flight UI check, one successor timer, and an active-view token bound
+polling to the current view. Manual checks cancel the pending timer. Navigation
+cancels it; polling never starts a process or opens a window. The server reads at
+most 24 MiB for the master and 128 KiB for review text; API pages contain at most
+100 families or source representations. Every source membership must reconcile
+and occur in exactly one presentation family. The master artifact remains private.
+
+### Shared interfaces
+
+- `GET /v1/dreamer/protocols/inventory?watermark=…`: totals, counting scope,
+  role/category/source breakdowns, collection coverage and completed edition.
+- `GET /v1/dreamer/protocols/families`: `q`, `role`, `category`, `reviewed=yes`,
+  `source`, `flag`, `order=priority|title|records`, `after`, `limit`.
+  `flag=multiple-records` selects all families with more than one occurrence.
+- The same family endpoint with `id=HP-…` pages source representations.
+  A supplied old `watermark` refuses mixed-edition pagination.
+- `GET /v1/dreamer/protocols/review`: the existing authored naming/overlap review.
+- CLI: `python -B -m dreamer protocols`, `protocols --review`, and
+  `protocol-families` with the same named flags.
+
+These are authenticated, read-only views of fixed registered artifacts. Family
+IDs cannot request arbitrary files. Original source readers and histories remain.

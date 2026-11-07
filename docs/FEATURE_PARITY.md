@@ -43,3 +43,7 @@ reports the number of technical/empty entries, and the original reader remains
 visible. Search text scans use bounded continuation, not a new corpus mirror.
 
 Attention / coverage: Ecosystem Truth and saved R8/context readers ↔ `truth-overview`, `whole-coverage [--run ID] [--after N]` ↔ `/v1/dreamer/truth/overview`, `/truth/coverage`, `/truth/selection`. All share the native read projections; reconciliation persists through the shared cycle domain.
+
+## Hapa Protocols master inventory
+
+Top-level UI: Hapa Protocols → Find & apply / Inventory & coverage / Redundancy & naming. Shared read-only APIs: `/v1/dreamer/protocols/inventory`, `/families`, `/review`. CLI: `protocols`, `protocols --review`, `protocol-families`. The existing indexed article reader remains available. See [protocol definitions and freshness](PROTOCOL_GUIDE.md).

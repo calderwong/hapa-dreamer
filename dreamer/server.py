@@ -53,6 +53,8 @@ STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
 STATIC['/human.js']=('human.js','text/javascript; charset=utf-8')
 STATIC['/human.css']=('human.css','text/css; charset=utf-8')
 STATIC['/metrics-series.js']=('metrics-series.js','text/javascript; charset=utf-8')
+STATIC['/protocol-inventory.js']=('protocol-inventory.js','text/javascript; charset=utf-8')
+STATIC['/protocol-inventory.css']=('protocol-inventory.css','text/css; charset=utf-8')
 STATIC['/protocol-guide.js']=('protocol-guide.js','text/javascript; charset=utf-8')
 STATIC['/protocol-guide.css']=('protocol-guide.css','text/css; charset=utf-8')
 STATIC['/metrics-ecosystem.js']=('metrics-ecosystem.js','text/javascript; charset=utf-8')
@@ -194,6 +196,15 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/repository-assessments':
                     from .repository_assessment import read as read_assessments
                     result=read_assessments(app,param('q'),param('origin'),param('protocol'),param('documentation'),int(param('after','0')),int(param('limit','50')),param('path') or None)
+                elif path=='/v1/dreamer/protocols/inventory':
+                    from .protocol_inventory import overview
+                    result=overview(param('watermark'))
+                elif path=='/v1/dreamer/protocols/families':
+                    from .protocol_inventory import catalog
+                    result=catalog(**{k:param(k) for k in ['q','role','category','reviewed','flag','source','id','watermark']},order=param('order','priority'),after=int(param('after','0')),limit=int(param('limit','24')))
+                elif path=='/v1/dreamer/protocols/review':
+                    from .protocol_inventory import review
+                    result=review()
                 elif path=='/v1/dreamer/protocols/article':
                     from .protocol_guide import article
                     result=article(app,param('id'),int(param('offset','0')))

@@ -6,6 +6,14 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 7 — Hapa Protocols
+
+**Hapa Protocols** is a top-level menu. Browse the four-source master by purpose,
+role and priority; compare source records with named families and reviewed guidance;
+open source-specific details and the redundancy/naming review. The narrower indexed
+article reader and history remain available. Completed-sweep freshness and automatic
+registry measurement are labeled separately. [Definitions and interfaces](docs/PROTOCOL_GUIDE.md#top-level-hapa-protocols--november-7-2026).
+
 ## November 7 — investigated repository origins
 
 The current458-location Hapa inventory and broader663-location assessment catalog

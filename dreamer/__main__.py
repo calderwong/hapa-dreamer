@@ -14,6 +14,10 @@ def main():
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('coverage');sub.add_parser('watch-schedules')
     p=sub.add_parser('execution-flow');p.add_argument('--run',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=30)
+    p=sub.add_parser('protocols');p.add_argument('--review',action='store_true')
+    p=sub.add_parser('protocol-families')
+    for key in ['q','role','category','reviewed','flag','source','id','watermark']:p.add_argument('--'+key,default='')
+    p.add_argument('--order',default='priority');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=24)
     p=sub.add_parser('protocol-article');p.add_argument('id');p.add_argument('--offset',type=int,default=0)
     p=sub.add_parser('metrics');p.add_argument('--group')
     p=sub.add_parser('node-status');p.add_argument('--path',default='')
@@ -133,6 +137,12 @@ def main():
         elif cmd=='repository-assessments':
             from .repository_assessment import read
             result=read(app,args.query,args.origin,args.protocol,args.documentation,args.after,args.limit,args.path or None)
+        elif cmd=='protocols':
+            from .protocol_inventory import overview, review
+            result=review() if args.review else overview()
+        elif cmd=='protocol-families':
+            from .protocol_inventory import catalog
+            result=catalog(**{k:getattr(args,k) for k in ['q','role','category','reviewed','flag','source','id','watermark','order','after','limit']})
         elif cmd=='protocol-article':
             from .protocol_guide import article
             result=article(app,args.id,args.offset)
