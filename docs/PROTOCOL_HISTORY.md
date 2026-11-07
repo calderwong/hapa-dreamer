@@ -88,3 +88,25 @@ protocol tests passed; JavaScript syntax and diff checks passed. Live sources
 resolved the counts above and original attachment. Browser inspection confirms
 real human-message and Volume readers with return navigation. This does not
 qualify other protocols' origins or establish human acceptance of the full app.
+
+## Source origins and backlinks — November 7
+
+Each source occurrence now explains its owner and role: Wiki document, Builder
+Card, Dev Proto documentation/Card/Atlas projection, or Second Brain article,
+Card or source file. **Where this source comes from** shows the exact file or
+database/record selector, the inventory route, and buttons to read the stored
+source and any resolved native source. Full readers retain source-origin and
+protocol backlinks. Original documents, mirrors and indexed representations
+remain separate; the record count is not a count of independent protocols.
+
+History evidence has **Source origin & capture**, using the existing live
+Ledger/Second Brain readers. It shows original platform, owner, conversation,
+message/ingestion dates and native identity. Second Brain also exposes its
+original capture file and recorded line reference, with links to the captured
+message and surrounding conversation. These are existing saved captures, not
+live remote chat windows. Dreamer-authored guide prose is labeled separately.
+
+This is a static UI enhancement over existing APIs: no new source index, worker,
+service restart or native writes. Verified Wiki origin → complete source → back,
+and attachment → capture file/line → surrounding conversation route; earlier
+backend lineage checks remain valid.

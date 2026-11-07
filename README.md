@@ -29,7 +29,9 @@ separately. Links refresh from native metadata every five minutes while requeste
 Protocol history now attaches reviewed creation/contribution Turns to their
 original messages, attachments, Chapters and Volumes. Start with **Explore a
 traced protocol history** for the May 31 Sequential Pass/Card introduction.
-[Scope, matching and refresh](docs/PROTOCOL_HISTORY.md).
+[Scope, matching and refresh](docs/PROTOCOL_HISTORY.md). Source rows now explain
+their owner and representation, with original-source backlinks; historical evidence
+also exposes its capture file/conversation and separate event/import dates.
 
 ## November 7 — investigated repository origins
 
