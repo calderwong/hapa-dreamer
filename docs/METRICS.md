@@ -331,3 +331,26 @@ See [origin definitions](REPOSITORY_ASSESSMENT.md) and the
 [dated zero-unresolved receipt](audits/2026-11-07-origin-investigation.md).
 The metadata observer remains responsible for refresh; document counts are dated
 observations, not a substitute for the updating app.
+
+## Protocol headline definition and metric navigation — November 7
+
+The Protocols & documentation headline is the number of current Second Brain
+`wiki_articles` rows with `article_type='protocol'`, one per catalog article.
+The registry includes operating guides, agent instructions and documentation
+contracts. It does not count unique standards, individual rules, historical
+revisions, or all protocol-bearing files in the ecosystem. Unindexed material is
+absent; differently registered articles may discuss the same underlying protocol.
+Use the article inspector for the exact titles/slugs.
+
+Documentation files/words are independent measurements from the resumable source
+root scan (.md/.mdx/.rst/.txt), including the Wiki. Copies across distinct roots
+remain counted; nested registered roots are not scanned again through a parent.
+Configured dependency, generated, runtime and archive directories are skipped.
+These are measured file counts, not unique authored documents.
+
+Every overview tile now displays its actual primary measurement label. Metric
+navigation, numeric snapshots and the summary table opt out of automatic node
+annotations: category labels such as Second Brain and Open tasks are not exact
+repository mentions. This fixes an injected chooser taking an eleventh grid cell;
+repository status remains available in actual node readers. No measurement
+definition, stored count, update cadence or historical observation was changed.
