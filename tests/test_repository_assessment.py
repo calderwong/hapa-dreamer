@@ -8,6 +8,30 @@ from dreamer.repository_assessment import advance,read
 from dreamer.repository_assessment import inspect,provenance
 
 class AssessmentTests(unittest.TestCase):
+    def test_natural_ownership_and_manifest_owner_forms(self):
+        for owner in ['Hapa.ai / Calder Wong','Hapa.ai','Calder Wong','HAPA','hapa-example',{'name':'Hapa.ai / Calder Wong'}]:
+            with self.subTest(owner=owner):
+                result=provenance(Path('/x'),[],{'owner':owner},{},'')
+                self.assertEqual(result['category'],'Hapa Brewed · declared')
+        doc='The current Hapa UI prototype is attributed to Hapa.ai / Calder Wong unless a file says otherwise.'
+        self.assertEqual(provenance(Path('/x'),[('README.md',doc,'x')],{},{},'')['category'],'Hapa Brewed · declared')
+
+    def test_project_wrapper_and_component_adaptation_are_distinct(self):
+        doc='A local studio around **SenseNova-6.8-Code2Video**.\nUpstream ownership is preserved.\nThe renderer is adapted from upstream.'
+        result=provenance(Path('/x'),[('README.md',doc,'x')],{},{},'')
+        self.assertEqual(result['category'],'Hapa Integrated');self.assertTrue(result['evidence'])
+        self.assertEqual(provenance(Path('/x'),[('README.md','The renderer is adapted from upstream.','x')],{},{},'')['category'],'Origin unresolved')
+        self.assertEqual(provenance(Path('/x'),[('docs/PROVENANCE.md','This repository is a fork of ExampleEngine.','x')],{},{},'')['category'],'Hapa Forked')
+
+    def test_dependencies_examples_and_negation_do_not_claim_ownership(self):
+        docs=['Uses React and FFmpeg.','This project is not owned by Hapa.','Hapa Example is not owned by Hapa.',
+              '```md\nHapa relationship: Owned\n```',
+              '<!-- HAPA_ECOSYSTEM_CONTEXT_START -->\nHapa relationship: Owned\n<!-- HAPA_ECOSYSTEM_CONTEXT_END -->',
+              'Example: Hapa relationship: Owned', '> Hapa relationship: Owned']
+        for doc in docs:
+            with self.subTest(doc=doc):self.assertEqual(provenance(Path('/x'),[('README.md',doc,'x')],{},{},'')['category'],'Origin unresolved')
+        self.assertEqual(provenance(Path('/x'),[],{'owner':'Third party Hapa integration'},{},'')['category'],'Origin unresolved')
+
     def test_resume_reuses_completed_roots_and_refresh_observes_change(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);app=Dreamer(p/'app');app.store.initialize();c=Census(p/'census',[str(p/'sources')]);c.publish();c.close()

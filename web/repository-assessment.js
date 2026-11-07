@@ -14,6 +14,7 @@ async function repositoryAssessmentDetail(path){
  showDetail('Repository assessment',[el('p','metric-notice','Reading protocol, origin and documentation evidence…')],'Source assessment');
  try{const v=await api('/v1/dreamer/repository-assessments?'+new URLSearchParams({path}));
  const content=[nodeStatusFor(v),el('p','ecosystem-path',v.path),el('p','ecosystem-total',v.origin.category),el('p','',v.origin.basis),el('p','muted',assessmentEvidence(v.origin.evidence)),el('p','',v.protocol_state+' · '+v.documentation_state),el('p','muted','Assessed '+date(v.checked_at)+' · '+(v.revision?'Revision '+v.revision:'No Git revision recorded')+' · '+v.runtime)];
+ if(v.origin.next_action)content.splice(5,0,el('p','metric-notice','To resolve this: '+v.origin.next_action));
  for(const section of ['UI','CLI','API','Shared contract','Documentation']){content.push(el('h3','',section),dataTable(['Requirement','Finding','Source evidence','Next step'],v.checks.filter(c=>c.section===section).map(c=>[c.label,c.state,assessmentEvidence(c.evidence),c.next_action])));}
  content.push(el('h3','','Inspection coverage'),el('p','',v.coverage.files_read+' files read · '+v.coverage.code_files+' code files · '+v.coverage.documents+' documents'),el('p','muted',v.coverage.scope));
  if(v.coverage.truncated_files.length)content.push(fold('Files read only in part ('+v.coverage.truncated_files.length+')',dataTable(['File'],v.coverage.truncated_files.map(f=>[f]))));

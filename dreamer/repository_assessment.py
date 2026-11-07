@@ -11,7 +11,7 @@ from datetime import datetime,timezone
 from .repository_census import Census,git_metadata
 from .metrics_files import SKIP,CODE
 
-VERSION='protocol-source-assessment-v1'
+VERSION='protocol-source-assessment-v2'
 STANDARD=Path('/Users/calderwong/Desktop/hapa/docs/HAPA_PROTOCOL_STANDARDS.md')
 PROVENANCE=STANDARD.with_name('UPSTREAM_PROVENANCE.md')
 DOC_NAMES=re.compile(r'readme|agents|interface|parity|protocol|upstream|provenance|ownership|architecture|security|privacy|quickstart|runbook|verification|release_review|implementation_status|build_scope|documentation|^index\.',re.I)
@@ -56,7 +56,8 @@ DOC_COMPILED={key:re.compile(pattern,re.I|re.M) for key,_,pattern in DOC_RULES}
 
 def now():return datetime.now(timezone.utc).isoformat()
 def evidence(path,text,match,digest):
-    return {'file':path,'line':text.count('\n',0,match.start())+1,'read_sha256':digest,'signal':match.group(0)[:140]}
+    value=match.group(0);start=match.start()+len(value)-len(value.lstrip())
+    return {'file':path,'line':text.count('\n',0,start)+1,'read_sha256':digest,'signal':value.strip()[:140]}
 
 def candidates(root):
     """Entrypoints/contracts, not dependencies, generated content or arbitrary data."""
@@ -82,14 +83,47 @@ def candidates(root):
             elif p.suffix.lower() in CODE and (ENTRY_NAMES.search(p.name) or p.suffix.lower()=='.swift' or any(v in {'web','ui','frontend','static','public'} for v in p.relative_to(root).parts)):result.append(p)
     return sorted(set(result),key=lambda p:(p.name.lower()!='readme.md',p.name!='hapa-node.json',p.suffix not in {'.md','.rst'},str(p))),errors
 
-def provenance(root,documents,manifest,git,register):
-    statements=[]
+def hapa_owner(value):
+    """Owner declarations, not project names or a publisher's remote."""
+    if isinstance(value,dict):return any(hapa_owner(value.get(k)) for k in ('name','id','organization'))
+    if not isinstance(value,str):return False
+    return bool(re.fullmatch(r'\s*(?:hapa(?:\.ai)?(?:\s*/\s*Calder\s+Wong)?|Calder\s+Wong|hapa-[\w-]+)\s*',value,re.I))
+
+def origin_documents(documents):
+    """Repository-level prose; omit boilerplate, examples and fenced commands."""
     for rel,text,digest in documents:
-        if rel.lower() not in {'readme.md','readme.rst','notice','ownership.md','docs/ownership.md'}:continue
+        path=Path(rel.lower())
+        if path.parent not in (Path('.'),Path('docs')):continue
+        if not re.fullmatch(r'(?:readme(?:\.(?:md|mdx|rst|txt))?|notice|(?:upstream[_-])?provenance\.md|(?:upstream|ownership|attribution)\.md)',path.name):continue
+        # Preserve newlines so source line numbers still refer to original bytes.
+        blank=lambda m:re.sub(r'[^\n]',' ',m[0])
+        prose=re.sub(r'<!-- HAPA_ECOSYSTEM_CONTEXT_START -->.*?<!-- HAPA_ECOSYSTEM_CONTEXT_END -->',blank,text,flags=re.S)
+        prose=re.sub(r'^\s*(`{3,}|~{3,})[^\n]*\n.*?^\s*\1\s*$',blank,prose,flags=re.M|re.S)
+        prose=re.sub(r'^[ \t]*(?:>|(?:for )?example\b)[^\n]*',blank,prose,flags=re.M|re.I)
+        # Ignore Markdown emphasis without changing offsets.
+        prose=re.sub(r'[*_]', ' ',prose)
+        yield rel,prose,digest
+
+def provenance(root,documents,manifest,git,register):
+    statements=[];owned=[];integrated=[];forked=[];hints=[]
+    for rel,text,digest in origin_documents(documents):
         m=re.search(r'Hapa relationship\s*:\s*[*_ ]*(Owned|Adapted(?:\s*\+\s*Integrated)?(?: design)?|Integrated|Upstream)',text,re.I)
         if m:statements.append((m[1].lower(),evidence(rel,text,m,digest)))
         m=re.search(r'\b(?:original Hapa|Hapa.brewed|Hapa.authored)\s+(?:application|implementation|project|tool|work|code)\b',text,re.I)
         if m:statements.append(('owned',evidence(rel,text,m,digest)))
+        # Require the statement's subject to be this project, not an arbitrary
+        # credited dependency. Ownership and original authorship remain separate.
+        subject=r'(?:(?:this|the current)\s+(?:Hapa\s+)?(?:[\w-]+\s+){0,3}(?:project|prototype|application|app|tool|studio|repository|implementation)|Hapa(?:[ -](?!(?:is|was|not|never|may|could|should)\b)[\w-]+){0,6})'
+        m=re.search(subject+r'\s+(?:is\s+)?(?:attributed to|owned by|authored by|developed by|created by|built by)\s+(?:Hapa(?:\.ai)?(?:\s*/\s*Calder\s+Wong)?|Calder\s+Wong)\b',text,re.I)
+        if m:owned.append(evidence(rel,text,m,digest))
+        # A model studio/wrapper is an integration; a copied component alone is
+        # not evidence that the entire repository is a fork.
+        m=re.search(r'(?:^|\n|[.!?]\s+)(?:[Aa] |[Aa]n |[Tt]his (?:project|app|studio) is (?:an? )?|[Hh]apa[\w -]{0,60} is (?:an? )?)(?:local\s+|Hapa\s+)?(?:studio|wrapper|adapter|integration|frontend|front-end)\s+(?:around|for|over|built on|based on)\s+[^\n]{3,120}',text)
+        if m and re.search(r'\bupstream\b|https://github\.com/',text,re.I):integrated.append(evidence(rel,text,m,digest))
+        m=re.search(r'(?:^|\n|[.!?]\s+)(?:[Tt]his (?:repository|project|app)|[Hh]apa[\w -]{0,60})\s+is\s+(?:an?\s+)?(?:modified\s+)?fork\s+of\s+[^\n.]{3,120}',text)
+        if m:forked.append(evidence(rel,text,m,digest))
+        m=re.search(r'\b(?:upstream|fork(?:ed)?|attribut(?:ed|ion)|ownership)\b',text,re.I)
+        if m:hints.append(evidence(rel,text,m,digest))
     # The central register is matched by exact repository URL, never a similar name.
     remotes={v.lower().rstrip('/') for v in git.get('remotes',[])};registry=[]
     for no,line in enumerate(register.splitlines(),1):
@@ -116,12 +150,17 @@ def provenance(root,documents,manifest,git,register):
         return {'category':'Hapa Forked','basis':'Git declares an upstream remote alongside a Hapa publication remote; local changes are not attributed automatically','evidence':[{'file':str(Path(git.get('common_directory') or root/'.git')/'config'),'line':1,'signal':'Hapa publication + explicit upstream remote'}]}
     if manifest.get('upstream'):
         return {'category':'Hapa Integrated','basis':'Manifest declares an upstream dependency; fork status is not established','evidence':[{'file':'hapa-node.json','line':1,'signal':'upstream declaration'}]}
+    if forked:return {'category':'Hapa Forked','basis':'Repository prose declares this project is a fork; component ownership remains with its credited authors.','evidence':forked,'method':'repository declaration'}
+    if integrated:return {'category':'Hapa Integrated','basis':'Repository prose describes a wrapper/studio around upstream work. Hapa application work and credited upstream components remain distinct; this does not classify the whole project as a fork.','evidence':integrated,'method':'repository declaration'}
     owner=manifest.get('owner') or manifest.get('owner_id')
-    if owner and (str(owner).lower()=='hapa' or str(owner).startswith('hapa-')):
-        return {'category':'Hapa Brewed · declared','basis':'Manifest declares a Hapa-owned node; original authorship has not been independently established','evidence':[{'file':'hapa-node.json','line':1,'signal':'owner: '+str(owner)}]}
+    if hapa_owner(owner):owned.append({'file':'hapa-node.json','line':1,'signal':'owner: '+str(owner)})
+    if owned:return {'category':'Hapa Brewed · declared','basis':'Repository documentation or manifest attributes this project to Hapa / Calder Wong. This is declared ownership, not independent proof that every component is original.','evidence':owned,'method':'ownership declaration'}
     if remotes and all('/calderwong/' not in r and '/paramation-group1/' not in r and 'hapa' not in r for r in remotes):
         return {'category':'Upstream','basis':'Repository remotes point to external publishers; local Hapa modifications, if any, are not independently attributed','evidence':[{'file':str(Path(git.get('common_directory') or root/'.git')/'config'),'line':1,'signal':r} for r in sorted(remotes)]}
-    return {'category':'Origin unresolved','basis':'No explicit repository-level relationship found. A Hapa name or publication remote alone does not establish original authorship.','evidence':[]}
+    return {'category':'Origin unresolved','basis':'Origin hints need repository-level review; no supported ownership/fork/integration declaration was recognized.' if hints else 'No supported origin declaration was found in the inspected repository documents or manifest. Source and Git-history investigation is still pending, not proven impossible.',
+            'evidence':hints[:4],'reason':'origin_hints_need_review' if hints else 'declaration_not_found',
+            'next_action':'Review the cited attribution in context and inspect native history to establish this project’s relationship.' if hints else 'Inspect project creation/history and upstream relationships; record the supported ownership or adaptation, with source references.',
+            'method':'declaration scan; no Git-history investigation'}
 
 def inspect(root,name=None):
     root=Path(root);files,errors=candidates(root);hits={};dhits={};documents=[];manifest={};scanned=0;truncated=[];fingerprint=hashlib.sha256();code_count=0;doc_count=0
@@ -153,6 +192,8 @@ def inspect(root,name=None):
     try:register=PROVENANCE.read_text()
     except OSError:register=''
     origin=provenance(root,documents,manifest,git,register)
+    if origin['category']=='Origin unresolved' and (errors or truncated):
+        origin.update(reason='inspection_incomplete',basis='Origin inspection was incomplete because source files were unreadable or truncated. This is an inspection gap, not a finding of ambiguous ownership.',next_action='Resolve the listed read/truncation gaps, then inspect the remaining source/history evidence.')
     checks=[]
     for key,section,label,_ in RULES:checks.append({'id':key,'section':section,'label':label,'state':'Source indicator' if key in hits else 'Not established','evidence':[hits[key]] if key in hits else [],'next_action':'Verify actual behavior and parity' if key in hits else 'Locate the implementation or add the required surface'})
     for key,label,_ in DOC_RULES:checks.append({'id':key,'section':'Documentation','label':label,'state':'Documented indicator' if key in dhits else 'Not established','evidence':[dhits[key]] if key in dhits else [],'next_action':'Review accuracy against the implementation' if key in dhits else 'Add a substantive section or link to the owning document'})
@@ -179,7 +220,12 @@ def advance(app,inventory,seconds=.5):
     from .metrics import config
     cfg=config(app)
     if not cfg.get('repository_census_root'):return False
-    with app.store.connect() as db:
+    with app.store.connect(write=True) as db:
+        version=db.execute("SELECT value FROM meta WHERE key='repository_assessment_version'").fetchone()
+        if not version or version[0]!=VERSION:
+            app.store.admit_storage(db)
+            db.execute("INSERT OR REPLACE INTO meta VALUES('repository_assessment_version',?)",(VERSION,))
+            db.execute("INSERT OR REPLACE INTO meta VALUES('repository_assessment_refresh_at',?)",(now(),))
         r=db.execute("SELECT value FROM meta WHERE key='repository_assessment_refresh_at'").fetchone();refresh_at=r[0] if r else ''
     try:c=Census(cfg['repository_census_root'])
     except BlockingIOError:return True

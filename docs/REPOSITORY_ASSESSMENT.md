@@ -123,3 +123,30 @@ the latest saved measurement; the existing observer/assessment cadence and
 node is referenced. Its separate read-only Git/GitHub observer supplies publication,
 branch comparison and dirty-file state. It does not turn structural source checks
 into a compliance certification or replace the six-hour assessment cadence.
+
+## November 7 — recognize actual attribution, not magic wording
+
+Assessment version2 accepts Hapa.ai / Calder Wong, Calder Wong, Hapa and
+Hapa-owned node identifiers in native owner fields, including structured names.
+Repository prose can declare ownership, a project-level fork or a wrapper/studio
+around named upstream work. README variants and root/docs ownership, attribution,
+upstream and provenance documents are considered. Source evidence retains the
+file, line and digest. An ownership declaration is still labeled declared; it
+does not prove every dependency or component was originally written for Hapa.
+
+A studio around an upstream model can be Integrated while containing an adapted
+renderer. That component does not make the whole repository a fork. Ordinary
+dependency mentions, negated ownership, quoted examples, fenced commands and
+shared ecosystem boilerplate do not establish project authorship. Explicit
+relationship declarations and exact-register associations retain precedence.
+
+Unresolved origins now distinguish unsupported declarations, hints needing
+context/history review, and incomplete file inspection. Detail shows the next
+action rather than implying an exhaustive investigation failed. This remains a
+declaration scan; source/Git-history investigation underDRM58 remains unfinished.
+
+The classifier-version change requests one refresh through the existing owner.
+Per-root commits preserve progress across interruption; completed new-version
+roots are not restarted on every pickup. No new scheduler, repository execution,
+Git fetch, GUI launch or media copy. Existing census storage ceilings remain.
+The deployed maintenance replacement uses one managed background service.
