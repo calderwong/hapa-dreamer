@@ -14,6 +14,12 @@ open source-specific details and the redundancy/naming review. The narrower inde
 article reader and history remain available. Completed-sweep freshness and automatic
 registry measurement are labeled separately. [Definitions and interfaces](docs/PROTOCOL_GUIDE.md#top-level-hapa-protocols--november-7-2026).
 
+The 106 reviewed entries now include practical guides with steps, worked examples,
+outcomes and exceptions (19,599 authored words). Open an entry to read its guide
+and complete available original sources. Search includes guide text; remaining
+families retain explicit source-derived status. New guide editions update through
+the existing refresh path.
+
 ## November 7 — investigated repository origins
 
 The current458-location Hapa inventory and broader663-location assessment catalog

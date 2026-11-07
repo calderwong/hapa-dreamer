@@ -47,3 +47,16 @@ Attention / coverage: Ecosystem Truth and saved R8/context readers ↔ `truth-ov
 ## Hapa Protocols master inventory
 
 Top-level UI: Hapa Protocols → Find & apply / Inventory & coverage / Redundancy & naming. Shared read-only APIs: `/v1/dreamer/protocols/inventory`, `/families`, `/review`. CLI: `protocols`, `protocols --review`, `protocol-families`. The existing indexed article reader remains available. See [protocol definitions and freshness](PROTOCOL_GUIDE.md).
+
+### Expanded protocol guidance and exact sources — November 7
+
+| Behavior | UI | API | CLI |
+| --- | --- | --- | --- |
+| Practical guide, steps and worked example | Hapa Protocols → entry | `/v1/dreamer/protocols/families?id=...` | `protocol-families --id ...` |
+| Search guide content | Find & apply search | families `q` | `protocol-families --q ...` |
+| Read original document/Card text | Read complete source / per-representation reader | `/v1/dreamer/protocols/source` | `protocol-source` |
+| Guide coverage and freshness | Practical guides tile; guide/source revision notes | inventory `stats`, `guide_edition` | `protocols` |
+
+Guide text is authored interpretation; examples are illustrative. Source reading
+retains original owner authority and digest-guarded continuation. No new native
+pipeline or generation action is introduced.

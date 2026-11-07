@@ -208,6 +208,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/protocols/article':
                     from .protocol_guide import article
                     result=article(app,param('id'),int(param('offset','0')))
+                elif path=='/v1/dreamer/protocols/source':
+                    from .protocol_sources import source
+                    result=source(param('id'),int(param('ordinal','0')),param('resolved')=='1',int(param('offset','0')),param('digest'),param('watermark'))
                 elif path=='/v1/dreamer/metrics/entity':result=metrics.entity_history(app,param('group'),param('id'))
                 elif path=='/v1/dreamer/metrics':
                     result=metrics.get(app,param('group') or None,param('q'),int(param('after','0')),int(param('limit','50')))
@@ -325,7 +328,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/history/verify':result=app.store.verify_history()
                 elif path=='/v1/dreamer/docs':
                     name=param('name','README.md')
-                    allowed={'docs/NODE_STATUS.md','docs/EXECUTION_FLOW.md','docs/REPOSITORY_ASSESSMENT.md','docs/REPOSITORY_CENSUS.md','docs/METRICS.md','docs/RELEASE_REVIEW.md','docs/FEATURE_PARITY.md','docs/WATCHES.md','docs/RUN_TELEMETRY.md','docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_CUSTODY.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
+                    allowed={'docs/NODE_STATUS.md','docs/PROTOCOL_GUIDE.md','docs/EXECUTION_FLOW.md','docs/REPOSITORY_ASSESSMENT.md','docs/REPOSITORY_CENSUS.md','docs/METRICS.md','docs/RELEASE_REVIEW.md','docs/FEATURE_PARITY.md','docs/WATCHES.md','docs/RUN_TELEMETRY.md','docs/MEDIA.md','docs/CAPTURE.md','docs/CARD_EXECUTION.md','docs/CARD_CONTROLS.md','docs/CARD_CUSTODY.md','docs/CARD_COMPARISON.md','docs/ARTWORK.md','docs/NATIVE_CARDS.md','docs/CARD_OWNER.md','docs/CYCLES.md','docs/ARCHITECTURE.md','docs/OVERVIEW.md','README.md','AGENTS.md','docs/BUILD_SCOPE.md','docs/REQUIREMENTS.md','docs/DASHBOARD_DESIGN.md','docs/IMPLEMENTATION_STATUS.md','docs/TRUTH.md','docs/INTENTIONS.md','docs/WORK.md','docs/CONTEXT.md','docs/SOURCE_READING.md','docs/FINITE_REVIEW.md','docs/VISIBILITY.md','docs/SEMANTIC_HISTORY.md','docs/STORY_RESEARCH.md','docs/RESEARCH_EXECUTION.md','docs/KNOWLEDGE_DELIVERY.md','docs/LINEAGE.md','docs/BOARD_DELIVERY.md','docs/DISCOVERY.md','docs/NARRATIVE.md'}
                     if name not in allowed:raise Refusal('unknown_document','Document is not registered.',404)
                     result={'name':name,'text':(APP_ROOT/name).read_text()}
                 else:raise Refusal('not_found','Unknown route.',404)

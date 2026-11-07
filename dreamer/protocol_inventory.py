@@ -19,7 +19,10 @@ def _load():
     path = ROOT / 'master.json'
     try:
         stat = path.stat()
-        stamp = (str(path), stat.st_mtime_ns, stat.st_size, stat.st_ino)
+        guide_path = ROOT / 'guides.json'
+        guide_stat = guide_path.stat() if guide_path.exists() else None
+        stamp = (str(path), stat.st_mtime_ns, stat.st_size, stat.st_ino,
+                 (guide_stat.st_mtime_ns, guide_stat.st_size, guide_stat.st_ino) if guide_stat else None)
         if _cache and _cache[0] == stamp:
             return _cache[1]
         if stat.st_size > MAX_BYTES:
@@ -43,7 +46,28 @@ def _load():
             occurrences.update(indices)
         if len(rows) != doc['stats']['catalog_families'] or len(occurrences) != doc['stats']['source_observations']:
             raise ValueError('Edition totals do not reconcile.')
-        doc['watermark'] = sha256(raw).hexdigest()
+        guide_raw = b''
+        guidebook = {'guides': [], 'authored_at': None, 'scope': 'Expanded guides have not been loaded.'}
+        if guide_stat:
+            if guide_stat.st_size > 2*1024*1024:
+                raise ValueError('Expanded guides exceed the 2 MiB read budget.')
+            with guide_path.open('rb') as stream:
+                guide_raw = stream.read(2*1024*1024+1)
+            if len(guide_raw) > 2*1024*1024:
+                raise ValueError('Expanded guides changed beyond the read budget.')
+            guidebook = json.loads(guide_raw)
+            if guidebook.get('schema') != 'hapa.protocol-guides/v1':
+                raise ValueError('Unsupported guide edition.')
+        guides = {}
+        for guide in guidebook['guides']:
+            key = guide['catalog_id']
+            if key not in ids or key in guides or not isinstance(guide['body_md'], str):
+                raise ValueError('Guide identity or body is invalid.')
+            guides[key] = {**guide, 'words': len(guide['body_md'].split())}
+        doc['guides'] = guides
+        doc['guide_edition'] = {k:v for k,v in guidebook.items() if k != 'guides'}
+        doc['guide_edition']['inventory_changed_since_authoring'] = bool(guide_raw and guidebook.get('master_sha256') != sha256(raw).hexdigest())
+        doc['watermark'] = sha256(raw + b'\0' + guide_raw).hexdigest()
         _cache = (stamp, doc)
         return doc
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -70,9 +94,10 @@ def overview(watermark=''):
     stats = dict(doc['stats'])
     stats.update(catalog_families=len(rows), source_observations=sum(sources.values()),
                  reviewed_syntheses=sum(r['review']=='Reviewed synthesis' for r in rows),
+                 expanded_guides=len(doc['guides']), guide_words=sum(g['words'] for g in doc['guides'].values()),
                  role_counts=dict(roles), repeated_families=sum(r['source_count']>1 for r in rows))
     return {'watermark': doc['watermark'], 'as_of': doc['as_of'], 'scope': doc['scope'],
-            'grouping': doc['grouping'], 'stats': stats, 'categories': dict(categories),
+            'grouping': doc['grouping'], 'stats': stats, 'categories': dict(categories), 'guide_edition':doc['guide_edition'],
             'sources': dict(sources), 'owners': [{'name': k, 'records': v, 'families': owner_families[k]} for k,v in owners.items()],
             'coverage': doc['coverage'], 'refresh': 'Reads the latest completed four-source sweep. Checks for a new edition every 15 seconds while this view is open. Native source collection is a deliberate sweep, not performed by this page.'}
 
@@ -88,6 +113,7 @@ def catalog(q='', role='', category='', reviewed='', flag='', source='', order='
         if row is None:
             raise Refusal('protocol_family_missing','That family is absent from the current inventory.',404)
         return {**{k:v for k,v in row.items() if k not in ('record_details','record_indices')},
+                'guide': doc['guides'].get(id), 'guide_edition':doc['guide_edition'],
                 'records': row['record_details'][after:after+limit],
                 'next': after+limit if after+limit<len(row['record_details']) else None,
                 'as_of':doc['as_of'], 'watermark':doc['watermark']}
@@ -97,10 +123,10 @@ def catalog(q='', role='', category='', reviewed='', flag='', source='', order='
                and (not reviewed or (r['review']=='Reviewed synthesis')==(reviewed=='yes'))
                and (not flag or (r['source_count']>1 if flag=='multiple-records' else any(flag.casefold() in s.casefold() for s in r['flags'])))
                and (not source or any(OWNER.get(s,s)==source for s in r['sources']))
-               and (not query or query in ' '.join([r['title'],r['summary'],r['applications'],r['protocol_id'],*r['aliases']]).casefold())]
+               and (not query or query in ' '.join([r['title'],r['summary'],r['applications'],r['protocol_id'],*r['aliases'],doc['guides'].get(r['catalog_id'],{}).get('body_md','')]).casefold())]
     if order=='title': matches=sorted(matches,key=lambda r:r['title'].casefold())
     elif order=='records': matches=sorted(matches,key=lambda r:(-r['source_count'],r['title']))
-    return {'items': [{k:v for k,v in r.items() if k not in ('record_details','record_indices','aliases')} for r in matches[after:after+limit]],
+    return {'items': [{**{k:v for k,v in r.items() if k not in ('record_details','record_indices','aliases')}, 'guide_words':doc['guides'].get(r['catalog_id'],{}).get('words',0)} for r in matches[after:after+limit]],
             'total':len(matches), 'families':len(rows), 'matched_records':sum(r['source_count'] for r in matches),
             'next': after+limit if after+limit<len(matches) else None, 'after':after, 'watermark':doc['watermark']}
 

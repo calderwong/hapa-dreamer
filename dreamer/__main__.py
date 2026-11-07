@@ -19,6 +19,7 @@ def main():
     for key in ['q','role','category','reviewed','flag','source','id','watermark']:p.add_argument('--'+key,default='')
     p.add_argument('--order',default='priority');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=24)
     p=sub.add_parser('protocol-article');p.add_argument('id');p.add_argument('--offset',type=int,default=0)
+    p=sub.add_parser('protocol-source');p.add_argument('id');p.add_argument('--ordinal',type=int,default=0);p.add_argument('--resolved',action='store_true');p.add_argument('--offset',type=int,default=0);p.add_argument('--digest',default='');p.add_argument('--watermark',default='')
     p=sub.add_parser('metrics');p.add_argument('--group')
     p=sub.add_parser('node-status');p.add_argument('--path',default='')
     p=sub.add_parser('node-status-refresh');p.add_argument('--path',required=True)
@@ -146,6 +147,9 @@ def main():
         elif cmd=='protocol-article':
             from .protocol_guide import article
             result=article(app,args.id,args.offset)
+        elif cmd=='protocol-source':
+            from .protocol_sources import source
+            result=source(args.id,args.ordinal,args.resolved,args.offset,args.digest,args.watermark)
         elif cmd.startswith('metrics'):
             from . import metrics
             result=metrics.get(app,args.group) if cmd=='metrics' else metrics.control(app,args.action,args.group) if cmd=='metrics-control' else metrics.collect(app,args.group)
