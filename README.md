@@ -468,3 +468,6 @@ details preserve the existing readers, controls and updates.
 Execution flow also includes a first-time-reader guide: what Hapa and Dreamer
 are, which work is automatic, the purpose and walkthrough of every step,
 illustrative examples, completion evidence and a plain-language glossary.
+The flow's twelve capabilities also have distinct icons, source → work → result
+mini-diagrams, and connected numbered walkthrough cards, with a vertical layout
+on narrow screens. Full notes and saved-cycle output links remain available.

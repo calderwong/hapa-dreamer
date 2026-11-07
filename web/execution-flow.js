@@ -2,19 +2,65 @@
 let flowRefreshTimer;
 const flowStateLabel=s=>({accepted:'Saved for scope',pending:'Pending',held:'Held',not_requested:'Outside this cycle'}[s]||s);
 const flowCategory=s=>({0:['protocol','Turns'],7:['media','Media'],1:['lore','History'],2:['node','Repositories'],8:['node','Truth'],3:['knowledge','Knowledge'],4:['knowledge','Research'],5:['work','Work'],9:['lore','Lore'],10:['lore','Cards'],11:['protocol','Dashboard'],6:['protocol','Context']}[s]);
+// Local line illustrations: paired text supplies meaning and accessible names.
+const dreamerIconPaths={
+ turns:'M4 3h16v12H9l-5 5V3 M8 7h8 M8 11h5',
+ media:'M3 4h18v16H3V4 M3 16l6-6 5 5 3-3 4 4 M16 8h.01',
+ history:'M3 5c3-1 6-1 9 1 3-2 6-2 9-1v15c-3-1-6-1-9 1-3-2-6-2-9-1V5 M12 6v15',
+ repository:'M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 3l-4 18',
+ truth:'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3 M8 12l3 3 5-6',
+ story:'M10 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M2 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M18 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M11 6L5 17 M13 6l6 11 M6 19h12',
+ research:'M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0 M15 15l6 6 M7 10h6 M10 7v6',
+ work:'M3 4h18v17H3V4 M9 4v17 M15 4v17 M5 8h2 M11 8h2 M17 8h2 M5 12h2 M11 12h2',
+ lore:'M4 3h16v18H4V3 M8 3v18 M11 7h5 M11 11h5 M11 15h3',
+ cards:'M6 3h15v17H6V3 M3 7v15h14 M13.5 7l3 4-3 4-3-4 3-4',
+ dashboard:'M3 3h18v14H3V3 M8 21h8 M12 17v4 M7 13V9 M12 13V6 M17 13v-3',
+ context:'M4 3h10l5 5v6 M14 3v5h5 M4 3v18h7 M8 8h2 M8 12h5 M13 18h8 M18 15l3 3-3 3',
+ input:'M4 4h16v16H4V4 M12 3v11 M8 10l4 4 4-4 M7 17h10',
+ output:'M4 10v10h16V10 M12 15V3 M8 7l4-4 4 4',
+ person:'M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0 M4 21v-2a8 8 0 0 1 16 0v2',
+ limit:'M12 3L2 21h20L12 3 M12 9v5 M12 17h.01',
+ purpose:'M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0 M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0 M12 12h.01',
+ steps:'M3 5h2v2H3V5 M9 6h12 M3 11h2v2H3v-2 M9 12h12 M3 17h2v2H3v-2 M9 18h12',
+ example:'M8 16c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7H8 M8 19h8 M10 22h4',
+ complete:'M4 3h16v18H4V3 M8 12l3 3 5-6',
+ arrow:'M3 12h18 M15 6l6 6-6 6',
+ cycle:'M20 8a8 8 0 0 0-14-3L3 8 M3 3v5h5 M4 16a8 8 0 0 0 14 3l3-3 M21 21v-5h-5'
+};
+const dreamerStepIcon=s=>({0:'turns',7:'media',1:'history',2:'repository',8:'truth',3:'story',4:'research',5:'work',9:'lore',10:'cards',11:'dashboard',6:'context'}[s]);
+function dreamerFlowIcon(name){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ for(const [k,v] of Object.entries({viewBox:'0 0 24 24',class:'dreamer-flow-icon','aria-hidden':'true',focusable:'false',fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(k,v);
+ path.setAttribute('d',dreamerIconPaths[name]||dreamerIconPaths.steps);svg.append(path);return svg;
+}
+function dreamerFlowHeading(text,icon){const h=el('h3','flow-illustrated-heading');h.append(dreamerFlowIcon(icon),el('span','',text));return h;}
+const dreamerTransformLabels={
+ 0:['Captured chats','Find useful ideas','Reviewed candidates'],7:['Photos & videos','Preserve & index','Searchable media'],
+ 1:['Turns & Chapters','Compare with goals','History review'],2:['Code & documentation','Inspect implementation','Repository findings'],
+ 8:['Prior views & findings','Compare claims','Updated Truth view'],3:['History & Truth','Connect ideas','Questions & story graph'],
+ 4:['Open questions','Investigate evidence','Research findings'],5:['Boards & findings','Review priorities','Proposed next work'],
+ 9:['Turns, media & lessons','Write & organize','Narrative & Lore'],10:['Reviewed designs','Queue → generate','Artwork & run history'],
+ 11:['Saved results & counts','Update & explain','Searchable dashboard'],6:['Cycle results','Summarize & link','Next-reader briefing']
+};
+function dreamerTransformation(step){
+ const figure=el('figure','capability-transformation');figure.append(el('figcaption','','At a glance · what this capability connects'));
+ const stages=el('ol','transformation-stages'),labels=dreamerTransformLabels[step.step];
+ labels.forEach((text,i)=>{const item=el('li','transformation-stage');item.append(dreamerFlowIcon(['input',dreamerStepIcon(step.step),'output'][i]),el('span','micro',['Source material','Work to perform','Intended result'][i]),el('strong','',text));stages.append(item);});
+ figure.append(stages);return figure;
+}
 function flowDetail(step,data){
  const [tone,category]=flowCategory(step.step),hero=el('div','capability-lead');
- hero.append(el('p','micro',category+' · Execution '+step.order+' of 12 · Requirement R'+step.step),el('p','capability-summary',step.work));
+ hero.append(dreamerFlowIcon(dreamerStepIcon(step.step)),el('p','micro',category+' · Execution '+step.order+' of 12 · Requirement R'+step.step),el('p','capability-summary',step.work));
  const grid=el('div','capability-grid');
  for(const [label,text,kind] of [['01 · Inputs',step.inputs,'input'],['02 · Outputs',step.outputs,'output'],['03 · Who starts the work',step.notes.actor,'mode'],['04 · Current limits',step.limits,'boundary']]){
-  const section=el('section','capability-block '+kind);section.append(el('h3','',label),el('p','',text));grid.append(section);
+  const section=el('section','capability-block '+kind);section.append(dreamerFlowHeading(label,{input:'input',output:'output',mode:'person',boundary:'limit'}[kind]),el('p','',text));grid.append(section);
  }
- const explanation=el('section','capability-explanation');explanation.append(el('h3','','Why this step exists'),el('p','',step.notes.why));
- const walkthrough=el('section','capability-explanation');walkthrough.append(el('h3','','What happens, step by step'));const steps=el('ol','capability-walkthrough');for(const text of step.notes.walkthrough)steps.append(el('li','',text));walkthrough.append(steps);
- const example=el('section','capability-example');example.append(el('h3','','Illustrative example · not a report of this cycle'),el('p','',step.notes.example));
- const result=el('section','capability-explanation');result.append(el('h3','','How to tell what was actually completed'),el('p','',step.notes.complete),el('h3','','Where the result goes next'),el('p','',step.notes.next));
- const items=[hero,explanation,grid,walkthrough,example,result],x=step.execution;
- if(x){const execution=el('section','capability-run');execution.append(el('h3','','Selected cycle'),badge(flowStateLabel(x.state)),el('p','',cycleActionLabels[x.action]||x.action),el('p','muted','Last stage change: '+date(x.updated_at)),el('p','','Depends on: '+(x.depends_on.map(s=>'R'+s+' '+data.steps.find(n=>n.step===s).title).join('; ')||'No explicit stage dependencies.')));
+ const explanation=el('section','capability-explanation');explanation.append(dreamerFlowHeading('Why this step exists','purpose'),el('p','',step.notes.why));
+ const walkthrough=el('section','capability-explanation');walkthrough.append(dreamerFlowHeading('What happens, step by step','steps'));const steps=el('ol','capability-walkthrough');for(const text of step.notes.walkthrough)steps.append(el('li','',text));walkthrough.append(steps);
+ const example=el('section','capability-example');example.append(dreamerFlowHeading('Illustrative example · not a report of this cycle','example'),el('p','',step.notes.example));
+ const result=el('section','capability-explanation');result.append(dreamerFlowHeading('How to tell what was actually completed','complete'),el('p','',step.notes.complete),dreamerFlowHeading('Where the result goes next','arrow'),el('p','',step.notes.next));
+ const items=[hero,dreamerTransformation(step),explanation,grid,walkthrough,example,result],x=step.execution;
+ if(x){const execution=el('section','capability-run');execution.append(dreamerFlowHeading('Selected cycle','cycle'),badge(flowStateLabel(x.state)),el('p','',cycleActionLabels[x.action]||x.action),el('p','muted','Last stage change: '+date(x.updated_at)),el('p','','Depends on: '+(x.depends_on.map(s=>'R'+s+' '+data.steps.find(n=>n.step===s).title).join('; ')||'No explicit stage dependencies.')));
  if(x.state==='pending')execution.append(el('p','',x.dependencies_ready?'Dependencies satisfied. Advancing still requires the cycle’s current controls and any authored inputs.':'Waiting for the listed dependencies.'));
  if(x.reason)execution.append(el('p','attention',typeof x.reason==='string'?x.reason:JSON.stringify(x.reason)));
  if(x.no_progress)execution.append(el('p','attention','The owner result has not advanced. Existing outputs are retained.'));
@@ -33,6 +79,7 @@ function dreamerExecutionDiagram(data,dependencies){
  for(const e of edges){const a=coords.get(e.from),b=coords.get(e.to);let d;if(a.y===b.y){const right=b.x>a.x;d=`M ${a.x+(right?300:0)} ${a.y+60} L ${b.x+(right?0:300)} ${b.y+60}`;}else if(a.x===b.x){d=`M ${a.x+150} ${a.y+120} L ${b.x+150} ${b.y}`;}else{d=`M ${a.x+150} ${a.y+120} C ${a.x+150} ${a.y+145}, ${b.x+150} ${b.y-25}, ${b.x+150} ${b.y}`;}
  svg.append(make('path',{d,class:'flow-edge '+(e.kind==='handoff'?'handoff':''),'marker-end':'url(#flow-arrow)'}));}
  for(const s of data.steps){const [tone,category]=flowCategory(s.step),pos=coords.get(s.step),state=s.execution?.state||'capability',g=make('g',{transform:`translate(${pos.x} ${pos.y})`,class:'execution-node '+state,'data-tone':tone,role:'button',tabindex:0,'aria-label':s.order+'. '+s.title+' · '+(s.execution?flowStateLabel(state):s.mode)});g.append(make('rect',{width:300,height:120,rx:8}),make('text',{x:16,y:25,class:'flow-number'},String(s.order).padStart(2,'0')+'  /  R'+s.step+' · '+category),make('text',{x:16,y:53,class:'flow-title'},s.title),make('text',{x:16,y:81,class:'flow-label'},s.execution?flowStateLabel(state):s.notes.chart),make('text',{x:16,y:104,class:'flow-label'},s.execution?(cycleActionLabels[s.execution.action]||s.execution.action).slice(0,39):s.notes.actor));
+ const icon=dreamerFlowIcon(dreamerStepIcon(s.step));icon.setAttribute('x',264);icon.setAttribute('y',10);icon.setAttribute('width',26);icon.setAttribute('height',26);g.append(icon);
  g.addEventListener('click',()=>flowDetail(s,data));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flowDetail(s,data);}});svg.append(g);}
  const wrap=el('div','execution-diagram');wrap.append(svg);return wrap;
 }

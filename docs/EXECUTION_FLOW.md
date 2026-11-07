@@ -55,3 +55,17 @@ owner/receipt and queue/handoff. No example is presented as a newly executed run
 These notes live in `dreamer/flow_notes.py` and travel through the same UI/API/CLI
 execution-flow response. Execution order, dependencies, permissions and records
 are unchanged. Existing exact outputs remain accessible when a cycle is selected.
+
+## Visual reading aids
+
+Every capability has a distinct local line icon in the chart and its detail.
+Details include a source material → work to perform → intended result diagram,
+icons beside explanatory headings, and connected numbered walkthrough cards.
+The diagram describes the capability; it does not report completed execution.
+Text labels and full explanations remain available, with decorative SVGs hidden
+from assistive technology. Narrow screens stack the diagram vertically.
+
+This is a presentation-only addition: saved-cycle states, dependencies, links,
+15-second refresh and native controls retain their existing behavior. Verified
+in the running app on desktop and at 390px, with no detail overflow; changed
+JavaScript syntax and browser console checked. Existing backend checks reused.
