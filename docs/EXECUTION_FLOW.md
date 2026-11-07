@@ -69,3 +69,44 @@ This is a presentation-only addition: saved-cycle states, dependencies, links,
 15-second refresh and native controls retain their existing behavior. Verified
 in the running app on desktop and at 390px, with no detail overflow; changed
 JavaScript syntax and browser console checked. Existing backend checks reused.
+
+## Counters for every step
+
+The chart shows three leading counters per capability; opening a step shows all
+its counters, source scope, measurement time and available source date. These
+are current known inventories across all dates, separate from a selected cycle's
+outputs. The same counters are returned by the execution-flow API and CLI.
+
+| Step | Main counters |
+| --- | --- |
+| Turns | Captured Turn records, attributed human inputs, unresolved inputs; automation/context and word counts in detail |
+| Photos/videos | Sum of the two saved PhotoKit censuses, photos, videos; incremental journal/index states in detail |
+| History | Native Library Chapters and Volumes, Dreamer history reviews and intentions |
+| Repositories | Known source locations, measured code lines and documentation words |
+| Truth | Current adopted root observations, Dreamer reviews, source assessments |
+| Story | Second Brain entities, Dreamer story frames, gaps and saved watches |
+| Research | Second Brain records, Dreamer findings dossiers and research briefs |
+| Boards | Known boards, open tasks, tasks marked Done, Dreamer proposals |
+| Narrative | Dreamer narrative entries beside the native Library Chapter/Volume totals; Dreamer collections in detail |
+| Cards | Cross-source Card records, all saved Dreamer queue entries, native image/video references and designs |
+| Dashboard | Measurement groups with saved readings, current group refresh errors, Wiki articles and Second Brain records |
+| Context | Saved handoffs, saved cycles, cycles completed for their selected scope |
+
+`dreamer/flow_metrics.py` reuses saved dashboard aggregates and current Dreamer
+record heads, without paginated-list caps. Media reads the identity-bound native
+acquisition journals and their latest census through the existing owner readers;
+known-item revision windows cannot replace acquisition totals. Census dates are
+retained separately from read time, and journaled additions are never substituted
+for the known Photos library. Two lane censuses can have different dates. Counts
+of image references do not prove file availability; source locations are not
+unique applications; cross-store Card duplicates remain unresolved. Dreamer
+records include drafts and source-held records, not just accepted work. Historical
+revisions do not count twice.
+
+The existing 15-second flow refresh reads new values, including an open detail.
+The source observer keeps its existing cadence; reading the map starts no scan or
+native operation. Last good values survive a source refresh error; absent values
+remain Unknown. Detail labels identify partial, older and failed-refresh readings.
+No new storage, scheduler or worker is introduced. Targeted checks cover refreshed
+counts, error retention, absent-vs-zero behavior, full-versus-delta media scope,
+revision-window exclusion, and preservation of saved history.

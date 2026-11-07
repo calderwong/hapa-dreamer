@@ -471,3 +471,7 @@ illustrative examples, completion evidence and a plain-language glossary.
 The flow's twelve capabilities also have distinct icons, source → work → result
 mini-diagrams, and connected numbered walkthrough cards, with a vertical layout
 on narrow screens. Full notes and saved-cycle output links remain available.
+Each flow step now shows live-refreshing inventory counters. Open it for the full
+breakdown, source dates and counting scope, including separate known Photos
+censuses and incremental processing counts. Dreamer-authored work is labeled
+separately from ecosystem collections; missing measurements remain Unknown.

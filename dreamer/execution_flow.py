@@ -36,10 +36,12 @@ def view(app, run_id='', after=0, limit=30):
         raise Refusal('cycle_not_found','Choose a saved dreaming cycle.',404)
     plans={p['step']:p for p in run['manifest']['stages']} if run else {}
     units={int(u['stage']):u for u in run['units']} if run else {}
+    from .flow_metrics import collect
+    counters=collect(app)
     steps=[];edges=[]
     for ordinal,step in enumerate(ORDER,1):
         title,route,work,inputs,outputs,mode,limits=CAPABILITIES[step]
-        item=dict(step=step,order=ordinal,title=title,route=route,work=work,inputs=inputs,outputs=outputs,mode=mode,limits=limits,notes=NOTES[step])
+        item=dict(step=step,order=ordinal,title=title,route=route,work=work,inputs=inputs,outputs=outputs,mode=mode,limits=limits,notes=NOTES[step],metrics=counters[step])
         if run:
             p=plans[step];u=units[step];result=u.get('result',{})
             deps=[s for s in ORDER if s!=6 and plans[s]['action']!='not_requested'] if p['action']=='context' else p['depends_on']
