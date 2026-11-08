@@ -172,3 +172,14 @@ action-time controls remain distinct reasons to ask; explain the exact reason.
 Do not claim persistence that the platform has not confirmed or weaken controls
 to suppress prompts. See Hapa Protocol Standards, **Durable task authorization —
 2026-11-08**. This adds no new approval gate or recurring audit.
+
+## Stop repetitive review and verification — 2026-11-08
+
+Apply Hapa Protocol Standards, **Stop repetitive review and verification —
+2026-11-08**. Once the next implementation action is supported, execute it.
+Repeated checks require a specific unresolved question and changed or missing
+evidence. Two consecutive checks on the same issue with no decision-relevant gain
+require a changed approach, not another review. Reuse passing evidence unless
+relevantly invalidated. Observe running jobs at their justified cadence; do not
+poll known holds as progress. Preserve the next executable action in the existing
+handoff. No new audit, tracker, approval gate or protocol-maintenance loop.
