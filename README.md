@@ -13,7 +13,9 @@ Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered be
 Prepared cycles can now execute exact native capture/media requests through
 **Start / continue connected work**. The existing server owns child processes,
 persists action intents, recovers lost responses and propagates parent stops.
-UI/API/CLI share the operation. This is the first coordinator integration;
+UI/API/CLI share the operation. Step 0 can also plan the current registered Codex
+inventory directly, then continue that saved scope without manual preview selection.
+This is the first coordinator integration;
 whole-source continuation, agent pickup and final freshness remain unfinished.
 [Execution contract and limits](docs/CYCLES.md#connected-execution--november-8-drm-64-in-progress).
 

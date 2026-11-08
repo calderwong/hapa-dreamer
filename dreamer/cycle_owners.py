@@ -178,7 +178,7 @@ def composition_outcome(app,db,plan):
 
 
 def stage_outcome(app, db, plan, unit):
-    if plan['action']=='execute':
+    if plan['action'] in {'execute','capture_current'}:
         refs=unit['result'].get('outputs',[])
         return outcome(app,db,refs[0]) if refs else None
     if plan['action']=='compose':return composition_outcome(app,db,plan)

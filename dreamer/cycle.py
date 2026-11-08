@@ -125,7 +125,7 @@ def prepare(app, payload, key):
             if step in KINDS:allowed |= {'reuse', 'author', 'compose'}
             if step in {0, 7}:allowed.add('execute')
             if step == 8:allowed.add('reconcile')
-            if step == 0:allowed.add('mine')
+            if step == 0:allowed |= {'mine','capture_current'}
             if step == 9:allowed.add('lore_cards')
             if step == 10:allowed.add('card_queue')
             if step in {0, 4, 5, 7, 10}:allowed.add('owner_run')
@@ -175,6 +175,9 @@ def prepare(app, payload, key):
                 settings = p.get('settings', {})
                 if not isinstance(settings, dict) or len(encoded(settings).encode()) > 8000:raise Refusal('invalid_settings', 'Use bounded model settings.', 400)
                 plan['settings'] = settings
+            if action == 'capture_current':
+                from .cycle_execution import freeze_current
+                plan['execution'] = freeze_current(app, p.get('request',{}))
             if action == 'execute':
                 from .cycle_execution import freeze
                 plan['execution'] = freeze(app, db, step, p.get('request'))
@@ -184,8 +187,8 @@ def prepare(app, payload, key):
         manifest = {'kind': 'dream_cycle', 'schema': 'hapa.dreamer.cycle.v1', 'deadline': payload.get('deadline'),
             'sources': frozen, 'source_refs': refs, 'goals': pinned_goals, 'stages': normalized,
             'execution_budget_seconds': 5, 'estimated_unit_seconds': .5, 'commit_reserve_seconds': 1,
-            'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 16 if any(p['action']=='compose' for p in normalized) else 8, 'native_dispatch': any(p['action']=='execute' for p in normalized),
-            'scope': ('Connected native requests and local stage work. Each request retains its frozen scope; whole-source continuation is separate. Authored stages require an agent/operator.' if any(p['action']=='execute' for p in normalized) else 'Finite local composition. Authored inputs require an agent/operator; no autonomous semantic model execution.')}
+            'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 16 if any(p['action']=='compose' for p in normalized) else 8, 'native_dispatch': any(p['action'] in {'execute','capture_current'} for p in normalized),
+            'scope': ('Connected native requests and local stage work. Each request retains its frozen scope; whole-source continuation is separate. Authored stages require an agent/operator.' if any(p['action'] in {'execute','capture_current'} for p in normalized) else 'Finite local composition. Authored inputs require an agent/operator; no autonomous semantic model execution.')}
         if payload.get('media_review') is not None:
             from .media_review import freeze_cultivation
             manifest['media_review']=freeze_cultivation(app,db,payload['media_review'],refs)
@@ -285,7 +288,7 @@ def advance(app, payload, key):
         if chosen is None:raise Refusal('no_eligible_stage', 'No pending stage is ready. Inspect dependencies and held native actions.')
         n = int(chosen['stage']);plan = next(p for p in m['stages'] if p['step'] == n)
         permission(app, db, m, us)
-        if plan['action'] == 'execute':
+        if plan['action'] in {'execute','capture_current'}:
             raise Refusal('coordinator_required', 'Use Start/Continue in the existing Dreamer service for native execution.')
         action = plan['action'];out = [];origin = 'generated';details = {};unit_state = 'accepted'
         if action == 'reuse':out = [record_ref(app, db, r, KINDS[n]) for r in plan['outputs']];origin = 'reused'

@@ -21,9 +21,11 @@ stay visible and unfinished; they cannot become zero or silently disappear.
 
 ## Current gap
 
-Source inspection on November 8 found the cycle manifest declares
-`native_dispatch: false`. Native actions are held; owner-run actions link existing
-runs; author/mining actions require supplied content. The whole-coverage reader
+The initial November 8 inspection found no connected native cycle dispatch.
+The coordinator now executes typed capture/media requests, and can plan the
+current registered Codex inventory before capture. Legacy `native` actions remain
+held; owner-run actions link existing runs; author/mining actions still require
+supplied content. The whole-coverage reader
 does not run an all-source worker, and the dashboard stage links a run rather than
 assessing freshness across destinations. The latest saved cycles only reconciled
 attention and context. Earlier twelve-stage compositions remain valid finite

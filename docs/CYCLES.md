@@ -511,3 +511,19 @@ and media owner fixture. They cover single-owner exclusion, exact child reuse,
 parent-result loss/recovery, pause after ambiguous dispatch, native media stop,
 partial catalog refusal and pending authored work. Existing cycle tests remain
 applicable. Fixture execution does not claim production source processing.
+
+### Plan the current capture inventory
+
+Step 0 now accepts `capture_current` with `request: {"source": "turns-ledger",
+"seconds": 600}`. The editor calls this **Plan and capture current registered
+conversations**. The first Continue saves the current native Codex inventory;
+subsequent Continue calls use that exact preview and existing execution handle.
+The cycle exposes its file count, pending bytes and original preview. Input
+growth after admission belongs to the next delta. It does not create a preview
+or reset cursors on every retry. The same cycle prepare/continue API and CLI
+contracts apply; no additional scheduler or process owner was added.
+
+The registered source is currently Codex, not every chat platform. Native source
+controls, code/database identity, existing capture limits and exact result
+readback still apply. Capture makes messages searchable; it does not itself
+publish a new reading edition, mine content or fulfill the full-dream MVP.

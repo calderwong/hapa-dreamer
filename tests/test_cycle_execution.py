@@ -7,7 +7,7 @@ from unittest.mock import patch
 import test_capture_execution as capture_fixture
 import test_media_ingest as media_fixture
 import test_cycle as local_fixture
-from dreamer import cycle
+from dreamer import cycle, capture_plan
 from dreamer.cycle_execution import Coordinator
 from dreamer.store import Refusal, encoded, now
 
@@ -45,6 +45,26 @@ class CaptureCoordinatorTests(unittest.TestCase):
         self.assertEqual(c.continue_run(p,'coordinator-next-0001')['state'],'completed_for_scope')
         self.assertTrue(self.app.store.verify_history()['ok'])
         with self.assertRaises(ProcessLookupError):os.kill(child.pid,0)
+
+    def test_current_inventory_is_planned_once_and_executed_without_manual_selection(self):
+        source(self.app)
+        rid=cycle.prepare(self.app,{'purpose':'Capture current registered backlog','sources':['fixture'],
+            'stages':[{'step':0,'action':'capture_current','request':{'seconds':30}}]},'capture-current-cycle')['run_id']
+        c=self.coordinator();p={'run_id':rid}
+        with patch.object(capture_plan,'invoke',return_value=self.result) as preview:
+            planned=c.continue_run(p,'capture-current-plan')
+            self.assertEqual(planned['state'],'capture_planned')
+            self.assertEqual(preview.call_count,1)
+            self.assertEqual(c.continue_run(p,'capture-current-plan'),planned)
+        with self.spawn(),patch.object(capture_plan,'invoke') as no_replan:
+            started=c.continue_run(p,'capture-current-start')
+            self.assertEqual(started['operation'],'capture_start')
+            no_replan.assert_not_called()
+        self.finish()
+        self.assertEqual(c.continue_run(p,'capture-current-readback')['accepted_step'],0)
+        u=self.app.run(rid)['units'][0]['result']
+        self.assertEqual(u['target_inventory']['files'],3)
+        self.assertEqual(u['capture_preview'],planned['preview_id'])
 
     def test_already_completed_owner_is_labeled_reuse_without_dispatch(self):
         with self.spawn():existing=self.worker.start(self.p,'completed-before-cycle')

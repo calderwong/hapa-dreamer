@@ -38,6 +38,17 @@ def freeze(app, db, step, request):
             'input_digest': digest(r['manifest'])}
 
 
+def freeze_current(app, request):
+    from . import capture_plan
+    if not isinstance(request,dict) or set(request)-{'source','seconds'}:
+        raise Refusal('invalid_execution','Choose a registered capture source and execution window.',400)
+    source=request.get('source','turns-ledger');seconds=request.get('seconds',600)
+    if not isinstance(source,str) or type(seconds) is not int or not 30<=seconds<=1800:
+        raise Refusal('invalid_execution','Choose a registered source and 30–1800 second execution window.',400)
+    owner=capture_plan.configuration(app,source)
+    return {'source':source,'seconds':seconds,'owner_digest':digest(owner)}
+
+
 def check_input(db, plan):
     ref = plan['execution']
     r = unpack(db.execute('SELECT * FROM runs WHERE id=?', (ref['input_id'],)).fetchone())
@@ -120,8 +131,8 @@ class Coordinator:
                             'waiting_steps': waiting, 'reason': 'Supply stage work or resolve the exact held dependency; accepted results are retained.'}
                 break
             plan, unit = candidate
-            if plan['action'] == 'execute':
-                response = self.native(run, plan, unit)
+            if plan['action'] in {'execute','capture_current'}:
+                response = self.current_capture(run,plan,unit) if plan['action']=='capture_current' else self.native(run, plan, unit)
                 if response.get('accepted_step') is not None:
                     progressed.append(response['accepted_step'])
                 break
@@ -139,6 +150,32 @@ class Coordinator:
             response = {'state': self.app.run(rid)['status']}
         result = {'ok': True, 'run_id': rid, 'progressed_steps': progressed, **response}
         return self.app.store.mutation(key, request, lambda db: result)
+
+    def current_capture(self, run, plan, unit):
+        from . import capture_plan
+        config=plan['execution'];rid=run['id']
+        if digest(capture_plan.configuration(self.app,config['source']))!=config['owner_digest']:
+            raise Refusal('capture_owner_changed','The capture owner changed since this dream was prepared.')
+        preview_id=unit['result'].get('capture_preview')
+        if not preview_id:
+            # Stable key freezes this dream's target once. It never re-plans on a
+            # timeout, repeated Continue or a later source arrival.
+            preview=capture_plan.preview(self.app,{'source':config['source']},'cycle-preview:'+digest([rid,unit['id']]))
+            if not preview['ok']:
+                self.save_native(rid,unit['id'],{'capture_preview_error':preview['run_id'],
+                    'reason':preview['manifest']['error']['message'],'execution_error':preview['manifest']['error']['code']},
+                    'cycle-preview-failed:'+digest([rid,unit['id']]))
+                return {'state':'held','step':0,'error':preview['manifest']['error']['code'],
+                        'reason':preview['manifest']['error']['message'],'preview_id':preview['run_id']}
+            self.save_native(rid,unit['id'],{'capture_preview':preview['run_id'],
+                'target_inventory':preview['manifest']['inventory'],
+                'reason':'Current registered inventory frozen; Continue will execute this same scope.'},
+                'cycle-preview-bound:'+digest([rid,unit['id']]))
+            return {'state':'capture_planned','step':0,'preview_id':preview['run_id'],
+                    'inventory':preview['manifest']['inventory']}
+        with self.app.store.connect() as db:
+            execution=freeze(self.app,db,0,{'preview_id':preview_id,'seconds':config['seconds']})
+        return self.native(run,{**plan,'execution':execution},unit)
 
     def save_native(self, rid, uid, changes, event_key, accepted=False):
         def save(db):
@@ -238,6 +275,7 @@ class Coordinator:
         for u in us:
             plan=next(p for p in plans if str(p['step'])==u['stage'])
             req=(plan.get('execution') or {}).get('request',{})
+            if plan['action']=='capture_current' and u['result'].get('capture_preview'):req={'preview_id':u['result']['capture_preview']}
             child_id = u['result'].get('child_id') or req.get('run_id')
             if not child_id and req.get('preview_id'):child_id='capture:'+digest(req['preview_id'])[:24]
             if child_id and self.capture.child and self.capture.context['run_id'] == child_id:

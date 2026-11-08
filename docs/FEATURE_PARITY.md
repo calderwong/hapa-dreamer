@@ -93,3 +93,8 @@ connected work ↔ `POST /cycles/continue` ↔ `cycle-continue FILE
 owner. Exact native request selection is available in the cycle editor.
 [CYCLES.md](CYCLES.md#connected-execution--november-8-drm-64-in-progress) defines
 current execution and remaining full-source/agent/freshness integration.
+
+Current capture planning: the cycle editor's step-0 `capture_current` option,
+`POST /cycles/prepare` and `cycle-prepare FILE` all freeze the registered owner;
+Continue plans once and then executes the saved scope. Counts and preview links
+appear in run detail. Other harnesses and reading publication remain separate.
