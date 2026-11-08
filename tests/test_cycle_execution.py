@@ -75,6 +75,25 @@ class CaptureCoordinatorTests(unittest.TestCase):
             start.assert_not_called()
         self.assertEqual(self.app.run(rid)['units'][0]['result']['origin'],'reused_owner')
 
+    def test_finished_capture_with_gaps_is_not_restarted_or_accepted(self):
+        rid=self.prepare_cycle();c=self.coordinator()
+        with self.spawn():started=c.continue_run({'run_id':rid},'gap-start-capture')
+        self.finish()
+        with self.app.store.connect(write=True) as db:
+            from dreamer.capture_execution import unit
+            u=unit(db,started['child_id']);u['receipt']['latest']['status']='complete_with_gaps'
+            u['receipt']['file_states']={'complete':2,'quarantined':1}
+            u['receipt']['issues']=[{'ordinal':2,'error_code':'final_source_verification_failed'}]
+            db.execute('UPDATE units SET result=? WHERE run_id=?',(encoded(u),started['child_id']))
+        with patch.object(self.worker,'start') as no_restart:
+            self.assertEqual(c.continue_run({'run_id':rid},'gap-observe')['state'],'held')
+            self.assertEqual(c.continue_run({'run_id':rid},'gap-other-work')['state'],'waiting_for_agent')
+            no_restart.assert_not_called()
+        u=self.app.run(rid)['units'][0]
+        self.assertEqual(u['status'],'held')
+        self.assertTrue(u['result']['execution_blocked'])
+        self.assertEqual(u['result']['capture_issues'][0]['ordinal'],2)
+
     def test_lost_parent_commit_reuses_child_and_request_intent(self):
         rid=self.prepare_cycle();c=self.coordinator();p={'run_id':rid}
         original=c.save_native

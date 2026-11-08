@@ -126,6 +126,10 @@ class Coordinator:
                     u = next(x for x in us if x['stage'] == str(p['step']))
                     if u['status'] not in {'pending', 'held'} or not cycle.dependencies_ready(p, us):
                         continue
+                    if u['result'].get('execution_blocked'):
+                        child=u['result'].get('child_id')
+                        if not child or not cycle_owners.outcome(self.app,db,{'id':child})['satisfied']:
+                            waiting.append(p['step']); continue
                     if p.get('execution',{}).get('media_population') and u['result'].get('media_population',{}).get('state')=='complete':
                         waiting.append(p['step']); continue
                     if p['action'] in {'author', 'mine', 'lore_cards'}:
@@ -210,6 +214,15 @@ class Coordinator:
             child_id = result.get('child_id') or request.get('run_id')
             child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (child_id,)).fetchone()) if child_id else None
             if child:
+                if plan['step']==0:
+                    from .capture_execution import unit as capture_unit
+                    receipt=capture_unit(db,child_id).get('receipt') or {}
+                    if (receipt.get('latest') or {}).get('status')=='complete_with_gaps':
+                        changes={'child_id':child_id,'execution_blocked':True,'pending_execution':None,
+                            'reason':'Native capture finished with gaps: '+str(receipt.get('file_states',{}))+'. Accepted captures are retained. Resolve the named native issues; this stage remains incomplete.',
+                            'capture_issues':receipt.get('issues',[])}
+                        self.save_native(rid,unit['id'],changes,'cycle-capture-gaps:'+digest([rid,unit['id'],changes]))
+                        return {'state':'held','step':0,**changes}
                 owner = cycle_owners.capture_with_reading(self.app, db, {'id': child_id}) if plan['step']==0 and plan['execution'].get('publish_reading') else cycle_owners.outcome(self.app, db, {'id': child_id})
                 if owner['satisfied'] and not plan['execution'].get('media_population'):
                     changes = {'child_id': child_id, 'outputs': [owner['run']], 'owner_progress': owner,
