@@ -58,10 +58,11 @@ def attach(app, payload, key):
             native.execute('BEGIN'); cat.execute('BEGIN')
             watermark = native.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
             total = native.execute('SELECT count(*) FROM items').fetchone()[0]
-            eligible = []; held = []; rows = []
+            eligible = []; held = []; rows = []; row_bytes = 2; plan_bytes = 4
             for row in native.execute("SELECT uuid,state,error IS NOT NULL,backup IS NOT NULL,assets IS NOT NULL FROM items WHERE state NOT IN ('indexed','indexed_partial') ORDER BY uuid"):
                 rows.append(tuple(row))
-                if len(encoded(rows).encode()) > 240*1024:
+                row_bytes += len(encoded(tuple(row)).encode())+1
+                if row_bytes > 240*1024:
                     raise Refusal('backlog_plan_bound', 'The complete unfinished population exceeds this plan allocation; no partial plan was saved.')
             ids = [r[0] for r in rows]
             # One catalog pass, rather than thousands of repeated scans of a
@@ -78,7 +79,8 @@ def attach(app, payload, key):
                 reason = 'prior_attempt_requires_owner_review' if attempted or error or state == 'failed' else 'reuse_existing_original_or_partial_work' if present or backup or assets or revision or state != 'pending' else None
                 if reason: held.append([uid, reason])
                 else: eligible.append(uid)
-                if len(encoded([eligible, held]).encode()) > 200*1024:
+                plan_bytes += len(encoded([uid,reason] if reason else uid).encode())+1
+                if plan_bytes > 200*1024:
                     raise Refusal('backlog_plan_bound', 'The complete unfinished population exceeds this plan allocation; no partial plan was saved.')
         plan = {'kind': 'media_acquisition_backlog', 'cycle_id': rid, 'lane': lane, 'created': now(),
                 'journal_event_watermark': watermark, 'journal_total': total,
