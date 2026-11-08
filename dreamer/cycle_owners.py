@@ -192,6 +192,12 @@ def composition_outcome(app,db,plan):
 def stage_outcome(app, db, plan, unit):
     if plan['action'] in {'execute','capture_current'}:
         refs=unit['result'].get('outputs',[])
+        if plan.get('execution',{}).get('media_population'):
+            from .cycle_media import population
+            ref=next((r for r in refs if r['id']==unit['result'].get('child_id')),None)
+            if ref:
+                child=linked_run(app,db,ref)
+                return {**outcome(app,db,ref),'media_population':population(app,child['manifest'])}
         return (capture_with_reading(app,db,refs[0]) if plan.get('execution',{}).get('publish_reading') else outcome(app,db,refs[0])) if refs else None
     if plan['action']=='compose':return composition_outcome(app,db,plan)
     if plan['action'] == 'owner_run':return outcome(app, db, plan['owner_run'])

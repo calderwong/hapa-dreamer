@@ -573,3 +573,33 @@ at most256KiB, checkpoint summaries at most4000 characters, frozen scope at most
 64 evidence references. Packets carry bounded excerpts and expansion routes,
 not corpus copies. Original source media remains with its native owner. No new
 poller, timer, worker, process fan-out, automatic retry or GUI launch is added.
+
+
+## Continue a whole saved media population — November 8
+
+For step7 `execute`, add `continue_round: true` to the existing `{run_id}` request.
+Choose a saved metadata window in the cycle editor and select **Continue its
+entire saved population across windows**. Preparation freezes its exact native
+round, target, lane, window size and owner revision. The ordinary cycle API and
+`cycle-prepare` / `cycle-continue` CLI share this behavior.
+
+Each explicit Continue performs at most one owner action: prepare, dispatch,
+inspect, reconcile, release a finished job, or prepare the next window. All
+windows remain linked in the same cycle. Parent/result interruption reuses the
+saved action key and child; it cannot allocate another window. A failed/stopped
+window, changed target/owner or a completed window with no cursor advancement
+holds instead of retrying. Native pauses and per-request limits remain binding.
+The final metadata window leaves step7 open for original preservation, indexing
+and cultivation, while other eligible thinking stages can proceed.
+
+The cycle reader shows the native round cursor/target and the current child,
+with earlier windows retained for page/candidate inspection. No new timer,
+background scheduler, Terminal, browser or process owner is introduced. Existing
+native launch/cleanup limits apply; only one native action occurs per Continue.
+Metadata references stay in the native journal; Dreamer retains compact run links
+under its existing control-store admission, not copies of media or page payloads.
+At512entries/page and128pages/window, the311048-entry saved still population needs
+at least5 windows (more if a window yields early); existing completed pages are
+reused. Existing native4GiB control ceiling and2GiB admission reserve remain.
+New originals/indexing and other source populations remain separate unfinished
+MVP work; metadata completion never satisfies full media acceptance.

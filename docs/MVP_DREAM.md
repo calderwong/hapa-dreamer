@@ -29,7 +29,9 @@ reached captured watermark213982; semantic cultivation and other adapters remain
 open. Legacy `native` actions remain
 held; owner-run actions link existing runs; author/mining actions now expose named agent pickup, checkpoints and atomic
 result submission. A real changed-input Narrative/Card cycle has used that path;
-all-domain cultivation and durable cultivation coverage remain unfinished. The whole-coverage reader
+all-domain cultivation and durable cultivation coverage remain unfinished. Saved media populations now continue across bounded native windows through the same
+cycle, preserving cursor/target and prior results. Original acquisition/indexing and
+automatic progression remain unfinished. The whole-coverage reader
 does not run an all-source worker, and the dashboard stage links a run rather than
 assessing freshness across destinations. The latest saved cycles only reconciled
 attention and context. Earlier twelve-stage compositions remain valid finite

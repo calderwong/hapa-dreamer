@@ -15,16 +15,17 @@ OWNER = 'cycle.execution.owner'
 
 
 def freeze(app, db, step, request):
-    if not isinstance(request, dict) or set(request) - {'run_id', 'preview_id', 'seconds','publish_reading'}:
+    if not isinstance(request, dict) or set(request) - {'run_id', 'preview_id', 'seconds','publish_reading','continue_round'}:
         raise Refusal('invalid_execution', 'Choose an exact capture preview/run or media request.', 400)
     if step == 0:
+        if 'continue_round' in request:raise Refusal('invalid_execution','Media population continuation belongs to step 7.',400)
         if bool(request.get('run_id')) == bool(request.get('preview_id')):
             raise Refusal('invalid_execution', 'Choose one capture preview or existing capture run.', 400)
         seconds = request.get('seconds', 600)
         if type(seconds) is not int or not 30 <= seconds <= 1800:
             raise Refusal('invalid_execution', 'Capture execution windows are 30–1800 seconds.', 400)
         kind = 'capture_execution' if request.get('run_id') else 'capture_preview'
-    elif step == 7 and set(request) == {'run_id'}:
+    elif step == 7 and set(request) <= {'run_id','continue_round'} and 'run_id' in request:
         kind = 'media_ingest'
     else:
         raise Refusal('invalid_execution', 'Native dispatch supports capture at step 0 and media at step 7.', 400)
@@ -35,8 +36,13 @@ def freeze(app, db, step, request):
         raise Refusal('invalid_execution', 'The selected run does not belong to this native action.', 400)
     if kind == 'capture_preview' and r['status'] != 'preview_observed':
         raise Refusal('capture_preview_required', 'Choose a successfully observed capture preview.')
-    return {'publish_reading':request.get('publish_reading',False),'request': {k:v for k,v in request.items() if k!='publish_reading'}, 'input_id': rid, 'input_kind': kind,
-            'input_digest': digest(r['manifest'])}
+    if type(request.get('continue_round',False)) is not bool:raise Refusal('invalid_execution','Choose whether to continue the saved population.',400)
+    frozen = {'publish_reading':request.get('publish_reading',False),'request': {k:v for k,v in request.items() if k not in {'publish_reading','continue_round'}}, 'input_id': rid, 'input_kind': kind,
+              'input_digest': digest(r['manifest'])}
+    if request.get('continue_round'):
+        from .cycle_media import freeze as freeze_population
+        frozen['media_population'] = freeze_population(app,r)
+    return frozen
 
 
 def freeze_current(app, request):
@@ -120,6 +126,8 @@ class Coordinator:
                     u = next(x for x in us if x['stage'] == str(p['step']))
                     if u['status'] not in {'pending', 'held'} or not cycle.dependencies_ready(p, us):
                         continue
+                    if p.get('execution',{}).get('media_population') and u['result'].get('media_population',{}).get('state')=='complete':
+                        waiting.append(p['step']); continue
                     if p['action'] in {'author', 'mine', 'lore_cards'}:
                         waiting.append(p['step']); continue
                     if p['action'] == 'native':
@@ -203,7 +211,7 @@ class Coordinator:
             child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (child_id,)).fetchone()) if child_id else None
             if child:
                 owner = cycle_owners.capture_with_reading(self.app, db, {'id': child_id}) if plan['step']==0 and plan['execution'].get('publish_reading') else cycle_owners.outcome(self.app, db, {'id': child_id})
-                if owner['satisfied']:
+                if owner['satisfied'] and not plan['execution'].get('media_population'):
                     changes = {'child_id': child_id, 'outputs': [owner['run']], 'owner_progress': owner,
                                'pending_execution': None, 'reason': owner['reason'],
                                'origin': 'executed_owner' if result.get('launched_by_cycle') else 'reused_owner'}
@@ -243,10 +251,18 @@ class Coordinator:
                     child = row(db, child_id)
                     u = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child_id,)).fetchone())['result']
                 receipt = u.get('receipt') or {}
-                if u.get('error') or child['status'] in {'held', 'stopped', 'stop_requested', 'needs_attention', 'complete_with_exceptions'}:
-                    return {'state': 'held', 'child_id': child_id, 'reason': u.get('error') or 'Resolve the existing media request in its owner before another dispatch.'}
-                action = 'reconcile' if u.get('pending') else 'prepare' if not receipt else 'inspect' if receipt.get('launch', {}).get('running') else 'dispatch' if child['status'] in {'prepared','yielded'} else 'reconcile'
-                operation, args = 'media_advance', {'run_id': child_id, 'action': action}
+                population = plan['execution'].get('media_population')
+                if population:
+                    from .cycle_media import next_action
+                    next_ = next_action(self.app, population, child, u)
+                    if not next_.get('operation'):
+                        changes = {'reason': next_['reason'], 'media_population': next_.get('progress',population)}
+                        self.save_native(rid,unit['id'],changes,'cycle-media-held:'+digest([rid,unit['id'],changes]))
+                        return {'state':'held','child_id':child_id,**changes}
+                    operation,args = next_['operation'],next_['args']
+                else:
+                    operation,args = self.media_action(child,u,receipt,child_id)
+                    if operation is None:return args
             serial = result.get('execution_actions', 0)
             owner_key = 'cycle-native:' + digest([rid, unit['id'], serial])
             pending = {'operation': operation, 'args': args, 'key': owner_key}
@@ -263,6 +279,9 @@ class Coordinator:
             elif operation == 'media_advance':
                 from .media_ingest import advance
                 response = advance(self.app, args, owner_key)
+            elif operation == 'media_prepare':
+                from .media_ingest import prepare
+                response = prepare(self.app,args,owner_key)
             else:
                 raise Refusal('invalid_execution', 'Unsupported saved native operation.')
         except Refusal as exc:
@@ -273,11 +292,23 @@ class Coordinator:
         with self.app.store.connect() as db:
             child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (child_id,)).fetchone())
             ref = {'type': 'run', 'id': child_id, 'kind': child['manifest']['kind'], 'manifest_digest': digest(child['manifest'])}
-        self.save_native(rid, unit['id'], {'child_id': child_id, 'outputs': [ref], 'pending_execution': None,
+        outputs = [ref]
+        if plan['execution'].get('media_population'):
+            outputs = [x for x in result.get('outputs',[]) if x['id']!=child_id]+[ref]
+            first = plan['execution']['input_id']
+            if not any(x['id']==first for x in outputs):outputs.insert(0,{'type':'run','id':first,'kind':'media_ingest','manifest_digest':plan['execution']['input_digest']})
+        self.save_native(rid, unit['id'], {'child_id': child_id, 'outputs': outputs, 'pending_execution': None,
                          'execution_actions': result.get('execution_actions', 0) + 1, 'execution_error': None,
                          'launched_by_cycle': result.get('launched_by_cycle',False) or operation in {'capture_start','reading_publish'} or operation=='media_advance' and args.get('action')=='dispatch',
                          'origin': 'executed_owner', 'reason': 'Native action ' + operation + ' returned ' + response['state'] + '. Readback must satisfy the stage before it completes.'}, owner_key + ':result')
         return {'state': 'waiting_for_owner', 'child_id': child_id, 'operation': operation, 'owner_state': response['state']}
+
+    @staticmethod
+    def media_action(child,u,receipt,child_id):
+        if u.get('error') or child['status'] in {'held', 'stopped', 'stop_requested', 'needs_attention', 'complete_with_exceptions'}:
+            return None, {'state': 'held', 'child_id': child_id, 'reason': u.get('error') or 'Resolve the existing media request in its owner before another dispatch.'}
+        action = 'reconcile' if u.get('pending') else 'prepare' if not receipt else 'inspect' if receipt.get('launch', {}).get('running') else 'dispatch' if child['status'] in {'prepared','yielded'} else 'reconcile'
+        return 'media_advance', {'run_id': child_id, 'action': action}
 
     def control(self, payload, key):
         rid = required_text(payload, 'run_id', 160)
