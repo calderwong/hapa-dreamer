@@ -96,5 +96,16 @@ class PopulationTests(unittest.TestCase):
         with sqlite3.connect(self.journal.parent/'dreamer-deltas.sqlite') as db:db.execute('UPDATE rounds SET upper_seq=5')
         with self.assertRaisesRegex(Refusal,'target changed'):self.proceed('population-target-changed')
 
+    def test_failed_native_window_holds_without_repeated_reconciliation(self):
+        self.setup_round()
+        second=self.proceed('population-before-failure')['child_id']
+        receipt={'ok':True,'execution':{'state':'needs_review'},'launch':{'registered':True,'running':False}}
+        with patch.object(media_ingest,'invoke',return_value=receipt):
+            media_ingest.advance(self.app,{'run_id':second,'action':'inspect'},'population-native-failure')
+        with patch.object(media_ingest,'invoke') as no_retry:
+            self.assertEqual(self.proceed('population-hold-failure')['state'],'held')
+            self.assertEqual(self.proceed('population-still-held')['state'],'held')
+            no_retry.assert_not_called()
+
 
 if __name__=='__main__':unittest.main()

@@ -40,8 +40,8 @@ def next_action(app, target, child, result):
         raise Refusal('media_round_changed', 'The native population target changed; new arrivals belong to another delta.')
     if media_ingest.route(app,m) != m['owner_config']:
         raise Refusal('media_ingest_owner_changed', 'The native owner changed; reconcile its registration before continuing this population.')
-    if result.get('error') or receipt.get('stop_requested') or child['status'] in {
-            'held', 'stopped', 'stop_requested', 'needs_attention', 'complete_with_exceptions'}:
+    if result.get('error') or receipt.get('stop_requested') or (receipt.get('execution') or {}).get('state')=='needs_review' or child['status'] in {
+            'held', 'stopped', 'stop_requested', 'needs_attention', 'needs_review', 'complete_with_exceptions'}:
         return {'reason': result.get('error') or 'Resolve this exact stopped or unsuccessful native window before continuing.'}
     launch = receipt.get('launch') or {}
     if launch.get('running'):
