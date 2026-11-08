@@ -91,6 +91,8 @@ class Server(HTTPServer):
         self.capture_execution=capture_execution.Execution(self.app)
         from .cycle_execution import Coordinator
         self.cycle_execution=Coordinator(self.app,self.capture_execution,self.execution)
+        from .cycle_driver import Driver
+        self.cycle_driver=Driver(self.cycle_execution)
         super().__init__(address,Handler)
         self.authority='127.0.0.1:'+str(self.server_address[1])
         self.origin='http://'+self.authority
@@ -103,6 +105,7 @@ class Server(HTTPServer):
             self.node_observer.next_poll=time.monotonic()+300
         # Serve queued browser requests before admitting another measurement unit.
         if not select.select([self.socket],[],[],0)[0]:
+            self.cycle_driver.poll()
             try:
                 self.metrics_observer.poll()
                 card_library.poll(self.app)
@@ -173,7 +176,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.host_gate();url=urlsplit(self.path);path=url.path;q=parse_qs(url.query)
             param=lambda key,default='':q.get(key,[default])[0]
-            if not mutation and path=='/health':return self.respond(200,{'ok':True,'owner':'hapa-dreamer','version':__version__,'stage':'prototype','dispatch':'none-on-startup'})
+            if not mutation and path=='/health':return self.respond(200,{'ok':True,'owner':'hapa-dreamer','version':__version__,'stage':'prototype','dispatch':'explicit-saved-cycle-only','cycle_driver':'held' if self.server.cycle_driver.fault else 'available'})
             if not mutation and path in STATIC:
                 name,ctype=STATIC[path];return self.respond(200,(APP_ROOT/'web'/name).read_bytes(),ctype)
             if mutation and path=='/v1/session':
@@ -312,7 +315,10 @@ class Handler(BaseHTTPRequestHandler):
                     from .watches import schedules
                     result=schedules()
                 elif path=='/v1/dreamer/runs':result=app.runs(int(param('after','0')),int(param('limit','30')),param('kind'))
-                elif path=='/v1/dreamer/runs/detail':result=app.run(param('id'))
+                elif path=='/v1/dreamer/runs/detail':
+                    result=app.run(param('id'))
+                    if result['manifest'].get('kind')=='dream_cycle' and self.server.cycle_driver.fault:
+                        result['execution_driver']['service_error']=self.server.cycle_driver.fault
                 elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','24000')),param('selection_id') or None,param('next_action') or None)
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
                 elif path in {'/v1/dreamer/secondbrain/threads','/v1/dreamer/secondbrain/conversation','/v1/dreamer/secondbrain/message'}:
@@ -439,6 +445,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path in {'/v1/dreamer/agent-work/inputs','/v1/dreamer/agent-work/claim','/v1/dreamer/agent-work/checkpoint','/v1/dreamer/agent-work/submit','/v1/dreamer/agent-work/release'}:
                     from . import agent_work
                     result=getattr(agent_work,path.rsplit('/',1)[1])(app,body,key)
+                elif path=='/v1/dreamer/cycles/start':result=self.server.cycle_driver.start(body,key)
                 elif path=='/v1/dreamer/cycles/continue':result=self.server.cycle_execution.continue_run(body,key)
                 elif path=='/v1/dreamer/cycles/control':result=self.server.cycle_execution.control(body,key)
                 elif path=='/v1/dreamer/cycles/media-repair':result=self.server.cycle_execution.media_repair(body,key)

@@ -329,7 +329,8 @@ class Coordinator:
                          'execution_actions': result.get('execution_actions', 0) + 1, 'execution_error': None,
                          'launched_by_cycle': result.get('launched_by_cycle',False) or operation in {'capture_start','reading_publish'} or operation=='media_advance' and args.get('action')=='dispatch',
                          'origin': 'executed_owner', 'reason': 'Native action ' + operation + ' returned ' + response['state'] + '. Readback must satisfy the stage before it completes.'}, owner_key + ':result')
-        return {'state': 'waiting_for_owner', 'child_id': child_id, 'operation': operation, 'owner_state': response['state']}
+        return {'state': 'waiting_for_owner', 'child_id': child_id, 'operation': operation,
+                'owner_action': args.get('action'), 'owner_state': response['state']}
 
     @staticmethod
     def media_action(child,u,receipt,child_id):
@@ -348,6 +349,8 @@ class Coordinator:
         result = cycle.control(self.app, payload, key)
         if payload.get('action') not in {'pause', 'cancel'}:
             return result
+        from .cycle_driver import suspend
+        suspend(self.app, rid, key + ':driver-stop', 'Cycle ' + payload['action'] + ' requested.')
         # Parent pause is durable before stopping its exact owned child.
         with self.app.store.connect() as db:
             us = cycle.units(db, rid)

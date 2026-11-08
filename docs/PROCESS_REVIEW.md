@@ -367,3 +367,33 @@ action-time controls remain distinct reasons to ask; explain the exact reason.
 Do not claim persistence that the platform has not confirmed or weaken controls
 to suppress prompts. See Hapa Protocol Standards, **Durable task authorization —
 2026-11-08**. This adds no new approval gate or recurring audit.
+# November 8 — one-service automatic continuation
+
+The cycle driver uses the existing HTTP server event loop, with no additional
+threads/processes/windows. Explicit Start enables one existing cycle; one tick
+invokes one existing coordinator continuation. Maximum native fan-out and child
+cleanup remain those of capture/media owners (one owned request, release before
+next media window). No GUI invocation or new scheduler. Five-second minimum
+admission spacing, fifteen-second native observation spacing; no catch-up ticks.
+No retry on an exception, native hold, stop, or repeated non-running response.
+Agent waits do no mutations until inputs/results change. Parent pauses disable
+the driver before child stop, and survive service replacement.
+
+Scope is the saved twelve-stage manifest and source watermarks. The driver adds
+no original-media processing capacity or permissions. Existing measured still
+metadata windows take about 100–140 seconds per 49–65k identities; automatic
+coordination removes manual transitions but does not imply acquisition/index
+throughput. Those stages retain their separate open implementation work.
+
+Storage: one compact current driver row per cycle plus existing bounded action
+journal under Dreamer's shared 128 MiB control allocation, 112 MiB DB ceiling,
+8 MiB commit and 2 MiB delivery reserves. No media or full input copies. Native
+output/cursor commits precede coordinator acceptance; driver intent precedes
+the call. Ambiguous calls retain the original native intent. Two interruptions
+at driver-result commit reuse coordinator results without duplicate output.
+
+Six targeted tests passed: passive startup, quiet agent wait and wake-to-output,
+parent pause/restart, error without retry, two lost result commits, one existing
+real fixture capture handle with exit on pause, and frozen media window release/
+continuation to its honest metadata boundary. Synthetic native media fixture;
+not a claim of full-dream completion. No broad locked-suite rerun.

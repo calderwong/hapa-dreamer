@@ -30,8 +30,9 @@ open. Legacy `native` actions remain
 held; owner-run actions link existing runs; author/mining actions now expose named agent pickup, checkpoints and atomic
 result submission. A real changed-input Narrative/Card cycle has used that path;
 all-domain cultivation and durable cultivation coverage remain unfinished. Current author stages can now attach newly captured citations and save substantive batches while remaining open; the active full dream has saved its first History review of the evolving brief. Saved media populations now continue across bounded native windows through the same
-cycle, preserving cursor/target and prior results. Original acquisition/indexing and
-automatic progression remain unfinished. The whole-coverage reader
+cycle, preserving cursor/target and prior results. Automatic eligible progression
+now uses the same service with quiet agent waits and durable pause/error holds.
+Original acquisition/indexing remains unfinished. The whole-coverage reader
 does not run an all-source worker, and the dashboard stage links a run rather than
 assessing freshness across destinations. The latest saved cycles only reconciled
 attention and context. Earlier twelve-stage compositions remain valid finite

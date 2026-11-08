@@ -54,9 +54,17 @@ function cycleRunNodes(run,navigation={}){
  if(m.media_review)nodes.push(button('Back to originating media review',()=>runDetail(m.media_review.id),true));
  const controls=el('div','actions'),status=el('p','muted');status.setAttribute('role','status');
  if(t.no_progress)nodes.push(el('p','attention',t.no_progress+' held stage(s) have no changed owner result. Repeated checks are not completed work.'));
- async function action(name,extra={}){for(const b of controls.querySelectorAll('button'))b.disabled=true;status.textContent=name==='advance'?'Committing the selected stage and output links…':'Saving '+name+'…';try{await api('/v1/dreamer/cycles/'+(['advance','continue'].includes(name)?name:'control'),{run_id:run.id,...(['advance','continue'].includes(name)?extra:{action:name})},crypto.randomUUID());await runDetail(run.id);}catch(e){status.textContent=e.message+' No automatic retry was made.';controls.append(button('Inspect retained state',()=>runDetail(run.id),true));}}
+ const driver=run.execution_driver||{};
+ nodes.push(el('h3','','Automatic continuation'),el('p','prose',driver.enabled?'On · '+(driver.state==='waiting_for_agent'?'Waiting for saved agent work; eligible steps continue when it arrives.':'The existing service advances this dream even with this view closed.'):'Off · Start this dream to continue eligible work automatically.'));
+ if(driver.reason)nodes.push(el('p','muted',driver.reason));
+ if(driver.service_error)nodes.push(el('p','attention',driver.service_error));
+ nodes.push(el('p','muted','Uses this saved scope and its existing workers. Errors and native holds stop continuation; pauses stay paused. Thinking, spending and publication retain their own controls.'));
+ async function action(name,extra={}){for(const b of controls.querySelectorAll('button'))b.disabled=true;status.textContent=name==='advance'?'Committing the selected stage and output links…':'Saving '+name+'…';try{await api('/v1/dreamer/cycles/'+(['advance','continue','start'].includes(name)?name:'control'),{run_id:run.id,...(['advance','continue','start'].includes(name)?extra:{action:name})},crypto.randomUUID());await runDetail(run.id);}catch(e){status.textContent=e.message+' No automatic retry was made.';controls.append(button('Inspect retained state',()=>runDetail(run.id),true));}}
  if(!['completed_for_scope','cancelled','deadline_expired'].includes(run.effective_state)){
-  if(run.status!=='paused')controls.append(button('Start / continue connected work',()=>action('continue')));
+  if(run.status!=='paused'){
+   if(!driver.enabled||driver.service_error)controls.append(button('Start / continue this dream',()=>action('start')));
+   controls.append(button('Advance one step',()=>action('continue'),true));
+  }
   if(run.status==='paused')controls.append(button('Resume cycle',()=>action('resume')));else controls.append(button('Pause cycle',()=>action('pause')));
   controls.append(button('Cancel remaining work',()=>action('cancel'),true));
  }

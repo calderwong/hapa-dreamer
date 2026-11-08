@@ -633,3 +633,29 @@ Dreamer brief, including its original intention, added media/Truth/Narrative/Car
 requirements and the corrections that redirected work toward an executable MVP.
 The review appears in Intentions & History and the owning cycle. It is an accepted
 saved batch, not completion of the full History stage or all-corpus cultivation.
+# Automatic continuation — November 8
+
+**Start / continue this dream** (`POST /v1/dreamer/cycles/start`, CLI
+`cycle-start FILE --request-key KEY`, payload `{"run_id":"cycle:…"}`) enables
+the saved dream on the existing service. Preparation and opening a view remain
+passive. **Advance one step** retains the earlier single-action operation.
+
+The service advances one coordinator action per tick, at least five seconds
+apart, or fifteen seconds while waiting for a native owner. No new service,
+thread, Terminal or browser window is created. Completed media windows release
+before the next saved-population window is prepared. Each action retains its
+original native intent/idempotency key across interruption. Startup resumes only
+this explicitly enabled saved cycle; it never creates a dream or new population.
+
+Agent stages wait without native calls or repeated events until saved stage
+results change. Errors/unknown non-advancement stop automatic continuation for
+review. Parent Pause/Cancel disable it durably and use the existing child stop
+path; Resume alone does not restart automatic work. A metadata-complete hold
+remains unfinished acquisition/index/cultivation work. Existing spending,
+publication, source restrictions and native stops are unchanged.
+
+Run detail exposes `execution_driver`: enabled/state, last result, reason,
+pending action and serial. A service-level persistence failure stops the driver
+in memory and appears in authenticated run detail. No automatic error retry is
+scheduled. The existing control-store quota covers this small state and action
+history; accepted results are referenced, never copied into another corpus.

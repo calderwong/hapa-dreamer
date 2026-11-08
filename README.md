@@ -10,6 +10,11 @@ Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered be
 
 ## November 8 — connected dream execution (in progress)
 
+**Start / continue this dream** now enables automatic eligible continuation on
+the same service, even with the view closed. It waits for saved agent results,
+preserves native holds, and stops on errors. **Advance one step** remains available.
+Pause/Cancel stop continuation durably. [Operation and recovery](docs/CYCLES.md).
+
 Prepared cycles can now execute exact native capture/media requests through
 **Start / continue connected work**. The existing server owns child processes,
 persists action intents, recovers lost responses and propagates parent stops.

@@ -642,6 +642,8 @@ class Dreamer:
                             if unit['stage']==source['id']:unit['result']={'withheld':'Source restricted; prior output not disclosed.'}
             if m.get('kind')=='dream_cycle':
                 from .cycle import permission,describe
+                from .cycle_driver import read as driver_state
+                run['execution_driver']=driver_state(db,run_id)
                 describe(run)
                 try:
                     permission(self,db,m,run['units'])
