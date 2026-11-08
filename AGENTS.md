@@ -2,6 +2,19 @@
 
 Read shared grounding and Agent Start at `/Users/calderwong/Desktop/hapa/docs/`, then this README, `docs/BUILD_SCOPE.md`, requirements and relevant native owner contracts. Re-read HAPA_PROTOCOL_STANDARDS at each application pickup. Do not adopt another identity.
 
+## Current priority — November 8 full-dream MVP
+
+Finish the executable full dream before further dashboard expansion. Follow
+[the MVP contract](docs/MVP_DREAM.md) and current native board: DRM-64 coordinator,
+DRM-61/62 chat/media continuation, DRM-65 agent work bridge and DRM-63 cultivation,
+DRM-08 native custody, DRM-66 destination freshness, DRM-29 real full/delta run.
+DRM-57 remains the full-coverage parent. Existing readers and passed checks are
+reusable. New measurements, old-result composition and prepared authoring forms
+do not establish execution. Preserve all required source scope and report exact
+unfinished work. Presentation/release/scheduling tasks remain retained behind this
+path; revisit them early only for a concrete blocking defect. This supersedes the
+older next-work ordering below, not its content or usability requirements.
+
 ## Current priority — November 6 usability correction
 
 Calder rejected the previous interface after using it. Preserve all functionality,

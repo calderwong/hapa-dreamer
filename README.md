@@ -1,5 +1,7 @@
 # Hapa Dreamer
 
+**Current build priority — November 8:** complete the [working full-dream MVP](docs/MVP_DREAM.md): executable coordination, whole-source continuation, agent-assisted thinking, owner updates and destination freshness. Existing dashboard/readers remain reusable. The board has been re-prioritized; this is unfinished implementation, not a claim that a full dream already runs.
+
 **November 6 correction:** the ecosystem overview remains incomplete against UI-01. Earlier component and navigation checks do not establish a representative Hapa overview. Apply the [requested-outcome rule](AGENTS.md#preserve-the-requested-outcome--2026-11-06) and [causal review](docs/OBJECTIVE_FIDELITY_REVIEW.md) when continuing. Existing source readers and qualified technical behavior remain reusable.
 
 Private local ecosystem review, media/turn cultivation, narrative and Card queues for Calder. Owner: `hapa-dreamer`. **Stage: working local prototype; full release remains open.**

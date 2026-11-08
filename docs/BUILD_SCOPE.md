@@ -1,3 +1,21 @@
+# Current scope amendment — November 8, 2026
+
+Calder requested reassessment and re-prioritization of the native Dreamer board,
+then a goal to drain it to a working full-dream MVP. Implementation remains
+explicitly authorized. [MVP_DREAM.md](MVP_DREAM.md) defines the current execution
+order and completion boundary; older read-only-first sequencing below is historical.
+Reuse the existing application and native owners. Do not replace full-source work
+with a selected demonstration or another visibility-only milestone. Manual start
+and disclosed agent-assisted work are valid MVP operation; autonomous model calls,
+new schedules, spending, publication and paused-worker resumption require their
+actual applicable scope. Existing grants persist; no new blanket approval gate.
+
+The November 8 board update changes priorities and acceptance only. It starts no
+pipeline and closes no implementation card. DRM-57 stays active; DRM-64 is the next
+implementation unit. Presentation and full release work remain after execution.
+
+---
+
 # Build scope — November 4, 2026
 
 Direct current user instruction: “task out the kanban board with the requirements for everything and the dashboard if they are behind, then set a goal to drain the board and create the Hapa Dreamer app.” Original message ID is not exposed; authority is the directly visible user message. Goal is active in the current Codex chat. Previous scope was planning-only; this is an explicit implementation amendment.
