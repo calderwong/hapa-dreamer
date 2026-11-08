@@ -26,6 +26,16 @@ This is the first coordinator integration;
 whole-source continuation, agent pickup and final freshness remain unfinished.
 [Execution contract and limits](docs/CYCLES.md#connected-execution--november-8-drm-64-in-progress).
 
+## November 8 — readable media batches into the full dream
+
+Completed acquisition batches now open whole Photos-edition analysis with readable
+text, separate visual suggestions, dates and exact source detail. **Add complete
+batch to agent work** carries every reading page into the existing author stage
+without manually selecting dozens of OCR fragments. Saved inputs are reused;
+actual cultivation still requires authored outputs. The second eight-image batch
+has produced another substantive chapter and Lore, appended to the existing book
+and volume. [Reader, handoff and remaining scope](docs/MEDIA.md#complete-edition-reading-and-acquisition-handoff--november-8).
+
 ## November 8 — Card identities across sources
 
 Cards now groups explicit copies into distinct identities, shows how many occur

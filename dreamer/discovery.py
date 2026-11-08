@@ -225,7 +225,7 @@ def _catalog(app, db):
         freshness[s['id']]={'at':maintenance.get('last_good_read_at') or (s['observed_at'] if s['status']=='available' else None),
                             'status':s['status'],'record_ids':body.get('record_ids',[])}
     queries = [
-        ('evidence', "SELECT * FROM evidence WHERE id IN (SELECT j.value FROM sources s,json_each(s.body,'$.record_ids') j) OR kind IN ('turn_message','library_volume','semantic_node','media_observation','secondbrain_message','external_research') ORDER BY id LIMIT 4001", 4000),
+        ('evidence', "SELECT * FROM evidence WHERE id IN (SELECT j.value FROM sources s,json_each(s.body,'$.record_ids') j) OR kind IN ('turn_message','library_volume','semantic_node','media_observation','media_edition','secondbrain_message','external_research') ORDER BY id LIMIT 4001", 4000),
         ('record', 'SELECT r.* FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision ORDER BY r.id LIMIT 1001', 1000),
         ('run', 'SELECT * FROM runs ORDER BY id LIMIT 1001', 1000),
         ('queue', 'SELECT * FROM queue ORDER BY id LIMIT 1001', 1000)]

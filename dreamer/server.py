@@ -357,6 +357,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/media/review/cycles':
                     from .media_review import cultivation_cycles
                     result=cultivation_cycles(app,param('run_id'),int(param('after','0')),int(param('watermark')) if param('watermark') else None,int(param('limit','16')))
+                elif path=='/v1/dreamer/media/edition':
+                    from .media_edition import read
+                    result=read(app.sources,param('id'),int(param('after','0')),int(param('limit','48')),int(param('watermark')) if param('watermark') else None)
+                elif path=='/v1/dreamer/cycles/media-reading':
+                    from .cycle_media_backlog import reading_batch
+                    result=reading_batch(app,param('run_id'),int(param('start','0')))
                 elif path=='/v1/dreamer/media/observation':
                     from .media import read
                     result=read(app.sources,param('id'))
@@ -407,6 +413,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/secondbrain/pin':
                     from .secondbrain_chats import pin
                     result=pin(app,body,key)
+                elif path=='/v1/dreamer/media/pin-edition':
+                    from .media_edition import pin
+                    result=pin(app,body,key)
                 elif path=='/v1/dreamer/media/pin':result=app.pin_media(body,key)
                 elif path in {'/v1/dreamer/media/review/prepare','/v1/dreamer/media/review/decide'}:
                     from . import media_review
@@ -445,9 +454,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/research/submit':result=research.submit(app,body,key)
                 elif path=='/v1/dreamer/research/control':result=research.control(app,body,key)
                 elif path=='/v1/dreamer/research/finish':result=research.finish(app,body,key)
-                elif path in {'/v1/dreamer/agent-work/inputs','/v1/dreamer/agent-work/claim','/v1/dreamer/agent-work/checkpoint','/v1/dreamer/agent-work/submit','/v1/dreamer/agent-work/release'}:
+                elif path in {'/v1/dreamer/agent-work/media-inputs','/v1/dreamer/agent-work/inputs','/v1/dreamer/agent-work/claim','/v1/dreamer/agent-work/checkpoint','/v1/dreamer/agent-work/submit','/v1/dreamer/agent-work/release'}:
                     from . import agent_work
-                    result=getattr(agent_work,path.rsplit('/',1)[1])(app,body,key)
+                    result=getattr(agent_work,path.rsplit('/',1)[1].replace('-','_'))(app,body,key)
                 elif path=='/v1/dreamer/cycles/start':result=self.server.cycle_driver.start(body,key)
                 elif path=='/v1/dreamer/cycles/continue':result=self.server.cycle_execution.continue_run(body,key)
                 elif path=='/v1/dreamer/cycles/control':result=self.server.cycle_execution.control(body,key)

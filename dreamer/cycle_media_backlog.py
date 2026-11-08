@@ -172,3 +172,43 @@ def detail(app, rid, offset=0, limit=50):
         plan = load(app, db, ref); all_items = [{'uuid':uid, 'state':'indexed' if i < ref['cursor'] else 'active' if ref.get('active_child') and i < ref['cursor']+BATCH else 'pending'} for i,uid in enumerate(plan['eligible'])]+[{'uuid':uid,'state':'held','reason':reason} for uid,reason in plan['held']]
         batches = [json.loads(r[0]) for r in db.execute('SELECT value FROM meta WHERE key LIKE ? ORDER BY CAST(json_extract(value,\'$.start\') AS INTEGER) LIMIT ? OFFSET ?', (PREFIX+ref['id']+':batch:%', limit, offset//BATCH))]
         return {'run_id': rid, 'backlog': ref, 'scope': plan['scope'], 'journal_total': plan['journal_total'], 'items': all_items[offset:offset+limit], 'next_offset': offset+limit if offset+limit < len(all_items) else None, 'batches':batches}
+
+
+def reading_batch(app, rid, start=0):
+    """Resolve committed acquisition membership to native reading editions.
+
+    No latest-by-filename matching: each edition comes from the exact child
+    receipt. Reading/attaching material is not cultivation completion.
+    """
+    if type(start) is not int or start < 0 or start % BATCH:
+        raise Refusal('backlog_page', 'Choose the start of a completed acquisition batch.', 400)
+    with app.store.connect() as db:
+        run = cycle.row(db, rid); us = cycle.units(db, rid)
+        cycle.permission(app, db, run['manifest'], us)
+        ref = next(u for u in us if u['stage'] == '7')['result'].get('media_backlog')
+        if not ref: raise Refusal('backlog_missing', 'This dream has no saved acquisition population.', 404)
+        plan = load(app, db, ref)
+        row = db.execute('SELECT value FROM meta WHERE key=?', (PREFIX+ref['id']+':batch:'+str(start),)).fetchone()
+        if not row: raise Refusal('batch_unfinished', 'This acquisition batch has not committed its indexed result.', 409)
+        batch = json.loads(row[0]); child = media_ingest.row(db, batch['child_id'])
+        media_delivery.permission(app, child['manifest'])
+        unit = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child['id'],)).fetchone())
+        items = (unit['result'].get('receipt') or {}).get('items', [])
+        expected = plan['eligible'][batch['start']:batch['end']]
+        if (len(items) != len(expected) or sorted(i['uuid'] for i in items) != sorted(expected) or
+            any(i.get('state') != 'indexed' or not (i.get('result') or {}).get('edition') for i in items)):
+            raise Refusal('batch_reading_unavailable', 'The exact completed batch does not expose every resource edition; inspect its native receipt.')
+        editions = []; _, catalog = catalog_config(app.sources)
+        with readonly(catalog) as native:
+            for item in items:
+                edition = item['result']['edition']
+                row = native.execute('SELECT uuid,substr(metadata,1,16385) metadata FROM photos_resource_editions WHERE id=?', (edition,)).fetchone()
+                if not row or row['uuid'] != item['uuid']:
+                    raise Refusal('batch_reading_changed', 'The resource edition does not match the committed Photos identity.')
+                if len(row['metadata'].encode()) > 16384: raise Refusal('source_limit', 'Edition metadata exceeds the reading allocation.', 413)
+                metadata = json.loads(row['metadata'])
+                editions.append({'uuid': item['uuid'], 'edition': edition,
+                                 'title': metadata.get('original_filename') or item['uuid'],
+                                 'captured_at': metadata.get('creation_date')})
+        return {'run_id': rid, 'batch': batch, 'items': editions,
+                'scope': 'All identities in this committed acquisition batch. Open every edition and its continuation pages; attached citations and saved outputs remain separate from full-source completion.'}

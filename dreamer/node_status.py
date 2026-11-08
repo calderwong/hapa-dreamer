@@ -78,8 +78,9 @@ def request(app,path):
 
 class Observer:
     def __init__(self,app):
-        self.app=app;self.child=None;self.output=None;self.next_poll=0;self.last_error=None;self.path=None
+        self.app=app;self.child=None;self.output=None;self.next_poll=0;self.last_error=None;self.path=None;self.cleanup_error=None
     def poll(self):
+        if self.cleanup_error:return
         if self.child:
             if self.child.poll() is None and time.monotonic()<self.deadline:return
             timeout=self.child.poll() is None
@@ -90,9 +91,11 @@ class Observer:
                     self.output.seek(0);raw=self.output.read(65537)
                     if len(raw)>65536:raise ValueError('Node status response exceeded its allowance.')
                     value=json.loads(raw)
-                self.close();save(self.app,path,value);self.last_error=None
+                if not self.close():return
+                save(self.app,path,value);self.last_error=None
             except Exception as exc:
-                self.close();self.last_error=str(exc)[:500];self.next_poll=time.monotonic()+300
+                if not self.close():return
+                self.last_error=str(exc)[:500];self.next_poll=time.monotonic()+300
             return
         if time.monotonic()<self.next_poll:return
         self.next_poll=time.monotonic()+2
@@ -109,15 +112,25 @@ class Observer:
         except Exception:
             self.close();raise
     def close(self):
+        if self.cleanup_error:return False
         child=self.child
-        if child:
-            # Clean descendants even when the direct worker has already exited.
-            try:os.killpg(child.pid,signal.SIGTERM)
-            except ProcessLookupError:pass
-            try:child.wait(timeout=1)
-            except subprocess.TimeoutExpired:pass
-            try:os.killpg(child.pid,signal.SIGKILL)
-            except ProcessLookupError:pass
-            child.wait(timeout=2)
+        # The exact probe joins each synchronous Git/GitHub child before normal
+        # exit. A successful, reaped worker needs no signal to its vanished group.
+        # Abnormal exit/timeout still owns group cleanup; a denied cleanup holds
+        # the handle and stops the poller instead of retrying or spawning again.
+        if child and child.poll()!=0:
+            try:
+                try:os.killpg(child.pid,signal.SIGTERM)
+                except ProcessLookupError:pass
+                try:child.wait(timeout=1)
+                except subprocess.TimeoutExpired:pass
+                try:os.killpg(child.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+                child.wait(timeout=2)
+            except (OSError,subprocess.TimeoutExpired) as exc:
+                self.cleanup_error='Node status cleanup needs attention; no new probe will launch: '+str(exc)[:400]
+                self.last_error=self.cleanup_error
+                return False
         if self.output:self.output.close()
         self.child=self.output=None
+        return True

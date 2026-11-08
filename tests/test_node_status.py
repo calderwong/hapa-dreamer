@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import io
+from unittest.mock import Mock
 from unittest.mock import patch
 from dreamer.node_probe import github_repo,comparison,probe
 from dreamer.node_status import facets,save,saved,Observer
@@ -9,6 +11,21 @@ from dreamer.service import Dreamer
 from dreamer import metrics
 
 class NodeStatusTests(unittest.TestCase):
+    def test_completed_worker_does_not_signal_vanished_group(self):
+        observer=Observer(None);observer.child=Mock();observer.child.poll.return_value=0;observer.output=io.BytesIO(b'{}')
+        with patch('dreamer.node_status.os.killpg') as kill:
+            self.assertTrue(observer.close());kill.assert_not_called()
+        self.assertIsNone(observer.child)
+
+    def test_denied_cleanup_holds_handle_without_repeated_signals_or_launches(self):
+        observer=Observer(None);observer.child=Mock();observer.child.poll.return_value=None;observer.output=io.BytesIO()
+        with patch('dreamer.node_status.os.killpg',side_effect=PermissionError('denied')) as kill,patch('dreamer.node_status.subprocess.Popen') as start:
+            self.assertFalse(observer.close())
+            for _ in range(20):observer.poll()
+            self.assertFalse(observer.close());self.assertEqual(kill.call_count,1);start.assert_not_called()
+            self.assertIsNotNone(observer.child);self.assertIn('no new probe',observer.last_error)
+        observer.output.close()
+
     def test_remote_normalization_rejects_credentials_and_other_hosts(self):
         for s in ['https://github.com/calderwong/app.git','git@github.com:calderwong/app.git','ssh://git@github.com/calderwong/app.git']:
             self.assertEqual(github_repo(s),'calderwong/app')

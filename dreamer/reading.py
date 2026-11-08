@@ -67,6 +67,13 @@ def expand(sources,ev,offset=0,limit=12000):
         if pinned['path']!=loc['path'] or pinned['digest']!=loc['content_digest']:raise Refusal('source_revision_changed','Native chat text or attribution changed; the original citation is retained.')
         current=native_message(sources,ev['native_id'],offset,min(limit,10000))
         return {**page(current['body']['message']['text'],0,min(limit,10000)),'offset':offset,'characters':current['body']['message']['characters'],'next_offset':current['next_offset'],'evidence_id':ev['id'],'verification':current['body']['attribution'],'native':current['body']}
+    if ev['kind']=='media_edition':
+        from .media_edition import read
+        native=read(sources,loc['edition'],loc['after'],loc['limit'],loc['watermark'])
+        if native['path']!=loc['path'] or native['digest']!=loc['content_digest']:
+            raise Refusal('source_revision_changed','Media reading or review history changed. The saved citation remains available.')
+        return {**page(native['text'],offset,limit),'evidence_id':ev['id'],'verification':'Exact saved analysis reading; no original media fetch or new inference.',
+                'continuation':{k:native['body'][k] for k in ('edition','next_cursor','watermark','total_observations')}}
     if ev['kind']=='media_observation':
         from .media import read
         from .store import encoded

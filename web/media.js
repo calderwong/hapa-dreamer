@@ -166,6 +166,52 @@ async function loadMediaAdvanced(container){
   }catch(e){state.className='feedback error';state.textContent=e.message;more.hidden=true;}finally{busy=false;submit.disabled=false;more.disabled=false;}}
  form.addEventListener('submit',e=>{e.preventDefault();load();});p.append(form,state,list,more);container.append(p);await load();
 }
+async function openMediaEdition(id,after=0,watermark=null,returnTo=null){
+ showDetail('Read a photo or video',[el('p','loading','Gathering the saved analysis for this exact edition…')],'Media · reading');
+ try{
+  const query={id,after};if(watermark!==null)query.watermark=watermark;
+  const r=await api('/v1/dreamer/media/edition?'+new URLSearchParams(query)),b=r.body,state=el('p','muted');state.setAttribute('role','status');
+  const nodes=[...(returnTo?[button('Back to acquisition batch',returnTo,true)]:[]),
+   el('p','muted','Captured '+date(b.metadata.creation_date)+' · analysis edition saved '+date(b.recorded_at)),
+   el('p','prose',b.observations.length+' observations on this page · '+b.total_observations+' in the saved reading window'),
+   el('p','muted',b.scope)];
+  const textGroup=el('section'),labels=[],structured=[],reviews=[];let textCount=0;
+  textGroup.append(el('h3','','Text found in this image or video'));
+  for(const obs of b.observations){
+   const p=obs.payload||{},text=p.text||p.summary?.text||p.analysis?.text;
+   if(obs.kind==='object_symbol_candidate')labels.push(String(p.label||text||obs.kind));
+   else if(text&&obs.kind!=='image_metadata'){textCount++;textGroup.append(el('span','',String(text)),el('br'));}
+   else if(p.label&&obs.kind!=='image_metadata')labels.push(String(p.label));
+   else structured.push(obs);
+   for(const review of obs.reviews||[])reviews.push(el('p','prose',review.state+' · '+review.actor+': '+(review.text||review.note||'')));
+  }
+  if(textCount)nodes.push(textGroup);else nodes.push(el('p','prose','No literal text on this page. Visual descriptors and structured analysis remain below.'));
+  if(labels.length)nodes.push(el('h3','','Suggested visual subjects'),el('p','prose',labels.join(' · ')),el('p','muted','Machine suggestions, not verified identities or intentions.'));
+  if(reviews.length)nodes.push(el('h3','','Source review notes'),...reviews);
+  if(structured.length)nodes.push(jsonDetails(structured.length+' structured observations · palette, metadata and other analysis',structured));
+  const save=button('Save this reading as a citation',async()=>{save.disabled=true;state.textContent='Saving the reading reference…';try{const ev=await api('/v1/dreamer/media/pin-edition',{edition:id,after,limit:b.limit,watermark:b.watermark,digest:r.digest},crypto.randomUUID());await evidenceDetail(ev,{returnTo:()=>openMediaEdition(id,after,b.watermark,returnTo),returnLabel:'Back to media reading'});}catch(e){state.textContent=e.message;}finally{save.disabled=false;}});
+  if(b.observations.length)nodes.push(save,state);
+  if(b.next_cursor!==null)nodes.push(button('Continue reading this edition',()=>openMediaEdition(id,b.next_cursor,b.watermark,returnTo)));
+  if(after)nodes.push(button('Return to first reading page',()=>openMediaEdition(id,0,b.watermark,returnTo),true));
+  const details=el('div');for(const obs of b.observations)details.append(button(obs.kind.replaceAll('_',' ')+' · original observation',()=>openMediaObservation(obs.id,0,null,()=>openMediaEdition(id,after,b.watermark,returnTo)),true));
+  nodes.push(fold('Inspect individual observations',details),jsonDetails('Exact citation text and source IDs',r.text),jsonDetails('Exact edition, analysis, confidence and review data',b));
+  showDetail(r.title,nodes,'Media · complete edition, continued in pages');
+ }catch(e){showDetail('Media reading unavailable',[el('p','attention',e.message),...(returnTo?[button('Back to acquisition batch',returnTo,true)]:[])]);}
+}
+
+async function openMediaReadingBatch(runId,start){
+ showDetail('Read acquired media',[el('p','loading','Resolving the completed acquisition batch…')],'Dreaming · source material');
+ try{
+  const r=await api('/v1/dreamer/cycles/media-reading?'+new URLSearchParams({run_id:runId,start})),nodes=[el('p','prose',r.items.length+' photos/videos indexed in this batch'),el('p','muted',r.scope)];
+  for(let i=0;i<r.items.length;i++){const item=r.items[i];nodes.push(button('Read '+item.title+' · captured '+date(item.captured_at),()=>openMediaEdition(item.edition,0,null,()=>openMediaReadingBatch(runId,start)),true));}
+  const form=el('form'),select=el('select'),state=el('p','muted');select.setAttribute('aria-label','Stage receiving this reading batch');state.setAttribute('role','status');
+  for(const [value,label] of [[9,'Narrative and Lore'],[1,'History'],[3,'Story and knowledge gaps'],[4,'Research'],[10,'Cards']]){const option=el('option','',label);option.value=value;select.append(option);}
+  const attach=button('Add complete batch to agent work',async()=>{attach.disabled=true;state.textContent='Saving reading references for every edition and continuation page…';try{await api('/v1/dreamer/agent-work/media-inputs',{run_id:runId,step:Number(select.value),start},crypto.randomUUID());await openAgentWork(runId,Number(select.value));}catch(e){state.textContent=e.message+' No partial batch is attached.';}finally{attach.disabled=false;}});
+  form.append(el('h3','','Continue cultivation'),el('p','prose','Attach all saved analysis to an unfinished stage. An agent must then read it and save useful results; this action does not create Lore or mark the batch cultivated.'),select,attach,state);nodes.push(form,button('Inspect acquisition receipts',()=>runDetail(r.batch.child_id),true),button('Back to acquisition population',()=>openMediaBacklog(runId,start),true));
+  showDetail('Acquired media · '+(r.batch.start+1)+'–'+r.batch.end,nodes,'Dreaming · reading handoff');
+ }catch(e){showDetail('Acquisition reading unavailable',[el('p','attention',e.message),button('Back to dream',()=>runDetail(runId),true)]);}
+}
+
 async function openMediaObservation(id,offset=0,reviewRun=null,returnTo=null){
  showDetail('Media evidence',[el('p','loading','Reading the exact analysis and its native provenance…')],'Native media · analysis is not scene truth');
  try{const r=await api((reviewRun?'/v1/dreamer/media/review/inspect?':'/v1/dreamer/media/observation?')+new URLSearchParams({id,...(reviewRun?{run_id:reviewRun}:{})})),b=r.body,o=b.observation;
@@ -177,7 +223,7 @@ async function openMediaObservation(id,offset=0,reviewRun=null,returnTo=null){
    el('h3','','Recorded analysis'),el('div','prose',o.payload.text||o.payload.summary?.text||o.payload.analysis?.text||'Structured analysis; expand the original output below.'),jsonDetails('Original analysis output',o.payload),el('p','muted','Source interval: '+(o.start_us/1000000).toFixed(3)+'–'+(o.end_us/1000000).toFixed(3)+' seconds · '+o.stream),
    jsonDetails('Source identities, recipe, Photos occurrences & review history',b),el('h3','','Exact citation page'),el('p','muted','Unicode characters '+(offset+1)+'–'+Math.min(offset+limit,r.characters)+' of '+r.characters),jsonDetails('Exact selected citation text',passage),pin,state];
   if(offset>0)nodes.push(button('Previous evidence page',()=>openMediaObservation(id,Math.max(0,offset-limit),reviewRun,returnTo),true));
-  if(b.photos_editions?.length){nodes.push(el('h3','','Saved Photos editions'));for(const edition of b.photos_editions)nodes.push(el('p','muted','Recorded '+date(new Date(edition.recorded_at*1000).toISOString())+' · source modification '+(edition.metadata.modification_date||'unknown')),jsonDetails('Edition metadata · '+edition.id,edition));if(b.more_photos_editions)nodes.push(el('p','muted','Showing the latest 16 editions for this source revision; older editions remain with the native owner.'));}
+  if(b.photos_editions?.length){nodes.push(el('h3','','Saved Photos editions'));for(const edition of b.photos_editions)nodes.push(el('p','muted','Recorded '+date(new Date(edition.recorded_at*1000).toISOString())+' · source modification '+(edition.metadata.modification_date||'unknown')),jsonDetails('Edition metadata · '+edition.id,edition),button('Read all analysis for this edition',()=>openMediaEdition(edition.id),true));if(b.more_photos_editions)nodes.push(el('p','muted','Showing the latest 16 editions for this source revision; older editions remain with the native owner.'));}
   const known=[...new Set((b.photos_occurrences||[]).map(x=>x.uuid))];
   if(known.length)nodes.push(button('Check this item for Photos changes',()=>prepareMediaRevisions(b.asset.kind==='video'?'video':'stills',known.slice(0,8),b.asset.rel.split('/').pop()),true));
   if(known.length>8)nodes.push(el('p','muted','This check includes the first eight displayed Photos occurrences. Additional occurrences remain outside this finite request.'));

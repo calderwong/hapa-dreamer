@@ -730,3 +730,41 @@ revision and repair reason are retained in the cycle event history and UI.
 Live acceptance: the PhotoKit-anchor startup repair continued the original
 311,048-record still population at cursor65,792 and committed new pages. This
 establishes metadata continuation only, not completed backup/index/cultivation.
+
+## Complete edition reading and acquisition handoff — November 8
+
+Dreaming → an existing full dream → **Inspect acquisition population & results**
+→ **Read indexed batch** now resolves every completed identity to its exact saved
+Photos resource edition. Filenames and capture dates lead to a readable document:
+recognized text, separately labeled visual suggestions, review notes and original
+structured observations. Pages retain a frozen observation watermark and expose
+continuation; dates describe capture separately from analysis. Original media is
+not copied or fetched by this reader.
+
+**Add complete batch to agent work** attaches all reading pages to the selected
+unfinished author stage. It saves citations and inputs atomically, reuses a prior
+attachment for the same batch/stage, and never marks material cultivated merely
+because it was attached. The existing named claim/result workflow produces the
+actual History, Narrative, research or Card outputs. Source changes remain
+checkable through exact citation expansion. Oversized input allocation fails
+without a selected subset or partial attachment; the explicit edition-page route
+remains available. Automated cultivation coverage and whole-source completion
+remain unfinished.
+
+| Action | API under `/v1/dreamer` | CLI |
+|---|---|---|
+| Read completed batch | GET `/cycles/media-reading?run_id=ID&start=8` | `cycle-media-reading ID --start 8` |
+| Read native edition | GET `/media/edition?id=ID&after=0&limit=48&watermark=N` | `media-edition ID --after 0 --limit 48 --watermark N` |
+| Save reading citation | POST `/media/pin-edition` | `pin-media-edition FILE --request-key KEY` |
+| Attach complete batch | POST `/agent-work/media-inputs` | `agent-work-media-inputs FILE --request-key KEY` |
+
+Citation input: `edition`, `after`, `limit`, `watermark`, `digest` from the reader.
+Attachment input: `run_id`, numeric author `step`, and completed batch `start`.
+The response retains every page locator and observation count in the existing
+input-batch history. No new worker, model call, native write or application surface.
+
+Live result: acquisition identities9–16 supplied236 native observations in11
+pages. All eleven citations entered stage9 of the existing full dream; the
+subsequent author submission saved a substantive account, separate Lore and a
+chapter, and amended the existing October book and2026volume. This is a second
+completed reading batch, not completion of the larger Photos or Turn populations.

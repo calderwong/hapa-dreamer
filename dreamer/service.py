@@ -140,7 +140,7 @@ class Dreamer:
             items=[];excluded=[];older=0;cursor=after;examined=0
             for row in rows[:500]:
                 cursor=row['rowid'];examined+=1
-                if row['id'] in current or row['kind'] in {'turn_message','library_volume','semantic_node','native_card','media_observation','secondbrain_message','external_research'}:
+                if row['id'] in current or row['kind'] in {'turn_message','library_volume','semantic_node','native_card','media_observation','media_edition','secondbrain_message','external_research'}:
                     try:self.check_evidence(unpack(row))
                     except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:
                         from .visibility import reason

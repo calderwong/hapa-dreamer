@@ -424,3 +424,32 @@ parent pause/restart, error without retry, two lost result commits, one existing
 real fixture capture handle with exit on pause, and frozen media window release/
 continuation to its honest metadata boundary. Synthetic native media fixture;
 not a claim of full-dream completion. No broad locked-suite rerun.
+
+## Media reading handoff and checker cleanup — November 8
+
+The edition reader and complete-batch attachment add no processes. They read the
+registered native catalog only, at most48 observations/96,000 bytes per page,
+one native detail at a time. A batch retains at most64 compact citations and
+192KiB of excerpt bytes before admission. Native page payloads are discarded as
+pages advance; no image, video, whole-catalog or per-stage input copies. Citations,
+input locators, DB journal and events remain under the existing aggregate128MiB
+control allocation and transaction reserves. The native catalog/originals retain
+ownership. A local development reading export is limited to1MiB.
+
+Live use exposed the five-second Dreamer DB transaction budget during source
+reading. The repair reads source pages before opening the short write transaction,
+then atomically saves citations and the existing input batch. No timeout was
+raised. Interrupted attachment rolls back; repeated batch/stage admission reuses
+saved inputs. Three focused fixture tests cover pagination/review drift, atomic
+rollback/reuse/author pickup, and oversized-batch refusal. Live attachment of all
+236 observations succeeded after this repair.
+
+The existing node-status topology remains one supervised probe with sequential,
+joined Git/GitHub children, exact executables/environment and no GUI launch.
+A normally exited/reaped probe no longer receives unnecessary group signals.
+Abnormal exit still triggers bounded group cleanup; denied cleanup retains its
+handle and stops that poller rather than repeatedly signaling or launching more
+workers. Two focused lifecycle tests cover these paths; the existing node-status
+suite passed. Both necessary web-service replacements exited their exact managed
+handles cleanly before launch. Native Photos work remained under its own existing
+owner. No Terminal/browser windows were created.

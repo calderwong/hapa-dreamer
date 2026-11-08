@@ -111,3 +111,8 @@ UI: cycle stage → Agent work; source readers, claim/checkpoint/release and typ
 result submission. API: GET `/agent-work`, POST `/agent-work/{claim,checkpoint,submit,release}`
 under `/v1/dreamer`. CLI: `agent-work` plus matching mutation commands. All share
 `dreamer.agent_work` and existing cycle/content validation. No provider dispatch.
+
+Complete Photos edition reading and acquisition→agent handoff share UI/API/CLI:
+`media-edition`, `pin-media-edition`, `cycle-media-reading`, and
+`agent-work-media-inputs`. See [Media](MEDIA.md#complete-edition-reading-and-acquisition-handoff--november-8)
+for selectors, bounds and the distinction between attached inputs and cultivation.

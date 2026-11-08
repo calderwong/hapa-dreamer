@@ -17,7 +17,7 @@ def context(manifest, unit):
             'goals': list({(g['id'],g['revision']):g for g in manifest['goals'] + batch['goals']}.values())}
 
 
-def inputs(app, p, key):
+def inputs(app, p, key, _db=None):
     """Explicit additive input batch for existing author work; no new capture."""
     reason = required_text(p, 'reason', 2000)
     scope = required_text(p, 'scope', 4000)
@@ -48,6 +48,59 @@ def inputs(app, p, key):
         save_unit(db,r['id'],u)
         app.store.event(db,'cycle.agent_inputs_added',{'run_id':r['id'],'step':plan['step'],**batch},key)
         return {'ok':True,'run_id':r['id'],'step':plan['step'],'batch':batch,'stage_complete':False}
+    return save(_db) if _db is not None else app.store.mutation(key,p,save)
+
+
+def media_inputs(app, p, key):
+    """Attach an entire committed acquisition batch to existing author work.
+
+    One bounded transaction; no capture/model dispatch. Source pages remain at
+    the native owner. Oversized batches refuse atomically, never become samples.
+    """
+    from . import cycle_media_backlog, media_edition
+    if set(p) != {'run_id','step','start'}:
+        raise Refusal('invalid_agent_inputs', 'Choose a dream, author stage and completed acquisition batch.', 400)
+    batch = cycle_media_backlog.reading_batch(app, p['run_id'], p['start'])
+    # Reuse this exact batch/stage admission after reconnect or a different
+    # request key. Existing completed outputs are not re-authored or requeued.
+    identity = {'child_id': batch['batch']['child_id'], 'receipt_digest': batch['batch']['receipt_digest']}
+    with app.store.connect() as db:
+        r, us, plan, u = load(app, db, p)
+        for prior in u['result'].get('input_batches', []):
+            if prior.get('media_batch') == identity:
+                return {'ok':True,'run_id':r['id'],'step':plan['step'],'batch':prior,'reused':True,'stage_complete':False}
+        if plan['action'] != 'author' or not packet(app,db,p)['ready'] or u['result'].get('agent_work',{}).get('state') == 'claimed':
+            raise Refusal('agent_inputs_not_ready', 'Attach media to a ready author stage with no active claim.')
+    # Source reads happen before the short Dreamer write transaction. Retain only
+    # compact citations and locators, never all native page payloads in memory.
+    prepared = []; pages = []; retained = 0
+    for item in batch['items']:
+        after = 0; watermark = None
+        while True:
+            native = media_edition.read(app.sources, item['edition'], after, 48, watermark)
+            body = native['body']; retained += len(native['text'][:10000].encode())
+            if len(prepared) >= 64 or retained > 192*1024:
+                raise Refusal('media_input_bound', 'This complete batch exceeds one reading allocation. Use the edition reader and explicit input pages; no partial batch was attached.', 413)
+            ev = media_edition.citation(native); prepared.append(ev)
+            selector = {'edition':item['edition'],'after':after,'limit':48,'watermark':body['watermark'],'digest':native['digest']}
+            pages.append({**selector,'evidence_id':ev['id'],'observations':len(body['observations'])})
+            if body['next_cursor'] is None: break
+            after = body['next_cursor']; watermark = body['watermark']
+    refs = [ev['id'] for ev in prepared]
+    def save(db):
+        r, us, plan, u = load(app, db, p)
+        for prior in u['result'].get('input_batches', []):
+            if prior.get('media_batch') == identity:
+                return {'ok':True,'run_id':r['id'],'step':plan['step'],'batch':prior,'reused':True,'stage_complete':False}
+        for i, ev in enumerate(prepared): media_edition.save_citation(app, db, ev, key+':page:'+str(i))
+        result = inputs(app, {'run_id':p['run_id'],'step':p['step'],'source_refs':refs,
+            'reason':'Use the complete indexed acquisition batch in the existing full dream.',
+            'scope':f"Acquisition identities {batch['batch']['start']+1}–{batch['batch']['end']}; {len(batch['items'])} exact resource editions, {len(pages)} reading pages, {sum(x['observations'] for x in pages)} saved observations. Read every expansion before authoring; attached material is not completed cultivation. Other acquisition batches and wider source coverage remain open."}, key+':inputs', _db=db)
+        r, us, plan, u = load(app, db, p)
+        u['result']['input_batches'][-1].update(media_batch=identity, media_pages=pages)
+        save_unit(db, r['id'], u)
+        result['batch'] = u['result']['input_batches'][-1]
+        return result
     return app.store.mutation(key,p,save)
 GUIDANCE={
  0:'Read original human/AI messages. Extract useful concepts and attributable Lore; separate tools and agent instructions from human intentions.',
