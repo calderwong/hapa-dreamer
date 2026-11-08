@@ -132,6 +132,12 @@ def prepare(app,p,key):
         n=len(uuids)
     if lane not in {'stills','video'}:raise Refusal('media_ingest_lane','Choose still images or videos.',400)
     if type(n) is not int or not 1<=n<=(512 if mode=='discovery' else 8):raise Refusal('media_ingest_limit','Choose 1–512 metadata observations or 1–8 originals.',400)
+    pages=p.get('max_pages');round_id=p.get('round_id')
+    if pages is not None:
+        if mode!='discovery' or type(pages) is not int or not 1<=pages<=128:
+            raise Refusal('media_delta_window','Choose 1–128 pages for metadata continuation.',400)
+        round_id=required_text(p,'round_id',160)
+    elif round_id is not None:raise Refusal('media_delta_window','A saved round needs a page budget.',400)
     if lane=='video' and (type(duration) is not int or not 1<=duration<=3600):raise Refusal('media_ingest_duration','Choose a maximum video length of 1–3600 seconds.',400)
     def save(db):
         c=configuration(app,lane,mode);rid='media-ingest:'+digest([key,p])[:24];native='dreamer-'+digest(rid)[:32]
@@ -141,6 +147,7 @@ def prepare(app,p,key):
            'catalog_config_digest':digest(app.sources.config.get('photos-catalog')),'scope':VIDEO_SCOPE if lane=='video' else STILL_SCOPE}
         if mode=='revisions':m.update(uuids=uuids,scope=REVISION_SCOPE)
         if mode=='discovery':m['scope']=DELTA_SCOPE
+        if pages is not None:m.update(max_pages=pages,round_id=round_id,scope='Continue the saved known-Photos round across committed metadata pages. Backup, indexing and cultivation remain separate.')
         if p.get('discovered_in'):
             source=row(db,required_text(p,'discovered_in',200));permission(app,source['manifest'])
             unit=unpack(db.execute('SELECT * FROM units WHERE run_id=?',(source['id'],)).fetchone())['result']
@@ -149,9 +156,14 @@ def prepare(app,p,key):
                 raise Refusal('media_delta_selection','Select a verified discovery page in the same media lane.')
             from .media_deltas import verify_page
             verify_page(app,source['manifest'],receipt)
-            candidates={x['uuid'] for x in (receipt.get('page') or {}).get('items',[]) if x['state']=='metadata_changed'}
+            page=receipt.get('page') or {}
+            if 'max_pages' in source['manifest']:
+                from .media_deltas import window_page
+                page=window_page(app,source['id'],p.get('discovered_page_index'))['page']
+            candidates={x['uuid'] for x in page.get('items',[]) if x['state']=='metadata_changed'}
             if not set(uuids)<=candidates:raise Refusal('media_delta_selection','Selected items are not changed candidates on that page.')
-            m['discovered_in']={'run_id':source['id'],'native_request':source['manifest']['native_request'],'page_digest':digest(receipt['page'])}
+            m['discovered_in']={'run_id':source['id'],'native_request':source['manifest']['native_request'],'page_digest':digest(page)}
+            if 'max_pages' in source['manifest']:m['discovered_in']['page_index']=p['discovered_page_index']
         if app.store.footprint()+COMMIT_RESERVE+2*1024*1024>MAX_LOCAL_BYTES:raise Refusal('storage_held','The request does not fit the shared control reservation.')
         folder=app.store.root/'media-ingest'/native
         if folder.resolve()!=folder:raise Refusal('storage_symlink','The request folder is redirected.')
@@ -160,6 +172,7 @@ def prepare(app,p,key):
         if lane=='video' and mode=='new':packet['max_video_seconds']=duration;m['max_video_seconds']=duration
         if mode=='revisions':packet={'request_id':native,'purpose':purpose,'uuids':uuids}
         if mode=='discovery':packet={'request_id':native,'purpose':purpose,'page_size':n}
+        if pages is not None:packet.update(max_pages=pages,round_id=round_id)
         raw=encoded(packet).encode();immutable(folder/'packet.json',raw);m.update(packet=str(folder/'packet.json'),packet_digest=hashlib.sha256(raw).hexdigest())
         at=now();db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,NULL)',(rid,'planned',purpose,encoded(m),at,at))
         db.execute('INSERT INTO units VALUES(?,?,?,?,?,?)',(rid,'request',KIND,'planned',encoded({'receipt':None,'pending':None,'error':None,'resources':[]}),at))

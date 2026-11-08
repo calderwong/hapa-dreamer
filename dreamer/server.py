@@ -339,6 +339,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/media/ingest/latest':
                     from .media_ingest import latest
                     result=latest(app)
+                elif path=='/v1/dreamer/media/delta-page':
+                    from .media_deltas import window_page
+                    result=window_page(app,param('run_id'),int(param('index','0')))
                 elif path=='/v1/dreamer/media/review/inspect':
                     from .media_review import inspect
                     result=inspect(app,param('run_id'),param('id'))

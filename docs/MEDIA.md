@@ -659,3 +659,18 @@ existing action-intent record under the shared 128 MiB store cap. Targeted tests
 cover inspected/stopped old revisions, missing packets, changed owner identities,
 revision drift before invocation, native storage failure and signal failure.
 Broader native combined-store enforcement remains open.
+# Multi-page metadata continuation — November 8
+
+Saved discovery pages now offer **Continue this saved population**. The native
+reader commits up to 128 pages per execution window and keeps the same frozen
+round. Its UI shows whole-round cursor/target, per-window counts, committed page
+readers and changed-item revision actions. All pages remain at the native owner;
+Dreamer stores only compact references and totals. Metadata completion never
+satisfies original backup, indexing or cultivation acceptance.
+
+The existing media-ingest preparation API/CLI accepts `round_id` and `max_pages`
+for `mode: discovery`. `GET /v1/dreamer/media/delta-page?run_id=…&index=…` and
+`media-delta-page RUN --index N` read a verified committed page. Revision requests
+from a window include `discovered_page_index` along with `discovered_in`.
+Full dream automatic multi-window/acquisition/index continuation remains open;
+these owner windows are its reusable execution units, not whole-media completion.

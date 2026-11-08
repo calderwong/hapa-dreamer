@@ -96,12 +96,13 @@ def describe(app, db, run):
     if kind=='media_review':unit_name='media review decisions'
     if kind=='media_delivery':unit_name='selected media readbacks'
     if kind=='media_ingest':
-        t=run.get('media_ingest',{});receipt=t.get('receipt') or {};page=receipt.get('page') or {}
+        t=run.get('media_ingest',{});receipt=t.get('receipt') or {};page=receipt.get('window') or receipt.get('page') or {}
         attempted=len((receipt.get('execution') or {}).get('attempts',[]))
         admitted=int(attempted>0);eligible=None
-        facets += [{'label':'Requested maximum identities','value':m.get('max_items')},
+        facets += [{'label':'Identities per page' if 'max_pages' in m else 'Requested maximum identities','value':m.get('max_items')},
                    {'label':'Verified indexed items','value':t.get('verified_indexed_items')},
                    {'label':'Metadata cursor','value':page.get('cursor')}, {'label':'Frozen known-identity upper bound','value':page.get('frozen_upper')}]
+        if 'max_pages' in m:facets.append({'label':'Committed metadata pages','value':len(page.get('pages',[])) if page else None})
         for label,value in (receipt.get('counts') or {}).items():
             if type(value) is int:facets.append({'label':'Native '+label.replace('_',' '),'value':value})
         meaning='Local owner requests are counted here; native originals, metadata and indexed assets remain separate counters. A requested maximum is not an eligible-library census.'
