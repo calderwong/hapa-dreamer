@@ -203,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
                     from .repository_assessment import read as read_assessments
                     result=read_assessments(app,param('q'),param('origin'),param('protocol'),param('documentation'),int(param('after','0')),int(param('limit','50')),param('path') or None)
                 elif path=='/v1/dreamer/card-library':
-                    result=card_library.query(app,**{k:param(k) for k in ['q','source','type','media','value']},order=param('order','content'),after=int(param('after','0')),limit=int(param('limit','24')))
+                    result=card_library.query(app,**{k:param(k) for k in ['q','source','type','media','value']},view=param('view','cards'),order=param('order','content'),after=int(param('after','0')),limit=int(param('limit','24')))
                     result['observer_enabled']=metrics.enabled(app)
                 elif path=='/v1/dreamer/card-library/detail':
                     result=card_library.detail(app,param('id'))

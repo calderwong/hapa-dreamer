@@ -32,3 +32,18 @@ instead of retrieval IDs. Automatic checked time advances with filters retained.
 At 390px, document width is 390px with no horizontal page overflow. Desktop
 visual review confirms readable hierarchy, colored metrics and preserved tools.
 Seven focused tests pass. Human acceptance remains pending.
+
+## November 8 identity correction
+
+The November 7 source-record headline was misleading as a Card inventory. The
+updated primary tiles separate linked Card identities, multi-source Cards, source
+collections and all record occurrences. Source tables show identities and records
+side by side. Every Card includes source/record counts and its reader opens all
+linked copies with the exact linking keys. Identity and raw-record browse modes
+share full-corpus search; source filtering does not hide the other linked copies.
+
+Names and derivation links do not merge identities. Identical Turn content remains
+a separately counted review candidate. This is an identity-level unique count,
+not a claim that semantic duplication has been resolved in upstream generation.
+Five targeted identity cases pass alongside the existing seven reader cases.
+Final live totals, UI evidence and process handle are in the current handoff.

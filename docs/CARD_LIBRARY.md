@@ -5,6 +5,38 @@ federated reader. It answers what exists, where it lives, what it is useful for,
 what content/media is attached, and how to find/read it. No Card is authored,
 republished, generated or deleted by browsing.
 
+## November 8 — linked identities and source copies
+
+The primary dashboard now separates **distinct Card identities**, **Cards present
+in multiple sources**, **connected / registered source collections**, and **all
+source records**. Default search groups explicit copies before pagination. Switch
+Show to multi-source Cards or all source records without losing the source corpus.
+Each result shows collection and record counts; its reader lists every linked
+copy, opens each original, and discloses the identity keys explaining the match.
+
+Linking uses owner plus local ID, the existing global Card envelope identity,
+Atlas self Card IDs, Wiki frontmatter self IDs, exact Wiki source paths in Second
+Brain, and the preserved Skills App identity in its documented Builder import.
+A union joins transitive references (native → Atlas → Wiki → index). It never
+uses Card title, source-card/parent/lineage pointers, or similar wording to merge.
+The source table shows identities within each collection alongside record counts;
+those per-source identity totals overlap and must not be added as a global total.
+
+Distinct identity is not proof of unique semantic content. Single-record groups
+stay visible. Turn-derived records with identical complete human input, assistant
+response, title and image prompt are counted as duplicate candidates, not merged:
+separate genuine occurrences can share content. This is stricter than the earlier
+audit's input/response-only or title/prompt-only tests. No source record is deleted,
+rewritten, or promoted. Native origin ingestion corrections remain separate work.
+
+The identity map is rebuilt whenever a source edition changes; it shares the
+existing service, observer and pause control. Compact identity keys and content
+digests are included in the existing metadata budget; grouping holds references
+to rows in memory, not a second corpus. No persisted native-text cache is added.
+Overview uses the same identity totals with definition `linked-card-identities-v3`;
+older raw-record measurements remain historical, separately labeled editions.
+API/CLI accept `view=cards|multi|records` / `--view`; all use the same grouping.
+
 ## Inventory and meaning
 
 | Collection | Meaning and reader |
@@ -28,7 +60,7 @@ November 7 full-collection readback: **86,522 source records**,
 all fourteen collections available. Counts are computed again from current owners;
 they are not hard-coded. This total is deliberately **not unique Cards**: Atlas,
 Wiki, Second Brain, Hell Week and Overwind can represent the same native identity.
-No name-based deduplication or union-wide unique count is asserted.
+The original November 7 view did not link these identities; the November 8 section above supersedes its raw-record headline.
 
 Additional owner review: Lance's native `origin_heads` and `origin_outbox` each
 contain zero records; its seven historical example/vector datasets are projections,
@@ -68,7 +100,7 @@ modification, Atlas/Second Brain indexing and Overwind observation times are not
 substituted as creation activity. Unknown dates are not filled with zero. Copies
 across native stores remain possible. Overview's Cards measurement switches to
 the same complete federation when all collections have a successful reading;
-`federated-card-records-v2` distinguishes it from older narrower measurement days.
+`linked-card-identities-v3` distinguishes the corrected identity metric from prior record-count measurements.
 
 ## Updates, bounds and ownership
 

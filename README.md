@@ -6,6 +6,15 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 8 — Card identities across sources
+
+Cards now groups explicit copies into distinct identities, shows how many occur
+in multiple collections, counts all connected sources and retains all source
+records. Open a Card to inspect every linked copy and why they match. Search can
+switch between identities, multi-source Cards and raw records. Duplicate-content
+candidates remain separate and visible. Overview shares these updating totals.
+[Identity and counting rules](docs/CARD_LIBRARY.md).
+
 ## November 7 — ecosystem Card Library
 
 **Cards** now combines fourteen existing collections in one searchable browser:

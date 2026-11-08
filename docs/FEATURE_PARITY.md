@@ -81,3 +81,8 @@ Cards dashboard/search/detail ↔ `/card-library`, `/card-library/detail`,
 [--media image|video|none] [--value description|abilities|prompt]
 [--order content|name|newest|oldest|source|type] [--after N] [--limit N]` and
 `card-library-detail ID`. Shared counting/reader contract: [CARD_LIBRARY.md](CARD_LIBRARY.md).
+
+Card identity grouping (November 8): Cards Show selector; API card-library
+`view=cards|multi|records`; CLI `card-library --view`; shared card_identity module.
+All original copies open through the existing detail route. Overview reads the
+same distinct-identity, multi-source, collection and source-record totals.

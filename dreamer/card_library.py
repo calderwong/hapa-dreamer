@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
 from urllib.parse import urlencode, quote
 from .store import Refusal, now
 from .metrics import dbread, day
-from . import protocol_sources as ps, protocol_media as pm, native_cards
+from . import protocol_sources as ps, protocol_media as pm, native_cards, card_identity
 
 MAX_CACHE=256*1024*1024
 SPECS={
@@ -118,7 +118,7 @@ def normalized(source,nid,o,locator):
   'created_at':d.get('createdAt') or d.get('created_at'),'updated_at':d.get('updatedAt') or d.get('updated_at'),
   'images':images,'videos':videos,'media_known':source!='overwind','has_prompt':bool(prompt),'has_abilities':bool(abilities),'has_description':bool(summary),
   'quality':text(d.get('quality_grade') or d.get('rank') or (d.get('quality',{}).get('rank') if isinstance(d.get('quality',{}),dict) else '')),
-  '_locator':locator,'_media':media,'_text':zlib.compress(searchable.casefold().encode())}
+  '_identity_keys':card_identity.keys(source,nid,o,locator),'_duplicate_key':o.get('_duplicate_key'),'_locator':locator,'_media':media,'_text':zlib.compress(searchable.casefold().encode())}
  row['thumbnail_ordinal']=None
  for i,(v,label) in enumerate(media):
   p=pm.resolve(v,locator.get('path',''))
@@ -191,8 +191,13 @@ def generate(app,source):
    if source in ('turn-cards','wisdom-cards','brain-index'):
     for a in db.execute("SELECT target_id,image_url,local_path,thumbnail_url FROM hapa_visual_assets WHERE generation_status='generated'"):
      visual.setdefault(a['target_id'],[]).append(dict(a))
-   for raw in db.execute('SELECT * FROM '+table+' WHERE '+where):
+   sql='SELECT * FROM '+table+' WHERE '+where
+   if source=='turn-cards':sql='SELECT c.*,t.user_text AS _human,t.assistant_text AS _assistant FROM hapa_turn_cards c LEFT JOIN ai_chat_turns t ON t.turn_id=c.turn_id'
+   for raw in db.execute(sql):
     o=dict(raw)
+    if source=='turn-cards':
+     human=o.pop('_human',None);assistant=o.pop('_assistant',None)
+     if human and assistant:o['_duplicate_key']=hashlib.sha256(json.dumps([human,assistant,o.get('title'),o.get('image_prompt')],ensure_ascii=False).encode()).hexdigest()
     if str(o[key]) in visual:o['visual_assets']=visual[str(o[key])]
     if source=='brain-index':o['content']='\n'.join(x[0] or '' for x in db.execute('SELECT text FROM content_chunks WHERE item_id=? ORDER BY seq',(o[key],)))
     yield normalized(source,o[key],o,{'path':str(p),'table':table,'key':key,'value':o[key]})
@@ -278,11 +283,20 @@ def poll(app):
 
 def public(r):return {k:v for k,v in r.items() if not k.startswith('_')}
 
-def query(app,q='',source='',type='',media='',value='',order='content',after=0,limit=24):
+def identities(c):
+ signature=tuple((k,id(s['rows']),len(s['rows'])) for k,s in c.sources.items())
+ if getattr(c,'identity_signature',None)!=signature:
+  c.identity_groups,c.identity_lookup,c.identity_stats=card_identity.group(c.rows());c.identity_signature=signature
+ return c.identity_groups,c.identity_lookup,c.identity_stats
+
+def query(app,q='',source='',type='',media='',value='',order='content',after=0,limit=24,view='cards'):
  if media not in ('','image','video','none') or value not in ('','prompt','abilities','description'):raise Refusal('card_filter','Unknown Card filter',400)
  if order not in ('content','name','newest','oldest','source','type'):raise Refusal('card_sort','Unknown Card sort',400)
  if not 1<=limit<=100 or after<0 or len(q)>500:raise Refusal('card_query','Invalid Card page or query',400)
+ if view not in ('cards','records','multi'):raise Refusal('card_view','Unknown Card grouping',400)
  c=catalog(app);allrows=c.rows();rows=allrows
+ groups,lookup,identity_stats=identities(c)
+ identity_stats={**identity_stats,'source_count':sum(s['count'] is not None for s in c.sources.values())}
  for key,val in [('source',source),('type',type)]:
   if val:rows=[r for r in rows if r[key]==val]
  if media:rows=[r for r in rows if (r['images'] if media=='image' else r['videos'] if media=='video' else r.get('media_known',True) and not r['images'] and not r['videos'])]
@@ -298,14 +312,26 @@ def query(app,q='',source='',type='',media='',value='',order='content',after=0,l
  elif order in ('newest','oldest'):
   rows.sort(key=lambda r:(str(r['updated_at'] or r['created_at'] or ''),r['id']),reverse=order=='newest')
  else:rows.sort(key=lambda r:(r[{'name':'title','source':'source','type':'type'}[order]].casefold(),r['title'].casefold(),r['id']))
+ timeline_rows=rows
+ matched_records=len(rows)
+ if view!='records':
+  seen=set();grouped=[]
+  for r in rows:
+   g=lookup[r['id']]
+   if g['identity_id'] in seen or (view=='multi' and len(g['sources'])<2):continue
+   seen.add(g['identity_id']);grouped.append(r)
+  rows=grouped
  sources=[]
  for s in c.sources.values():
   v={k:v for k,v in s.items() if k not in ('rows','bytes','next','fingerprint')};rr=s['rows']
   if s['count'] is not None:v.update(images=sum(r['images'] for r in rr) if all(r.get('media_known',True) for r in rr) else None,videos=sum(r['videos'] for r in rr) if all(r.get('media_known',True) for r in rr) else None,descriptions=sum(r['has_description'] for r in rr),prompts=sum(r['has_prompt'] for r in rr),abilities=sum(r['has_abilities'] for r in rr))
+  v['distinct_identities']=len({lookup[r['id']]['identity_id'] for r in rr}) if s['count'] is not None else None
   sources.append(v)
  counts=lambda key:dict(Counter(r[key] for r in allrows))
- days=Counter(day(r['created_at']) for r in rows if r['created_at'] and r['source'] not in ('brain-index','atlas','overwind','wiki'))
- return {'items':[public(r) for r in rows[after:after+limit]],'total':len(allrows),'matching':len(rows),'after':after,'next':after+limit if after+limit<len(rows) else None,'sources':sources,'types':counts('type'),'version':c.version,'cache_bytes':sum(s['bytes'] for s in c.sources.values()),'largest_source_bytes':max((s['bytes'] for s in c.sources.values()),default=0),'cache_limit_bytes':MAX_CACHE,'read_at':now(),'pending':any(s['state'] in ('pending','reading') for s in sources),'images':sum(r['images'] for r in allrows),'videos':sum(r['videos'] for r in allrows),'media_unassessed':sum(not r.get('media_known',True) for r in allrows),'prompts':sum(r['has_prompt'] for r in allrows),'abilities':sum(r['has_abilities'] for r in allrows),'timeline':[{'day':d,'cards':n} for d,n in sorted(days.items(),key=lambda x:x[0] or '') if d], 'counting':'Source records, not unique Cards. Native designs, teaching copies, indexes and acknowledged identities overlap. Counts are never added as a unique Card total.'}
+ days=Counter(day(r['created_at']) for r in timeline_rows if r['created_at'] and r['source'] not in ('brain-index','atlas','overwind','wiki'))
+ def item(r):
+  g=lookup[r['id']];return {**public(r),'identity_id':g['identity_id'],'source_count':len(g['sources']),'record_count':len(g['members']),'source_ids':g['sources']}
+ return {'items':[item(r) for r in rows[after:after+limit]],'identity':identity_stats,'view':view,'matched_records':matched_records,'registered_sources':len(SPECS),'total':len(allrows),'matching':len(rows),'after':after,'next':after+limit if after+limit<len(rows) else None,'sources':sources,'types':counts('type'),'version':c.version,'cache_bytes':sum(s['bytes'] for s in c.sources.values()),'largest_source_bytes':max((s['bytes'] for s in c.sources.values()),default=0),'cache_limit_bytes':MAX_CACHE,'read_at':now(),'pending':any(s['state'] in ('pending','reading') for s in sources),'images':sum(r['images'] for r in allrows),'videos':sum(r['videos'] for r in allrows),'media_unassessed':sum(not r.get('media_known',True) for r in allrows),'prompts':sum(r['has_prompt'] for r in allrows),'abilities':sum(r['has_abilities'] for r in allrows),'timeline':[{'day':d,'cards':n} for d,n in sorted(days.items(),key=lambda x:x[0] or '') if d], 'counting':'Distinct identities link exact origin IDs and source-file references across collections. Names and derived-from links never merge Cards. Unlinked identities may still overlap; identical Turn-derived content is reported separately for review. All source records remain accessible.'}
 
 def selected(app,id):
  c=catalog(app)
@@ -352,7 +378,9 @@ def detail(app,id):
   p=pm.resolve(v,loc.get('path',''))
   state='remote reference' if p is None else 'available' if pm.permitted(p) and p.is_file() else 'unavailable'
   assets.append({'ordinal':i,'label':label,'reference':v,'state':state,'image':bool(p and p.suffix.lower() in pm.EXT and pm.EXT[p.suffix.lower()].startswith('image/'))})
- return {**public(r),'body':clean(body),'source_name':SPECS[s][0],'source_role':SPECS[s][1],'source_purpose':SPECS[s][2],'locator':loc,'assets':assets,'read_at':now()}
+ g=identities(catalog(app))[1][r['id']]
+ copies=[{'id':x['id'],'source':x['source'],'source_name':SPECS[x['source']][0],'native_id':x['native_id'],'title':x['title']} for x in g['members']]
+ return {**public(r),'identity_id':g['identity_id'],'copies':copies,'identity_keys':g['keys'],'source_count':len(g['sources']),'body':clean(body),'source_name':SPECS[s][0],'source_role':SPECS[s][1],'source_purpose':SPECS[s][2],'locator':loc,'assets':assets,'read_at':now()}
 
 def image(app,id,ordinal):
  r=selected(app,id)
