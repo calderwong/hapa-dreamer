@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import test_media_ingest as fixtures
 from test_cycle_execution import source
-from dreamer import cycle, media_ingest, cycle_media_backlog as backlog
+from dreamer import cycle, media_ingest, cycle_owners, cycle_media_backlog as backlog
 from dreamer.cycle_execution import Coordinator
 from dreamer.store import Refusal, encoded
 
@@ -52,6 +52,12 @@ class BacklogTests(unittest.TestCase):
         b = self.attached['backlog']; self.assertEqual((b['target'],b['eligible'],b['held']), (11,10,1))
         one = self.proceed('backlog-first-batch'); child = one['child_id']
         ids = self.app.run(child)['manifest']['uuids']; self.assertEqual(len(ids),8)
+        current=self.app.run(self.rid);unit=next(u for u in current['units'] if u['stage']=='7')
+        plan=next(p for p in current['manifest']['stages'] if p['step']==7)
+        plan={**plan,'execution':{**plan['execution'],'media_population':{'round_id':'prior-metadata-round'}}}
+        with self.app.store.connect() as db:
+            view=cycle_owners.stage_outcome(self.app,db,plan,unit)
+        self.assertEqual(view['selected'],11);self.assertFalse(view['satisfied'])
         self.complete(child,ids)
         checkpoint = self.proceed('backlog-first-checkpoint'); self.assertEqual(checkpoint['operation'],'backlog_checkpoint')
         self.assertEqual(backlog.detail(self.app,self.rid)['backlog']['cursor'],8)

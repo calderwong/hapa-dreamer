@@ -192,6 +192,17 @@ def composition_outcome(app,db,plan):
 def stage_outcome(app, db, plan, unit):
     if plan['action'] in {'execute','capture_current'}:
         refs=unit['result'].get('outputs',[])
+        if unit['result'].get('media_backlog'):
+            from .cycle_media_backlog import load
+            backlog=unit['result']['media_backlog'];load(app,db,backlog)
+            child=backlog.get('active_child')
+            value=outcome(app,db,{'id':child}) if child else {}
+            return {**value,'criterion':'whole_unfinished_acquisition_journal',
+                    'satisfied':False,'selected':backlog['target'],'accepted':backlog['cursor'],
+                    'state':backlog['state'],'media_backlog':backlog,
+                    'media_population':unit['result'].get('media_population'),
+                    'reason':str(backlog['cursor'])+' identities indexed in completed batches; '+str(backlog['held'])+' retained for owner review/reuse. Acquisition, wider source coverage and cultivation remain distinct.',
+                    'basis':'Frozen native journal membership and exact completed-batch receipts.'}
         if plan.get('execution',{}).get('media_population'):
             from .cycle_media import population
             ref=next((r for r in refs if r['id']==unit['result'].get('child_id')),None)
