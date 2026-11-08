@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {libraryTelemetry}=require('../web/metrics-series.js');
+const g=(id,metrics,rest={})=>({id,metrics:Object.entries(metrics).map(([key,value])=>({key,value})),...rest});
+const groups=[g('turns',{count:100,conversation_turns:60,conversation_input_words:300,conversation_ai_words:500},{activity:[{day:'2026-11-06',all_turns:2,conversation_turns:1}]}),g('chapters',{count:40,words:2000},{content_history:{day:[{day:'2020-01-01',count:2},{day:'2025-04-01',count:4}]}}),g('volumes',{count:20,words:700})];
+const r=libraryTelemetry(groups,{counts:{chapters:40,topics:10}},{narrative_entry:3,chapter:1},'2026-11-07');
+assert.deepEqual(r.totals,{turns:100,chapters:40,volumes:20,entries:3});assert.equal(r.conversations,60);assert.equal(r.today,null);assert.equal(r.authored.volume,0);assert.deepEqual(r.sourceRange.chapters,['2020-01-01','2025-04-01']);assert.equal(r.sourceRange.volumes,null);assert.equal(r.words.input,300);
+const absent=libraryTelemetry([],null,null,'2026-11-07');assert.equal(absent.totals.turns,null);assert.equal(absent.totals.entries,null);assert.equal(absent.authored,null);assert.equal(absent.today,null);
+const day=libraryTelemetry(groups,null,{},'2026-11-06');assert.equal(day.today.all_turns,2);assert.equal(day.totals.entries,0);
+assert.equal(libraryTelemetry([g('chapters',{count:0,words:0})],null,null,'x').totals.chapters,0);
+console.log('Library measurement scopes, missing versus zero, current-day capture and original-date ranges passed.');

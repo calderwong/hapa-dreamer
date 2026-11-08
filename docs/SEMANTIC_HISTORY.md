@@ -103,3 +103,34 @@ partially masked output, with its exact reason/reference and zero whole-output
 hiding. The owner flags and original database were not altered. This completes
 the scoped existing-history reader; recurring synthesis, new capture, global
 correction propagation and authored narrative production remain separate work.
+
+## Library dashboard — November 7
+
+The Library landing page now combines source-backed inventory, a visual collection
+map, actual named subject groups, a Chapter/Volume source-date timeline, date
+coverage and word counts, current-day capture status, and a persistent collection
+browser. Semantic Chapters/Topics/Bodies/Libraries, the Volume campaign's own
+Chapter inputs, and Dreamer-authored Narrative are explained as distinct layers.
+Their counts and words are not summed into a fictitious unique corpus total.
+
+Data is reused from existing metrics, semantic edition/node and overview APIs.
+The dashboard reads saved measurements every 15 seconds while Library is active;
+native metric collection retains its existing five-minute observer cadence and
+pause controls. One coalesced refresh owns one timeout, cancelled on navigation;
+no worker, service restart or new corpus scan is introduced. Source failures keep
+last-good data with explicit freshness/error text; missing measurements are not
+zero. Subject names reload when the semantic edition or visibility policy changes.
+The collection browser and chart selectors survive dashboard updates.
+
+Timeline periods reuse the existing exact daily/weekly/monthly coverage aggregates
+from pinned Turn dates. The chart is not publication activity. Source edition/save
+dates remain labeled independently; today's unknown capture is not reported as
+zero work. Coverage bars show records with at least one resolved date, with partial
+and wholly undated counts separately visible. Full metric inspectors remain linked.
+
+Subject groups retain the native edition's proposed grouping, names and source
+reader; no new taxonomy is inferred from summaries. The dashboard states the
+number shown versus total, and opens all groups through the existing paged reader
+when the native page is incomplete. Original Volume catalog/search, hierarchy,
+Turn reader and Narrative all remain accessible. UI, API and CLI still share the
+existing native reading contracts; this is an integrated view over those contracts.

@@ -6,6 +6,15 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 7 — Library dashboard
+
+Library now leads with updating collection totals, word counts, a map of the
+three history layers, named subject groups and direct reading routes. Its chart
+follows the original Turns covered by Chapters/Volumes; source-save dates and
+missing-date coverage are separate. Switch between Volumes, Chapters, Topics,
+Bodies, native Libraries and original Turns without losing the dashboard.
+[Data, refresh and counting rules](docs/SEMANTIC_HISTORY.md#library-dashboard--november-7).
+
 ## November 7 — shared Markdown reading
 
 Markdown now renders consistently in protocol guides/sources/history, captured

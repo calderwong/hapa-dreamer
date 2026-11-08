@@ -17,3 +17,18 @@ function metricSeries(rows,period){
   human_average:b.human_turns?b.attributed_human_words/b.human_turns:null}));
 }
 if(typeof module!=='undefined')module.exports={metricBucket,metricSeries};
+
+// Library inventory and source-date coverage are different populations. Never
+// turn missing measurement data into zero, or sum overlapping parent records.
+function libraryTelemetry(groups,edition,counts,today){
+ const by=Object.fromEntries(groups.map(g=>[g.id,g]));
+ const value=(id,key)=>by[id]?.metrics?.find(m=>m.key===key)?.value??null;
+ const authored=counts?Object.fromEntries(['narrative_entry','chapter','book','volume','synopsis'].map(k=>[k,counts[k]??0])):null;
+ const day=by.turns?.activity?.find(r=>r.day===today);
+ return {by,authored,chapterEdition:edition||null,
+  totals:{turns:value('turns','count'),chapters:value('chapters','count'),volumes:value('volumes','count'),entries:authored?.narrative_entry??null},
+  words:{input:value('turns','conversation_input_words'),response:value('turns','conversation_ai_words'),chapters:value('chapters','words'),volumes:value('volumes','words')},
+  conversations:value('turns','conversation_turns'),today:day||null,
+  sourceRange:Object.fromEntries(['chapters','volumes'].map(id=>{const rows=by[id]?.content_history?.day||[];return[id,rows.length?[rows[0].day,rows.at(-1).day]:null];}))};
+}
+if(typeof module!=='undefined')module.exports.libraryTelemetry=libraryTelemetry;
