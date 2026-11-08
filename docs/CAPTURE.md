@@ -338,3 +338,21 @@ edition before accepting. Lost acknowledgement reads back the exact result
 without another publication; capture receipts remain intact after interruption.
 This makes captured messages navigable as provisional Turns; it is not semantic
 Chapter/Volume generation, all-harness acquisition or full-dream acceptance.
+
+
+## Active-chat repair and publication continuation — November 8
+
+The native verifier now tolerates tail appends while retaining byte-level proof
+of the staged prefix. Owner `bulk-reconcile-file` repairs only a finished,
+fully-staged/projected final-verification gap, retaining attempts/history.
+Dreamer readback retains the native publication watermark and per-file states.
+A completed capture can continue to reading publication after a reviewed native
+code update when root, database identity and source still match. Its original
+manifest and frozen target remain unchanged; publication pins current registered
+code separately. Changed database/source or incomplete capture remains held.
+
+Coordinator action identities include the operation and its arguments as well
+as the stage/action number. A rejected capture action cannot collide with a
+later publication action; interrupted pending requests retain their original
+keys. Focused capture/coordinator checks cover process cleanup, exact replay,
+watermark readback, code-update reuse and changed-database rejection.

@@ -61,7 +61,14 @@ class CaptureCoordinatorTests(unittest.TestCase):
             self.assertEqual(started['operation'],'capture_start')
             no_replan.assert_not_called()
         self.finish()
-        self.assertEqual(c.continue_run(p,'capture-current-readback')['accepted_step'],0)
+        current=capture_plan.configuration(self.app,'turns-ledger')
+        # A code-only repair must reuse this completed capture; a changed owner
+        # database remains a refusal, even with a complete saved receipt.
+        with patch.object(capture_plan,'configuration',return_value={**current,'database':'/different/ledger.sqlite'}):
+            with self.assertRaises(Refusal):c.continue_run(p,'capture-changed-database')
+        with patch.object(capture_plan,'configuration',return_value={**current,'code_digest':'c'*64}),patch.object(self.worker,'start') as no_recapture:
+            self.assertEqual(c.continue_run(p,'capture-current-readback')['accepted_step'],0)
+            no_recapture.assert_not_called()
         u=self.app.run(rid)['units'][0]['result']
         self.assertEqual(u['target_inventory']['files'],3)
         self.assertEqual(u['capture_preview'],planned['preview_id'])

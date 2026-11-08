@@ -41,7 +41,10 @@ def native_read(m,app=None):
         row=db.execute('SELECT run_id,status,pause_requested,pid,updated_at FROM bulk_runs WHERE run_id=?',(m['native_run'],)).fetchone()
         if not row:return {'latest':None,'state':'not_prepared'}
         totals=dict(db.execute('SELECT COUNT(*) files,COALESCE(SUM(captured_bytes),0) captured_bytes,COALESCE(SUM(done_bytes),0) processed_bytes,COALESCE(SUM(attempts),0) consumed_attempts FROM bulk_files WHERE run_id=?',(m['native_run'],)).fetchone())
-        return {'latest':dict(row),**totals}
+        publication=db.execute("SELECT seq,kind,payload_json,recorded_at FROM bulk_events WHERE run_id=? AND kind IN ('publication_pending','publication_started','publication_result','publication_interrupted') ORDER BY seq DESC LIMIT 1",(m['native_run'],)).fetchone()
+        states=dict(db.execute('SELECT status,COUNT(*) FROM bulk_files WHERE run_id=? GROUP BY status',(m['native_run'],)))
+        return {'latest':dict(row),**totals,'file_states':states,
+            'reading_publication':{'seq':publication['seq'],'kind':publication['kind'],'recorded_at':publication['recorded_at'],'receipt':json.loads(publication['payload_json'])} if publication else None}
 
 class Execution(OwnedExecution):
     # Reuse bounded pipe polling, signal escalation and child reaping. No second

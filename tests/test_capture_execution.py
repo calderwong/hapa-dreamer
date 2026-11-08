@@ -65,6 +65,16 @@ class CaptureExecutionTests(unittest.TestCase):
         for n in range(3):self.worker.reconcile({'run_id':r['run_id']},'repeat-check-'+str(n))
         u=self.app.run(r['run_id'])['units'][0]['result'];self.assertEqual(u['stalled'],1);self.assertEqual(u['attempts'],1)
 
+    def test_native_readback_retains_publication_watermark(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO bulk_runs VALUES('bulk:repair','source:codex-local-default','complete','today','today',1,0,0,NULL,NULL)")
+            db.execute("INSERT INTO bulk_files VALUES('bulk:repair',1,240,240,'complete',3,NULL)")
+            db.execute("INSERT INTO bulk_events VALUES(1,'bulk:repair','publication_result','today',?)",(json.dumps({'status':'publication_deferred','source_watermark':42}),))
+        receipt=ce.native_read({'owner':{'database':str(self.database)},'native_run':'bulk:repair'})
+        self.assertEqual(receipt['reading_publication']['receipt']['source_watermark'],42)
+        self.assertEqual(receipt['file_states'],{'complete':1})
+        self.assertEqual(receipt['consumed_attempts'],3)
+
     def test_cycle_requires_exact_completed_capture_and_retains_mining_gap(self):
         from dreamer import cycle_owners
         with self.spawn():r=self.worker.start(self.p,'capture-cycle-fixture')

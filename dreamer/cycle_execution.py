@@ -168,8 +168,19 @@ class Coordinator:
     def current_capture(self, run, plan, unit):
         from . import capture_plan
         config=plan['execution'];rid=run['id']
-        if digest(capture_plan.configuration(self.app,config['source']))!=config['owner_digest']:
-            raise Refusal('capture_owner_changed','The capture owner changed since this dream was prepared.')
+        current_owner=capture_plan.configuration(self.app,config['source'])
+        if digest(current_owner)!=config['owner_digest']:
+            # A repaired, completed capture can publish through reviewed current
+            # code. Keep its original manifest and target; never recapture it or
+            # silently accept a different source/database after a code repair.
+            from .capture_execution import load,unit as capture_unit
+            child_id=unit['result'].get('child_id')
+            with self.app.store.connect() as db:
+                child=load(db,child_id) if child_id else None
+                receipt=capture_unit(db,child_id).get('receipt',{}) if child else {}
+            if (not child or receipt.get('latest',{}).get('status')!='complete' or
+                any(current_owner[k]!=child['owner'][k] for k in ('root','database','database_identity','native_source'))):
+                raise Refusal('capture_owner_changed','The capture owner changed since this dream was prepared.')
         preview_id=unit['result'].get('capture_preview')
         if not preview_id:
             # Stable key freezes this dream's target once. It never re-plans on a
@@ -277,7 +288,11 @@ class Coordinator:
                     operation,args = self.media_action(child,u,receipt,child_id)
                     if operation is None:return args
             serial = result.get('execution_actions', 0)
-            owner_key = 'cycle-native:' + digest([rid, unit['id'], serial])
+            # A failed action may be superseded after owner-side repair (capture
+            # -> publication). Preserve any pending key, but give a genuinely
+            # different operation its own identity instead of colliding with the
+            # earlier rejected request at the same success count.
+            owner_key = 'cycle-native:' + digest([rid, unit['id'], serial, operation, args])
             pending = {'operation': operation, 'args': args, 'key': owner_key}
             self.save_native(rid, unit['id'], {'pending_execution': pending, 'reason': 'Native action intent saved before dispatch.'}, owner_key + ':intent')
         try:
