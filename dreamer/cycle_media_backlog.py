@@ -1,0 +1,161 @@
+"""Saved whole-journal acquisition continuation through the existing media owner.
+
+One immutable identity plan; compact per-batch receipts. No native journal writes,
+timers, new worker type, reset of consumed attempts, or implicit failed-item retry.
+"""
+import json
+from . import cycle, media_delivery, media_ingest, cycle_owners
+from .media import config as catalog_config
+from .service import required_text, unpack
+from .sources import readonly
+from .store import Refusal, digest, encoded, now, MAX_RECORD_BYTES
+
+PREFIX = 'cycle.media.backlog:'
+BATCH = 8
+
+
+def revision_exists(db, uid):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE name='dreamer_revision_items'").fetchone() and db.execute('SELECT 1 FROM dreamer_revision_items WHERE uuid=? LIMIT 1', (uid,)).fetchone()
+
+
+def load(app, db, ref):
+    row = db.execute('SELECT value FROM meta WHERE key=?', (PREFIX+ref['id'],)).fetchone()
+    if not row: raise Refusal('backlog_missing', 'The saved acquisition population is unavailable.')
+    plan = json.loads(row[0])
+    if digest(plan) != ref['digest']: raise Refusal('backlog_changed', 'The frozen acquisition population changed.')
+    media_delivery.permission(app, plan)
+    return plan
+
+
+def attach(app, payload, key):
+    if set(payload) != {'run_id', 'lane'}: raise Refusal('backlog_input', 'Choose the dream and media lane.', 400)
+    rid = required_text(payload, 'run_id', 160); lane = payload['lane']
+    def save(db):
+        run = cycle.row(db, rid); units = cycle.units(db, rid)
+        cycle.permission(app, db, run['manifest'], units)
+        if run['status'] in cycle.TERMINAL or run['status'] == 'paused': raise Refusal('cycle_not_active', 'Resume this dream before attaching work.')
+        stage = next((p for p in run['manifest']['stages'] if p['step'] == 7), {})
+        unit = next((u for u in units if u['stage'] == '7'), None)
+        if stage.get('action') != 'execute' or not unit or unit['status'] == 'accepted':
+            raise Refusal('backlog_stage', 'Choose an unfinished connected media stage.')
+        result = unit['result']
+        if result.get('media_backlog'):
+            old = load(app, db, result['media_backlog'])
+            if old['lane'] != lane: raise Refusal('backlog_exists', 'This stage already owns another frozen acquisition population.')
+            return {'ok': True, 'run_id': rid, 'backlog': result['media_backlog']}
+        if result.get('pending_execution'): raise Refusal('backlog_pending', 'Reconcile the saved native action first.')
+        child_id = result.get('child_id') or stage['execution']['input_id']
+        child = media_ingest.row(db, child_id)
+        child_unit = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child_id,)).fetchone())['result']
+        receipt = child_unit.get('receipt') or {}; launch = receipt.get('launch') or {}
+        if child['status'] != 'complete' or launch.get('running') is not False or launch.get('registered') is not False:
+            raise Refusal('backlog_owner_busy', 'Finish and release the current native media request before attaching acquisition.')
+        owner = media_ingest.configuration(app, lane, 'revisions')
+        _, journal = media_delivery.configuration(app, lane); _, catalog = catalog_config(app.sources)
+        # Freeze every unfinished journal identity, not a selected page. Refuse an
+        # oversized plan explicitly; never silently truncate its scope.
+        with readonly(journal) as native, readonly(catalog) as cat:
+            native.execute('BEGIN'); cat.execute('BEGIN')
+            watermark = native.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
+            total = native.execute('SELECT count(*) FROM items').fetchone()[0]
+            eligible = []; held = []
+            for row in native.execute("SELECT uuid,state,error,backup,assets FROM items WHERE state NOT IN ('indexed','indexed_partial') ORDER BY uuid"):
+                uid, state, error, backup, assets = row
+                attempted = native.execute('SELECT 1 FROM calls WHERE id=? LIMIT 1', (uid+'-backup',)).fetchone()
+                present = cat.execute('SELECT 1 FROM photos_backup_files WHERE uuid=? LIMIT 1', (uid,)).fetchone()
+                revision = revision_exists(native, uid)
+                reason = 'prior_attempt_requires_owner_review' if attempted or error or state == 'failed' else 'reuse_existing_original_or_partial_work' if present or backup or assets or revision or state != 'pending' else None
+                if reason: held.append([uid, reason])
+                else: eligible.append(uid)
+                if len(encoded([eligible, held]).encode()) > 200*1024:
+                    raise Refusal('backlog_plan_bound', 'The complete unfinished population exceeds this plan allocation; no partial plan was saved.')
+        plan = {'kind': 'media_acquisition_backlog', 'cycle_id': rid, 'lane': lane, 'created': now(),
+                'journal_event_watermark': watermark, 'journal_total': total,
+                'eligible': eligible, 'held': held, 'owner_digest': digest(owner),
+                'source_config_digest': digest(app.sources.config.get(media_delivery.SOURCE)),
+                'catalog_config_digest': digest(app.sources.config.get('photos-catalog')),
+                'scope': 'All unfinished identities in the native acquisition journal at the saved watermark. The wider Photos census, new arrivals, cultivation and independent protection remain separate required scope.'}
+        if len(encoded(plan).encode()) > MAX_RECORD_BYTES: raise Refusal('backlog_plan_bound', 'Acquisition plan exceeds its allocation.')
+        pid = digest(plan)
+        ref = {'id': pid, 'digest': pid, 'lane': lane, 'target': len(eligible)+len(held),
+               'eligible': len(eligible), 'held': len(held), 'cursor': 0, 'active_child': None,
+               'state': 'ready', 'journal_event_watermark': watermark}
+        db.execute('INSERT INTO meta VALUES(?,?)', (PREFIX+pid, encoded(plan)))
+        result.update(media_backlog=ref, execution_blocked=False, execution_error=None,
+                      reason='Unfinished acquisition population saved. Start / continue advances eligible identities; prior attempts remain held by name.')
+        db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?', ('held', encoded(result), now(), rid, unit['id']))
+        app.store.event(db, 'cycle.media_backlog_attached', {'run_id': rid, **ref}, key)
+        return {'ok': True, 'run_id': rid, 'backlog': ref}
+    return app.store.mutation(key, payload, save)
+
+
+def next_action(app, run, unit):
+    ref = unit['result']['media_backlog']
+    with app.store.connect() as db:
+        plan = load(app, db, ref)
+        if digest(media_ingest.configuration(app, plan['lane'], 'revisions')) != plan['owner_digest']:
+            raise Refusal('backlog_owner_changed', 'Reconcile the acquisition owner revision before continuing.')
+        if ref['cursor'] >= len(plan['eligible']):
+            return {'reason': 'Eligible acquisition work is indexed. '+str(len(plan['held']))+' identities still require owner review/reuse; wider census coverage and cultivation remain open.', 'progress': {**ref, 'state': 'eligible_complete'}}
+        uuids = plan['eligible'][ref['cursor']:ref['cursor']+BATCH]
+        if not ref.get('active_child'):
+            # State changes at the owner must not cause a second acquisition.
+            _, journal = media_delivery.configuration(app, plan['lane']); _, catalog = catalog_config(app.sources)
+            with readonly(journal) as native, readonly(catalog) as cat:
+                for uid in uuids:
+                    item = native.execute('SELECT state,error,backup,assets FROM items WHERE uuid=?', (uid,)).fetchone()
+                    if not item or item[0] != 'pending' or any(item[i] for i in (1,2,3)) or revision_exists(native,uid) or native.execute('SELECT 1 FROM calls WHERE id=?', (uid+'-backup',)).fetchone() or cat.execute('SELECT 1 FROM photos_backup_files WHERE uuid=?', (uid,)).fetchone():
+                        return {'reason': 'Native work changed for '+uid+'. Reconcile and reuse its result before dispatch; this population remains saved.'}
+            return {'operation': 'media_prepare', 'args': {'mode': 'revisions', 'lane': plan['lane'], 'uuids': uuids,
+                    'purpose': 'Continue the whole saved unfinished Photos journal for dream '+run['id']+'; preserve historical attempts.'}}
+        child = media_ingest.row(db, ref['active_child'])
+        m = child['manifest']
+        if m.get('uuids') != uuids or m.get('lane') != plan['lane'] or m.get('mode') != 'revisions' or digest(m['owner_config']) != plan['owner_digest']:
+            raise Refusal('backlog_child_changed', 'The native request does not match this saved acquisition batch.')
+        state = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child['id'],)).fetchone())['result']
+        receipt = state.get('receipt') or {}; launch = receipt.get('launch') or {}
+        if state.get('error') or receipt.get('stop_requested') or child['status'] in {'held','stopped','stop_requested','needs_attention','needs_review','complete_with_exceptions'}:
+            return {'reason': state.get('error') or 'This exact acquisition batch needs owner review. No automatic retry or replacement was allocated.'}
+        if launch.get('running'): return {'operation': 'media_advance', 'args': {'run_id': child['id'], 'action': 'inspect'}}
+        if child['status'] == 'complete':
+            outcome = cycle_owners.outcome(app, db, {'id': child['id']})
+            if not outcome['satisfied'] or outcome['accepted'] != len(uuids): return {'reason': 'The finished batch has not established exact original/catalog/search correspondence for every identity.'}
+            if launch.get('registered'): return {'operation': 'media_advance', 'args': {'run_id': child['id'], 'action': 'release'}}
+            if launch.get('registered') is not False or launch.get('running') is not False: return {'reason': 'Verify native job release before advancing acquisition.'}
+            return {'operation': 'backlog_checkpoint', 'args': {'run_id': run['id'], 'child_id': child['id'], 'cursor': ref['cursor']}}
+        action = 'reconcile' if state.get('pending') else 'prepare' if not receipt else 'dispatch' if child['status'] in {'prepared','yielded'} else 'reconcile'
+        return {'operation': 'media_advance', 'args': {'run_id': child['id'], 'action': action}}
+
+
+def checkpoint(app, payload, key):
+    def save(db):
+        run = cycle.row(db, payload['run_id']); us = cycle.units(db, run['id'])
+        cycle.permission(app, db, run['manifest'], us)
+        if run['status'] in cycle.TERMINAL or run['status'] == 'paused': raise Refusal('cycle_not_active', 'This dream is stopped.')
+        u = next(x for x in us if x['stage'] == '7'); ref = u['result']['media_backlog']; plan = load(app, db, ref)
+        if (ref['cursor'], ref['active_child']) != (payload['cursor'], payload['child_id']): raise Refusal('backlog_cursor_changed', 'The acquisition cursor changed.')
+        outcome = cycle_owners.outcome(app, db, {'id': payload['child_id']})
+        size = min(BATCH, len(plan['eligible'])-ref['cursor'])
+        if not outcome['satisfied'] or outcome['accepted'] != size: raise Refusal('backlog_incomplete', 'The batch is not fully indexed.')
+        child_unit = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (payload['child_id'],)).fetchone())['result']
+        launch = (child_unit.get('receipt') or {}).get('launch') or {}
+        if launch.get('registered') is not False or launch.get('running') is not False: raise Refusal('backlog_owner_busy', 'Release the completed native job first.')
+        entry = {'child_id': payload['child_id'], 'start': ref['cursor'], 'end': ref['cursor']+size, 'receipt_digest': outcome['receipt_digest']}
+        db.execute('INSERT INTO meta VALUES(?,?)', (PREFIX+ref['id']+':batch:'+str(ref['cursor']), encoded(entry)))
+        ref = {**ref, 'cursor': entry['end'], 'active_child': None, 'state': 'ready'}
+        result = {**u['result'], 'media_backlog': ref}
+        db.execute('UPDATE units SET result=?,updated_at=? WHERE run_id=? AND id=?', (encoded(result), now(), run['id'], u['id']))
+        app.store.event(db, 'cycle.media_backlog_checkpoint', {'run_id': run['id'], **entry}, key)
+        return {'ok': True, 'run_id': payload['child_id'], 'state': 'batch_indexed', 'backlog': ref}
+    return app.store.mutation(key, payload, save)
+
+
+def detail(app, rid, offset=0, limit=50):
+    if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100: raise Refusal('backlog_page', 'Invalid acquisition page.', 400)
+    with app.store.connect() as db:
+        run = cycle.row(db, rid); us = cycle.units(db, rid); cycle.permission(app, db, run['manifest'], us)
+        ref = next(u for u in us if u['stage']=='7')['result'].get('media_backlog')
+        if not ref: raise Refusal('backlog_missing', 'Attach the unfinished acquisition population first.', 404)
+        plan = load(app, db, ref); all_items = [{'uuid':uid, 'state':'indexed' if i < ref['cursor'] else 'active' if ref.get('active_child') and i < ref['cursor']+BATCH else 'pending'} for i,uid in enumerate(plan['eligible'])]+[{'uuid':uid,'state':'held','reason':reason} for uid,reason in plan['held']]
+        batches = [json.loads(r[0]) for r in db.execute('SELECT value FROM meta WHERE key LIKE ? ORDER BY CAST(json_extract(value,\'$.start\') AS INTEGER) LIMIT ? OFFSET ?', (PREFIX+ref['id']+':batch:%', limit, offset//BATCH))]
+        return {'run_id': rid, 'backlog': ref, 'scope': plan['scope'], 'journal_total': plan['journal_total'], 'items': all_items[offset:offset+limit], 'next_offset': offset+limit if offset+limit < len(all_items) else None, 'batches':batches}

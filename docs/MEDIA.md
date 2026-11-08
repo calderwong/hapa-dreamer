@@ -1,5 +1,29 @@
 # Native media discovery and cultivation
 
+## Whole unfinished acquisition journal — November 8
+
+In a connected dream, after the current metadata job is complete and released,
+**Connect unfinished original acquisition** freezes every unfinished identity in
+the native acquisition journal. **Start / continue this dream** then advances
+eligible identities through the existing known-ID original/index owner, eight at
+a time. Batches are execution units of the full saved target, not sample coverage.
+The exact list, held reasons, indexed cursor and completed native batch links are
+available in **Inspect acquisition population & results**.
+
+`POST /v1/dreamer/cycles/media-backlog` and `cycle-media-backlog FILE --request-key
+KEY` take `{run_id,lane}`. GET on the same route takes `run_id`, `offset`, `limit`.
+Old attempts/cycles are never reset. Existing originals, prior attempts and partial
+work are retained as named reconciliation holds instead of being redownloaded.
+One native batch must finish, pass exact catalog/search readback and be released
+before the next is prepared. A source change or failed batch holds continuation.
+Pause/Cancel use the existing dream and native stop controls. Lost acknowledgements
+reuse the same request/child; completed batches retain compact receipts.
+
+This inventory is the full unfinished acquisition journal at its watermark, not
+the wider Photos census. Completing its eligible portion does not accept the media
+stage: named holds, other known media scope, cultivation and protection remain open.
+No expiry is imposed on the backlog itself; native execution limits remain intact.
+
 November 5, 2026 · selected evidence and finite native backup/index integration
 are deployed. Finite delta, clean-checkpoint continuation and selected cultivation
 are qualified; see [criterion-by-criterion acceptance](MEDIA_NARRATIVE_ACCEPTANCE.md).

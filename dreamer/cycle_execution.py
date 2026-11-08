@@ -130,7 +130,9 @@ class Coordinator:
                         child=u['result'].get('child_id')
                         if not child or not cycle_owners.outcome(self.app,db,{'id':child})['satisfied']:
                             waiting.append(p['step']); continue
-                    if p.get('execution',{}).get('media_population') and u['result'].get('media_population',{}).get('state')=='complete':
+                    if u['result'].get('media_backlog',{}).get('state')=='eligible_complete':
+                        waiting.append(p['step']); continue
+                    if not u['result'].get('media_backlog') and p.get('execution',{}).get('media_population') and u['result'].get('media_population',{}).get('state')=='complete':
                         waiting.append(p['step']); continue
                     if p['action'] in {'author', 'mine', 'lore_cards'}:
                         waiting.append(p['step']); continue
@@ -235,7 +237,7 @@ class Coordinator:
                         self.save_native(rid,unit['id'],changes,'cycle-capture-gaps:'+digest([rid,unit['id'],changes]))
                         return {'state':'held','step':0,**changes}
                 owner = cycle_owners.capture_with_reading(self.app, db, {'id': child_id}) if plan['step']==0 and plan['execution'].get('publish_reading') else cycle_owners.outcome(self.app, db, {'id': child_id})
-                if owner['satisfied'] and not plan['execution'].get('media_population'):
+                if owner['satisfied'] and not plan['execution'].get('media_population') and not result.get('media_backlog'):
                     changes = {'child_id': child_id, 'outputs': [owner['run']], 'owner_progress': owner,
                                'pending_execution': None, 'reason': owner['reason'],
                                'origin': 'executed_owner' if result.get('launched_by_cycle') else 'reused_owner'}
@@ -276,7 +278,15 @@ class Coordinator:
                     u = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child_id,)).fetchone())['result']
                 receipt = u.get('receipt') or {}
                 population = result.get('media_population_revision') or plan['execution'].get('media_population')
-                if population:
+                if result.get('media_backlog'):
+                    from .cycle_media_backlog import next_action
+                    next_ = next_action(self.app, run, unit)
+                    if not next_.get('operation'):
+                        changes = {'reason': next_['reason'], 'media_backlog': next_.get('progress',result['media_backlog'])}
+                        self.save_native(rid,unit['id'],changes,'cycle-backlog-held:'+digest([rid,unit['id'],changes]))
+                        return {'state':'held','child_id':child_id,**changes}
+                    operation,args = next_['operation'],next_['args']
+                elif population:
                     from .cycle_media import next_action
                     next_ = next_action(self.app, population, child, u)
                     if not next_.get('operation'):
@@ -310,6 +320,9 @@ class Coordinator:
             elif operation == 'media_prepare':
                 from .media_ingest import prepare
                 response = prepare(self.app,args,owner_key)
+            elif operation == 'backlog_checkpoint':
+                from .cycle_media_backlog import checkpoint
+                response = checkpoint(self.app,args,owner_key)
             else:
                 raise Refusal('invalid_execution', 'Unsupported saved native operation.')
         except Refusal as exc:
@@ -321,11 +334,21 @@ class Coordinator:
             child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (child_id,)).fetchone())
             ref = {'type': 'run', 'id': child_id, 'kind': child['manifest']['kind'], 'manifest_digest': digest(child['manifest'])}
         outputs = [ref]
-        if plan['execution'].get('media_population'):
+        backlog_changes = {}
+        if result.get('media_backlog'):
+            backlog = response.get('backlog') or result['media_backlog']
+            if operation == 'media_prepare': backlog = {**backlog,'active_child':child_id,'state':'running'}
+            backlog_changes['media_backlog'] = backlog
+            # Keep metadata outputs and the latest acquisition child here. All
+            # completed acquisition batches have compact durable entries in the
+            # backlog, avoiding a quadratic copy of every receipt per poll.
+            outputs = [x for x in result.get('outputs',[]) if x['id'] != result['media_backlog'].get('active_child') and x['id'] != child_id]+[ref]
+            if operation == 'backlog_checkpoint': outputs = [x for x in outputs if x['id'] != child_id]
+        elif plan['execution'].get('media_population'):
             outputs = [x for x in result.get('outputs',[]) if x['id']!=child_id]+[ref]
             first = plan['execution']['input_id']
             if not any(x['id']==first for x in outputs):outputs.insert(0,{'type':'run','id':first,'kind':'media_ingest','manifest_digest':plan['execution']['input_digest']})
-        self.save_native(rid, unit['id'], {'child_id': child_id, 'outputs': outputs, 'pending_execution': None,
+        self.save_native(rid, unit['id'], {**backlog_changes, 'child_id': child_id, 'outputs': outputs, 'pending_execution': None,
                          'execution_actions': result.get('execution_actions', 0) + 1, 'execution_error': None,
                          'launched_by_cycle': result.get('launched_by_cycle',False) or operation in {'capture_start','reading_publish'} or operation=='media_advance' and args.get('action')=='dispatch',
                          'origin': 'executed_owner', 'reason': 'Native action ' + operation + ' returned ' + response['state'] + '. Readback must satisfy the stage before it completes.'}, owner_key + ':result')
@@ -343,6 +366,11 @@ class Coordinator:
         from .cycle_media import repair
         self.claim(required_text(payload, 'run_id', 160))
         return repair(self.app, payload, key)
+
+    def media_backlog(self, payload, key):
+        from .cycle_media_backlog import attach
+        self.claim(required_text(payload, 'run_id', 160))
+        return attach(self.app, payload, key)
 
     def control(self, payload, key):
         rid = required_text(payload, 'run_id', 160)

@@ -1,5 +1,32 @@
 # Process boundary and durability review
 
+## November 8 acquisition backlog continuation
+
+Existing managed server → one media control CLI → existing launchd revision owner
+→ sequential native Photos/index children. No new launcher, worker, timer, thread,
+GUI window, per-item service or retry policy. Coordinator commits one typed action
+per driver tick; one active native batch, released before the next. Pause/Cancel
+use existing exact-child stop ownership. Failed/ambiguous work stops continuation;
+old native cycles and consumed attempts remain unchanged. Native configuration,
+external volume identity, lifetime original budget and resource limits still gate
+each request. PhotoKit anchor repair 7048c21 is reused, not reimplemented.
+
+The frozen journal membership is capped at 200 KiB (oversize refuses the complete
+plan rather than truncating it), one immutable local plan plus compact batch
+receipts under the existing 128 MiB aggregate control allocation, including DB,
+rollback journal, packet and commit reserves. At the current roughly 3,500-item
+backlog the UUID plan is roughly 150 KiB and about 440 batches are needed. Runtime
+depends on originals/download/index work and is not yet measured; no invented ETA
+or task deadline. Native original/control/index caps are shared and unchanged;
+reaching them holds work, with no SSD fallback or quota increase. No original
+payload is copied into Dreamer. The existing source commit and immutable state
+prefix retain recovery; no corpus snapshot is created by this change.
+
+Targeted synthetic tests cover whole membership, failed-item retention, two
+nonoverlapping batches, lost parent acknowledgement, pause, native source changes
+and release-before-next. Existing owner tests supply original/catalog/index
+verification and worker cleanup; they are not rerun without relevant changes.
+
 November 4 native capture update: [CAPTURE.md](CAPTURE.md) records the repaired
 owner boundary, read-only UI/API/CLI, bounded queries, source rollback points and
 128-case cleanup evidence. No new dispatch/process path or private native write.
