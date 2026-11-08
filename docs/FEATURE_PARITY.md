@@ -73,3 +73,11 @@ The Hapa Protocols family detail, `/v1/dreamer/protocols/history` and
 `protocol-history FAMILY` share reviewed history, native associations and exact
 Chapter/Volume containment. `/history/mentions` and `--mentions` expose paged
 unreviewed name matches. [Contract and trial scope](PROTOCOL_HISTORY.md).
+
+## Ecosystem Card Library — November 7
+
+Cards dashboard/search/detail ↔ `/card-library`, `/card-library/detail`,
+`/card-library/image` ↔ `card-library [--q TEXT] [--source SOURCE] [--type TYPE]
+[--media image|video|none] [--value description|abilities|prompt]
+[--order content|name|newest|oldest|source|type] [--after N] [--limit N]` and
+`card-library-detail ID`. Shared counting/reader contract: [CARD_LIBRARY.md](CARD_LIBRARY.md).

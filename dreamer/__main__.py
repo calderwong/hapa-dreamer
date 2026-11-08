@@ -22,6 +22,10 @@ def main():
     p=sub.add_parser('protocol-media');p.add_argument('id');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=12);p.add_argument('--refresh',action='store_true')
     p=sub.add_parser('protocol-article');p.add_argument('id');p.add_argument('--offset',type=int,default=0)
     p=sub.add_parser('protocol-source');p.add_argument('id');p.add_argument('--ordinal',type=int,default=0);p.add_argument('--resolved',action='store_true');p.add_argument('--offset',type=int,default=0);p.add_argument('--digest',default='');p.add_argument('--watermark',default='')
+    p=sub.add_parser('card-library')
+    for k in ['q','source','type','media','value']:p.add_argument('--'+k,default='')
+    p.add_argument('--order',default='content');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=24)
+    p=sub.add_parser('card-library-detail');p.add_argument('id')
     p=sub.add_parser('metrics');p.add_argument('--group')
     p=sub.add_parser('node-status');p.add_argument('--path',default='')
     p=sub.add_parser('node-status-refresh');p.add_argument('--path',required=True)
@@ -158,6 +162,11 @@ def main():
         elif cmd=='protocol-source':
             from .protocol_sources import source
             result=source(args.id,args.ordinal,args.resolved,args.offset,args.digest,args.watermark)
+        elif cmd in ('card-library','card-library-detail'):
+            from . import card_library
+            c=card_library.catalog(app)
+            while any(s['state'] in ('pending','reading') for s in c.sources.values()):c.poll()
+            result=card_library.detail(app,args.id) if cmd=='card-library-detail' else card_library.query(app,**{k:getattr(args,k) for k in ['q','source','type','media','value','order','after','limit']})
         elif cmd.startswith('metrics'):
             from . import metrics
             result=metrics.get(app,args.group) if cmd=='metrics' else metrics.control(app,args.action,args.group) if cmd=='metrics-control' else metrics.collect(app,args.group)

@@ -6,6 +6,17 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 7 — ecosystem Card Library
+
+**Cards** now combines fourteen existing collections in one searchable browser:
+Builder Items/Avatars/Tarot, Second Brain Turn/Wisdom Cards and its library index,
+Dev Proto, Atlas, Wiki Card pages, saved Hell Week designs, Dreamer, Anvil,
+Catalog governance and the acknowledged Overwind catalog. Source counts stay
+separate from unique Card identity. See source/type/media/content totals, browse
+artwork, filter the complete loaded inventory, sort it and read the original
+meaning, abilities, prompts and source context. Existing queues and authoring
+remain available. [Coverage, counting and refresh](docs/CARD_LIBRARY.md).
+
 ## November 7 — Library dashboard
 
 Library now leads with updating collection totals, word counts, a map of the

@@ -13,7 +13,7 @@ from . import __version__
 from .service import Dreamer
 from .store import Refusal
 from . import reading, secondbrain_chats, human, metrics, node_status
-from . import library
+from . import library, card_library
 from . import truth, truth_overview, whole_coverage
 from . import work
 from . import visibility, lineage, board_delivery
@@ -50,6 +50,8 @@ STATIC['/watches.js']=('watches.js','text/javascript; charset=utf-8')
 STATIC['/story.js']=('story.js','text/javascript; charset=utf-8')
 STATIC['/semantic.js']=('semantic.js','text/javascript; charset=utf-8')
 STATIC['/truth.js']=('truth.js','text/javascript; charset=utf-8')
+STATIC['/card-library.js']=('card-library.js','text/javascript; charset=utf-8')
+STATIC['/card-library.css']=('card-library.css','text/css; charset=utf-8')
 STATIC['/human.js']=('human.js','text/javascript; charset=utf-8')
 STATIC['/human.css']=('human.css','text/css; charset=utf-8')
 STATIC['/metrics-series.js']=('metrics-series.js','text/javascript; charset=utf-8')
@@ -99,7 +101,9 @@ class Server(HTTPServer):
             self.node_observer.next_poll=time.monotonic()+300
         # Serve queued browser requests before admitting another measurement unit.
         if not select.select([self.socket],[],[],0)[0]:
-            try:self.metrics_observer.poll()
+            try:
+                self.metrics_observer.poll()
+                card_library.poll(self.app)
             except Exception as exc:
                 self.metrics_observer.last_error=str(exc)[:1000]
                 self.metrics_observer.next_poll=time.monotonic()+300
@@ -198,6 +202,14 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/repository-assessments':
                     from .repository_assessment import read as read_assessments
                     result=read_assessments(app,param('q'),param('origin'),param('protocol'),param('documentation'),int(param('after','0')),int(param('limit','50')),param('path') or None)
+                elif path=='/v1/dreamer/card-library':
+                    result=card_library.query(app,**{k:param(k) for k in ['q','source','type','media','value']},order=param('order','content'),after=int(param('after','0')),limit=int(param('limit','24')))
+                    result['observer_enabled']=metrics.enabled(app)
+                elif path=='/v1/dreamer/card-library/detail':
+                    result=card_library.detail(app,param('id'))
+                elif path=='/v1/dreamer/card-library/image':
+                    raw,mime=card_library.image(app,param('id'),int(param('ordinal','0')))
+                    return self.respond(200,raw,mime,{'X-Content-Type-Options':'nosniff'})
                 elif path=='/v1/dreamer/protocols/inventory':
                     from .protocol_inventory import overview
                     result=overview(param('watermark'),param('media_watermark'))

@@ -201,6 +201,13 @@ def brain(app):
     return result(metrics,items,[{'day':d,**v} for d,v in sorted(daily.items())],scope='Live Second Brain. Record sum counts rows across the named content tables, not unique pieces of knowledge. Creator counts use explicit information_created attribution; co-authored records can occur in both. External knowledge includes YouTube, reading, music and viewing records.',columns=['name','records'],activity_basis='Content-item import dates in Pacific calendar days; not original publication time')
 
 def cards(app):
+    from . import card_library
+    library_cache=card_library.catalog(app)
+    if all(s['count'] is not None for s in library_cache.sources.values()):
+        view=card_library.query(app,limit=1,order='name')
+        entries=[{'dimension':'source','name':s['name'],'count':s['count']} for s in view['sources']]
+        entries.extend({'dimension':'type','name':k,'count':v} for k,v in view['types'].items())
+        return result([metric('records','Card records across connected collections',view['total']),metric('images','Card records with image references',view['images']),metric('videos','Card records with video references',view['videos']),metric('abilities','Card records with abilities or mechanics',view['abilities']),metric('prompts','Card records with image prompts',view['prompts'])],entries,[{'day':r['day'],'cards_created':r['cards']} for r in view['timeline']],scope=view['counting']+' Includes Builder, Turn/Wisdom Cards, Dev Proto, Atlas, Wiki, Second Brain library index, saved Hell Week, Dreamer, Anvil, Catalog governance and acknowledged Overwind records. Open Cards for full search and source details.',definition_version='federated-card-records-v2',activity_metrics=[['cards_created','Native Card records created']],coverage={'sources':[{k:v for k,v in x.items() if k!='purpose'} for x in view['sources']],'issues':[{'source':s['id'],'reason':s['error']} for s in view['sources'] if s.get('error')]},columns=['dimension','name','count'],activity_basis='Native Card creation dates only; indexed/imported copies excluded from the activity series. Cross-native duplicates remain possible.')
     items=[];types=Counter();sources=Counter();daily=defaultdict(Counter)
     with dbread(path(app,'second-brain-chats')) as db:
         for table,label in [('hapa_turn_cards','Second Brain Turn Cards'),('turn_wisdom_cards','Second Brain Wisdom Cards')]:
