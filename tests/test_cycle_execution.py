@@ -49,7 +49,7 @@ class CaptureCoordinatorTests(unittest.TestCase):
     def test_current_inventory_is_planned_once_and_executed_without_manual_selection(self):
         source(self.app)
         rid=cycle.prepare(self.app,{'purpose':'Capture current registered backlog','sources':['fixture'],
-            'stages':[{'step':0,'action':'capture_current','request':{'seconds':30}}]},'capture-current-cycle')['run_id']
+            'stages':[{'step':0,'action':'capture_current','request':{'seconds':30,'publish_reading':False}}]},'capture-current-cycle')['run_id']
         c=self.coordinator();p={'run_id':rid}
         with patch.object(capture_plan,'invoke',return_value=self.result) as preview:
             planned=c.continue_run(p,'capture-current-plan')

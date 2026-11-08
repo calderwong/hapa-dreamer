@@ -15,7 +15,7 @@ OWNER = 'cycle.execution.owner'
 
 
 def freeze(app, db, step, request):
-    if not isinstance(request, dict) or set(request) - {'run_id', 'preview_id', 'seconds'}:
+    if not isinstance(request, dict) or set(request) - {'run_id', 'preview_id', 'seconds','publish_reading'}:
         raise Refusal('invalid_execution', 'Choose an exact capture preview/run or media request.', 400)
     if step == 0:
         if bool(request.get('run_id')) == bool(request.get('preview_id')):
@@ -28,25 +28,27 @@ def freeze(app, db, step, request):
         kind = 'media_ingest'
     else:
         raise Refusal('invalid_execution', 'Native dispatch supports capture at step 0 and media at step 7.', 400)
+    if type(request.get('publish_reading',False)) is not bool:raise Refusal('invalid_execution','Choose whether to publish the reading edition.',400)
     rid = request.get('run_id') or request.get('preview_id')
     r = unpack(db.execute('SELECT * FROM runs WHERE id=?', (rid,)).fetchone())
     if not r or r['manifest'].get('kind') != kind:
         raise Refusal('invalid_execution', 'The selected run does not belong to this native action.', 400)
     if kind == 'capture_preview' and r['status'] != 'preview_observed':
         raise Refusal('capture_preview_required', 'Choose a successfully observed capture preview.')
-    return {'request': dict(request), 'input_id': rid, 'input_kind': kind,
+    return {'publish_reading':request.get('publish_reading',False),'request': {k:v for k,v in request.items() if k!='publish_reading'}, 'input_id': rid, 'input_kind': kind,
             'input_digest': digest(r['manifest'])}
 
 
 def freeze_current(app, request):
     from . import capture_plan
-    if not isinstance(request,dict) or set(request)-{'source','seconds'}:
+    if not isinstance(request,dict) or set(request)-{'source','seconds','publish_reading'}:
         raise Refusal('invalid_execution','Choose a registered capture source and execution window.',400)
     source=request.get('source','turns-ledger');seconds=request.get('seconds',600)
     if not isinstance(source,str) or type(seconds) is not int or not 30<=seconds<=1800:
         raise Refusal('invalid_execution','Choose a registered source and 30–1800 second execution window.',400)
+    if type(request.get('publish_reading',True)) is not bool:raise Refusal('invalid_execution','Choose whether to publish the reading edition.',400)
     owner=capture_plan.configuration(app,source)
-    return {'source':source,'seconds':seconds,'owner_digest':digest(owner)}
+    return {'source':source,'seconds':seconds,'owner_digest':digest(owner),'publish_reading':request.get('publish_reading',True)}
 
 
 def check_input(db, plan):
@@ -174,7 +176,7 @@ class Coordinator:
             return {'state':'capture_planned','step':0,'preview_id':preview['run_id'],
                     'inventory':preview['manifest']['inventory']}
         with self.app.store.connect() as db:
-            execution=freeze(self.app,db,0,{'preview_id':preview_id,'seconds':config['seconds']})
+            execution=freeze(self.app,db,0,{'preview_id':preview_id,'seconds':config['seconds'],'publish_reading':config.get('publish_reading',False)})
         return self.native(run,{**plan,'execution':execution},unit)
 
     def save_native(self, rid, uid, changes, event_key, accepted=False):
@@ -200,7 +202,7 @@ class Coordinator:
             child_id = result.get('child_id') or request.get('run_id')
             child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (child_id,)).fetchone()) if child_id else None
             if child:
-                owner = cycle_owners.outcome(self.app, db, {'id': child_id})
+                owner = cycle_owners.capture_with_reading(self.app, db, {'id': child_id}) if plan['step']==0 and plan['execution'].get('publish_reading') else cycle_owners.outcome(self.app, db, {'id': child_id})
                 if owner['satisfied']:
                     changes = {'child_id': child_id, 'outputs': [owner['run']], 'owner_progress': owner,
                                'pending_execution': None, 'reason': owner['reason'],
@@ -218,7 +220,17 @@ class Coordinator:
                     if self.capture.context['run_id'] != child_id:
                         raise Refusal('capture_active', 'Another capture owns the native execution handle.')
                     return {'state': 'waiting_for_owner', 'child_id': child_id, 'reason': 'The same capture is still running; no new process was started.'}
-                if child and child['status'] in {'starting', 'running', 'awaiting_receipt'}:
+                reading=None;captured=False
+                if child:
+                    from .capture_execution import unit as capture_unit
+                    with self.app.store.connect() as db:
+                        reading=capture_unit(db,child_id).get('reading');captured=cycle_owners.outcome(self.app,db,{'id':child_id})['satisfied']
+                if child and plan['execution'].get('publish_reading') and captured:
+                    if reading and reading.get('reason') in {'operator_stopped','cycle_paused','cycle_cancelled'}:
+                        return {'state':'held','child_id':child_id,'reason':'Reading publication was explicitly stopped; its saved capture is retained.'}
+                    operation='reading_reconcile' if reading and reading['state'] in {'starting','running','awaiting_receipt'} else 'reading_publish'
+                    args={'run_id':child_id}
+                elif child and child['status'] in {'starting', 'running', 'awaiting_receipt'}:
                     operation, args = 'capture_reconcile', {'run_id': child_id}
                 elif child and child.get('stop_reason') in {'operator_stopped', 'cycle_paused', 'cycle_cancelled'}:
                     return {'state': 'held', 'child_id': child_id, 'reason': 'Capture was explicitly stopped. Resolve its native control before continuing.'}
@@ -244,6 +256,10 @@ class Coordinator:
                 response = self.capture.start(args, owner_key)
             elif operation == 'capture_reconcile':
                 response = self.capture.reconcile(args, owner_key)
+            elif operation == 'reading_publish':
+                response = self.capture.publish(args, owner_key)
+            elif operation == 'reading_reconcile':
+                response = self.capture.publication_reconcile(args, owner_key)
             elif operation == 'media_advance':
                 from .media_ingest import advance
                 response = advance(self.app, args, owner_key)
@@ -259,7 +275,7 @@ class Coordinator:
             ref = {'type': 'run', 'id': child_id, 'kind': child['manifest']['kind'], 'manifest_digest': digest(child['manifest'])}
         self.save_native(rid, unit['id'], {'child_id': child_id, 'outputs': [ref], 'pending_execution': None,
                          'execution_actions': result.get('execution_actions', 0) + 1, 'execution_error': None,
-                         'launched_by_cycle': result.get('launched_by_cycle',False) or operation=='capture_start' or operation=='media_advance' and args.get('action')=='dispatch',
+                         'launched_by_cycle': result.get('launched_by_cycle',False) or operation in {'capture_start','reading_publish'} or operation=='media_advance' and args.get('action')=='dispatch',
                          'origin': 'executed_owner', 'reason': 'Native action ' + operation + ' returned ' + response['state'] + '. Readback must satisfy the stage before it completes.'}, owner_key + ':result')
         return {'state': 'waiting_for_owner', 'child_id': child_id, 'operation': operation, 'owner_state': response['state']}
 

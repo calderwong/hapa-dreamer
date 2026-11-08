@@ -145,6 +145,18 @@ def outcome(app, db, ref):
     return base
 
 
+def capture_with_reading(app,db,ref):
+    base=outcome(app,db,ref)
+    from .capture_execution import load,unit
+    from .reading_publication import native_receipt
+    publication=unit(db,ref['id']).get('reading') or {}
+    saved=native_receipt(load(db,ref['id']),publication) if publication else None
+    base.update(criterion='frozen_capture_and_reading_edition',reading=publication,
+        satisfied=base['satisfied'] and publication.get('state')=='observed' and bool(saved))
+    base['reason']='Capture indexed and its native reading edition verified; semantic mining remains separate.' if base['satisfied'] else 'Capture and native reading publication must both reach their saved targets.'
+    return base
+
+
 def composition_outcome(app,db,plan):
     """Retain every selected owner result; composing never dispatches or clones it."""
     import json
@@ -180,7 +192,7 @@ def composition_outcome(app,db,plan):
 def stage_outcome(app, db, plan, unit):
     if plan['action'] in {'execute','capture_current'}:
         refs=unit['result'].get('outputs',[])
-        return outcome(app,db,refs[0]) if refs else None
+        return (capture_with_reading(app,db,refs[0]) if plan.get('execution',{}).get('publish_reading') else outcome(app,db,refs[0])) if refs else None
     if plan['action']=='compose':return composition_outcome(app,db,plan)
     if plan['action'] == 'owner_run':return outcome(app, db, plan['owner_run'])
     if plan['action'] == 'card_queue':

@@ -157,6 +157,21 @@ function captureExecutionNodes(run){
  if(['awaiting_receipt','starting','running'].includes(u.state))rows.push(button('Read back after worker exit',()=>captureAction('reconcile',{run_id:run.id}),true));
  if(u.state==='observed'&&!['complete','complete_with_gaps'].includes(native.status))rows.push(button('Continue capture · 10 minute window',()=>captureAction('execute',{run_id:run.id,seconds:600})));
  if(native.status==='complete_with_gaps')rows.push(el('p','attention','Frozen scope finished with source gaps. Inspect the native issues; attempts are retained.'));
+ const publication=u.reading||{},edition=publication.receipt;
+ if(native.status==='complete'){
+  const section=panel('Reading edition · captured messages into Turns');
+  section.append(el('p','prose','This organizes the captured conversation messages into navigable human/AI Turn candidates and execution segments. It preserves earlier editions; semantic Chapters and Lore are a later step.'));
+  if(edition&&publication.state==='observed'){
+   const counts=el('div','grid');counts.append(readout('Turn candidates',edition.turns.toLocaleString()),readout('Conversations',edition.conversations.toLocaleString()),readout('Message placements',edition.messages.toLocaleString()),readout('Execution segments',edition.segments.toLocaleString()));
+   section.append(counts,el('p','muted','Published '+date(edition.created_at)+' · source watermark '+edition.source_watermark),button('Open this edition’s first reading unit',()=>nativeUnitDetail(edition.edition,1),true));
+  }else{
+   section.append(badge(publication.state||'Pending publication'),el('p','muted',publication.reason||'Captured messages are searchable; their reading edition is not yet verified here.'));
+   if(['starting','running'].includes(publication.state))section.append(button('Stop publication',()=>captureAction('stop',{run_id:run.id}),true));
+   if(['starting','running','awaiting_receipt'].includes(publication.state))section.append(button('Read back publication after worker exit',()=>captureAction('publication-reconcile',{run_id:run.id}),true));
+   else section.append(button('Publish reading edition',()=>captureAction('publish',{run_id:run.id,seconds:180})));
+  }
+  rows.push(section);
+ }
  rows.push(jsonDetails('Capture allocation and exact native receipt',u));return rows;
 }
 async function loadCaptureExecution(container){

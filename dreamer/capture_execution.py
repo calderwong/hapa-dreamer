@@ -117,12 +117,23 @@ class Execution(OwnedExecution):
             else:self._unlock()
             raise
 
+    def publish(self,p,key):
+        from .reading_publication import start
+        return start(self,p,key)
+
+    def publication_reconcile(self,p,key):
+        from .reading_publication import reconcile
+        return reconcile(self,p,key)
+
     def _message(self,msg):
         if not isinstance(msg,dict):raise ValueError('invalid_capture_message')
         if msg.get('type')=='failure':
             code=msg.get('message','')
             if not isinstance(code,str) or not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]{0,100}',code):raise ValueError('invalid_capture_failure')
             self.failure=code
+        elif self.context.get('phase')=='reading' and msg.get('type')=='reading_result':
+            if self.result or not isinstance(msg.get('receipt'),dict):raise ValueError('invalid_reading_receipt')
+            self.result=msg['receipt']
         elif msg.get('type')=='admitted':
             scope=msg.get('scope',{});m=self.context['manifest']
             if msg.get('native_run')!=m['native_run'] or scope.get('source_set_digest')!=m['inventory']['source_set_digest'] or type(scope.get('captured_bytes')) is not int or not 0<=scope['captured_bytes']<=m['inventory']['captured_bytes']+16*1024**2:
@@ -141,6 +152,9 @@ class Execution(OwnedExecution):
         else:raise ValueError('invalid_capture_message')
 
     def _change(self,state,extra=None):
+        if self.context.get('phase')=='reading':
+            from .reading_publication import change
+            return change(self,state,extra or {})
         ctx=self.context;extra=extra or {}
         def save(db):
             u=unit(db,ctx['run_id'])

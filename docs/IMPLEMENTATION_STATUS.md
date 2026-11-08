@@ -1,5 +1,25 @@
 # Implementation status — current review and retained history
 
+## November 8 — connected capture and reading publication
+
+The full-dream MVP remains incomplete; follow [MVP_DREAM.md](MVP_DREAM.md).
+The coordinator now plans the registered Codex inventory, executes its durable
+capture and publishes the native reading edition through one managed execution
+owner. The real capture reached all263 frozen files and indexed4,500 new messages.
+The connected edition reached watermark213982 with16,428 provisional Turns,
+7,053 conversations,268,577 message placements and20,879 execution segments.
+Its native journal/edition was read back before stage acceptance; the app reader
+opened the retained content. The limited cycle then completed attention,
+dashboard linkage and context. This does not fulfill all-source coverage,
+semantic cultivation or destination freshness across requirements0–11.
+
+Twelve focused publication/coordinator checks and two native publisher checks
+passed, including lost-response readback, stopped publication retaining capture,
+and rollback/storage limits. Native helper exited and was reaped. No GUI windows,
+model call, media mirror or paused worker resumption. Next: remaining source/media
+adapters plus agent pickup and useful cultivation of available deltas. Existing
+valid checks remain reusable; do not recapture or republish this completed scope.
+
 ## November 6 — human reading overhaul
 
 Calder rejected the former interface after using it. The revised app leads with

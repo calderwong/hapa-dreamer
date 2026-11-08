@@ -15,6 +15,8 @@ Prepared cycles can now execute exact native capture/media requests through
 persists action intents, recovers lost responses and propagates parent stops.
 UI/API/CLI share the operation. Step 0 can also plan the current registered Codex
 inventory directly, then continue that saved scope without manual preview selection.
+New current-capture plans also publish the native reading edition on the same
+managed handle, with exact receipt readback and Turn counts in capture detail.
 This is the first coordinator integration;
 whole-source continuation, agent pickup and final freshness remain unfinished.
 [Execution contract and limits](docs/CYCLES.md#connected-execution--november-8-drm-64-in-progress).

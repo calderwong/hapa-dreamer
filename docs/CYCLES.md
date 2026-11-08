@@ -525,5 +525,7 @@ contracts apply; no additional scheduler or process owner was added.
 
 The registered source is currently Codex, not every chat platform. Native source
 controls, code/database identity, existing capture limits and exact result
-readback still apply. Capture makes messages searchable; it does not itself
-publish a new reading edition, mine content or fulfill the full-dream MVP.
+readback still apply. Capture makes messages searchable. New current-capture plans also request native
+reading publication; Continue waits for its verified edition before accepting the
+stage. Set `publish_reading: false` for capture-only operation. Existing cycles
+retain their original criteria. Semantic mining and the full MVP remain separate.

@@ -23,7 +23,10 @@ stay visible and unfinished; they cannot become zero or silently disappear.
 
 The initial November 8 inspection found no connected native cycle dispatch.
 The coordinator now executes typed capture/media requests, and can plan the
-current registered Codex inventory before capture. Legacy `native` actions remain
+current registered Codex inventory before capture and publish its native reading
+edition before accepting the capture stage. The real November8 continuation
+reached captured watermark213982; semantic cultivation and other adapters remain
+open. Legacy `native` actions remain
 held; owner-run actions link existing runs; author/mining actions still require
 supplied content. The whole-coverage reader
 does not run an all-source worker, and the dashboard stage links a run rather than

@@ -98,3 +98,9 @@ Current capture planning: the cycle editor's step-0 `capture_current` option,
 `POST /cycles/prepare` and `cycle-prepare FILE` all freeze the registered owner;
 Continue plans once and then executes the saved scope. Counts and preview links
 appear in run detail. Other harnesses and reading publication remain separate.
+
+Native reading publication: capture run detail Publish / Stop / Read back ↔
+`POST /capture/publish`, `/capture/stop`, `/capture/publication-reconcile` ↔
+`capture-publish`, `capture-stop`, `capture-publication-reconcile`. Each takes a
+JSON file and request key. Cycles use `publish_reading` on step0; new current
+capture plans default to true. The same server handle owns capture and publication.

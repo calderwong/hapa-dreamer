@@ -307,3 +307,34 @@ receipt, linked its dashboard and saved a context handoff: `completed_for_scope`
 three requested stages accepted. Dreamer's exact message reader also resolved a
 newly indexed native message. This proves capture → searchable evidence → cycle
 outcome → context, without treating the full0–11 application as complete.
+
+## Coordinated native reading publication — November 8
+
+New `capture_current` cycles default to `publish_reading: true`. An `execute`
+stage may request the same option for an already completed capture, reusing its
+messages. Continue completes capture, then publishes the native reading edition
+on the same execution handle. The stage waits for both verified outcomes. Old
+cycles keep their original criteria. Explicit `publish_reading: false` retains
+capture-only operation; semantic mining and authored History remain separate.
+
+Capture detail exposes Publish / Stop / Read back publication and the published
+Turn, conversation, placement and execution-segment totals with an exact reader
+link. API: POST `/v1/dreamer/capture/publish` accepts `{run_id, seconds:180}`;
+`/capture/publication-reconcile` accepts `{run_id}`. CLI: `capture-publish FILE`
+and `capture-publication-reconcile FILE`, both with `--request-key`. All dispatch
+through the existing server. `capture/stop` stops its currently owned phase.
+
+The native owner publishes through `navigation.build` with current pause checks,
+a cooperative deadline and a SQLite page ceiling. Same bulk-worker lock, zero
+children of the helper, existing128GiB owner /12GiB capture-growth allocation,
+256MiB maximum new DB pages and1GiB commit workspace. No corpus snapshot or media
+copy. A180s attempt includes5s cleanup reserve; it does not expire the task.
+The prior real publication took48.716s and ~92MB growth; this bounds one atomic
+edition. Two unsuccessful attempts require cause correction, not blind repeats.
+
+Native publication journals bind the capture watermark and stable publication
+key to an immutable edition. Dreamer reads the journal and verifies its actual
+edition before accepting. Lost acknowledgement reads back the exact result
+without another publication; capture receipts remain intact after interruption.
+This makes captured messages navigable as provisional Turns; it is not semantic
+Chapter/Volume generation, all-harness acquisition or full-dream acceptance.
