@@ -10,6 +10,77 @@ from .sources import readonly
 from .store import Refusal, digest
 
 
+def repair(app, payload, key):
+    """Bind a reviewed code-only successor; no launch or failed-attempt reset.
+
+    The failed job must first be inspected and released through its native owner.
+    A separately prepared, unused request keeps the same population and budgets.
+    Original manifests, failures and committed pages stay immutable.
+    """
+    from . import cycle
+    from .service import required_text, unpack
+    from .store import encoded, now
+    if set(payload) != {'run_id', 'predecessor', 'successor', 'reason'}:
+        raise Refusal('media_repair_input', 'Name the cycle, failed request, prepared replacement and repair reason.', 400)
+    rid = required_text(payload, 'run_id', 160)
+    predecessor = required_text(payload, 'predecessor', 160)
+    successor = required_text(payload, 'successor', 160)
+    reason = required_text(payload, 'reason', 2000)
+    def save(db):
+        run = cycle.row(db, rid); units = cycle.units(db, rid)
+        cycle.permission(app, db, run['manifest'], units)
+        if run['status'] in cycle.TERMINAL or run['status'] == 'paused':
+            raise Refusal('cycle_not_active', 'Resume the existing cycle before binding a repair.')
+        plan = next((p for p in run['manifest']['stages'] if p['step'] == 7), {})
+        unit = next((u for u in units if u['stage'] == '7'), None)
+        target = (plan.get('execution') or {}).get('media_population')
+        if not target or not unit or unit['status'] == 'accepted':
+            raise Refusal('media_repair_scope', 'Only an unfinished saved media population can receive this repair.')
+        result = unit['result']; target = result.get('media_population_revision') or target
+        if result.get('child_id', plan['execution']['input_id']) != predecessor or result.get('pending_execution'):
+            raise Refusal('media_repair_pending', 'Reconcile the exact current child and pending action before binding a repair.')
+        old = media_ingest.row(db, predecessor); new = media_ingest.row(db, successor)
+        a, b = old['manifest'], new['manifest']
+        media_ingest.permission(app, a); media_ingest.permission(app, b)
+        previous = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (predecessor,)).fetchone())['result']
+        replacement = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (successor,)).fetchone())['result']
+        receipt = previous.get('receipt') or {}; launch = receipt.get('launch') or {}
+        if (previous.get('pending') or previous.get('error') or receipt.get('stop_requested') or
+                receipt.get('execution', {}).get('state') != 'needs_review' or
+                launch.get('running') is not False or launch.get('registered') is not False):
+            raise Refusal('media_repair_cleanup', 'Inspect and release the failed native job first; stopped or ambiguous work cannot be replaced.')
+        if new['status'] != 'planned' or any(replacement.get(k) for k in ('receipt', 'pending', 'error')):
+            raise Refusal('media_repair_used', 'The replacement must be a prepared, unused Dreamer request.')
+        for field in ('mode', 'lane', 'round_id', 'max_items', 'max_pages', 'source_config_digest', 'catalog_config_digest'):
+            if a.get(field) != b.get(field):
+                raise Refusal('media_repair_scope', 'Repair cannot change the population, source or window budgets.')
+        ac, bc = a['owner_config'], b['owner_config']
+        if (ac == bc or set(ac['files']) != set(bc['files']) or
+                {k:v for k,v in ac.items() if k != 'files'} != {k:v for k,v in bc.items() if k != 'files'} or
+                media_ingest.route(app, b) != bc):
+            raise Refusal('media_repair_owner', 'Register a reviewed code-only repair for the same native owner first.')
+        if (a['round_id'], a['lane'], digest(ac)) != (target['round_id'], target['lane'], target['owner_digest']):
+            raise Refusal('media_repair_scope', 'The predecessor does not match this cycle population.')
+        current = population(app, b)
+        if current['target'] != target['target']:
+            raise Refusal('media_round_changed', 'A repair cannot change the frozen population target.')
+        revision = {**target, **current, 'owner_digest': digest(bc)}
+        note = {'predecessor': predecessor, 'successor': successor, 'reason': reason,
+                'previous_owner_digest': digest(ac), 'owner_digest': digest(bc), 'cursor': current['cursor'], 'at': now()}
+        outputs = list(result.get('outputs', []))
+        for child in (old, new):
+            if not any(x['id'] == child['id'] for x in outputs):
+                outputs.append({'type': 'run', 'id': child['id'], 'kind': 'media_ingest', 'manifest_digest': digest(child['manifest'])})
+        result.update(child_id=successor, outputs=outputs, media_population_revision=revision,
+                      media_population=current, media_repairs=[*result.get('media_repairs', []), note],
+                      execution_error=None, execution_blocked=False, reason='Reviewed repair attached. Continue resumes the same population from its committed cursor.')
+        db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',
+                   ('held', encoded(result), now(), rid, unit['id']))
+        app.store.event(db, 'cycle.media_repair', {'run_id': rid, **note}, key)
+        return {'ok': True, 'run_id': rid, 'state': 'held', 'successor': successor, 'population': revision}
+    return app.store.mutation(key, payload, save)
+
+
 def population(app, manifest):
     media_ingest.permission(app, manifest)
     _, journal = configuration(app, manifest['lane'])

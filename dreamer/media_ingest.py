@@ -58,10 +58,10 @@ def route(app,m):
 def action_configuration(app,m,action):
     current=route(app,m);saved=m['owner_config']
     if current==saved:return current
-    # Inspection and an exact-job stop remain available after an explicitly
+    # Inspection, exact-job stop and terminal-job release remain available after an explicitly
     # registered code update. Never retarget the owner, interpreter or entrypoint,
     # renew the frozen execution permission, or rewrite the old request manifest.
-    if (action in {'inspect','stop'} and set(current['files'])==set(saved['files'])
+    if (action in {'inspect','stop','release'} and set(current['files'])==set(saved['files'])
             and {k:v for k,v in current.items() if k!='files'}=={k:v for k,v in saved.items() if k!='files'}):
         return current
     raise Refusal('media_ingest_owner_changed','The request belongs to another registered owner revision.')
@@ -233,7 +233,7 @@ def advance(app,p,key):
     control=saved_intent.get('control_config',m['owner_config']);failure=None;receipt=None;found=[]
     try:
         if action_configuration(app,m,action)!=control:raise Refusal('media_ingest_owner_changed','Owner changed before dispatch.')
-        if action not in {'inspect','stop'}:
+        if action not in {'inspect','stop','release'}:
             packet=Path(m['packet'])
             if packet.resolve()!=packet or not packet.is_file() or packet.stat().st_size>8192 or hashlib.sha256(packet.read_bytes()).hexdigest()!=m['packet_digest']:raise Refusal('media_ingest_packet_changed','The frozen request packet changed.')
         args=['prepare',m['packet']] if action=='prepare' else [action,m['native_request']]

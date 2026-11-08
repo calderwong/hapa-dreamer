@@ -275,7 +275,7 @@ class Coordinator:
                     child = row(db, child_id)
                     u = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child_id,)).fetchone())['result']
                 receipt = u.get('receipt') or {}
-                population = plan['execution'].get('media_population')
+                population = result.get('media_population_revision') or plan['execution'].get('media_population')
                 if population:
                     from .cycle_media import next_action
                     next_ = next_action(self.app, population, child, u)
@@ -337,6 +337,11 @@ class Coordinator:
             return None, {'state': 'held', 'child_id': child_id, 'reason': u.get('error') or 'Resolve the existing media request in its owner before another dispatch.'}
         action = 'reconcile' if u.get('pending') else 'prepare' if not receipt else 'inspect' if receipt.get('launch', {}).get('running') else 'dispatch' if child['status'] in {'prepared','yielded'} else 'reconcile'
         return 'media_advance', {'run_id': child_id, 'action': action}
+
+    def media_repair(self, payload, key):
+        from .cycle_media import repair
+        self.claim(required_text(payload, 'run_id', 160))
+        return repair(self.app, payload, key)
 
     def control(self, payload, key):
         rid = required_text(payload, 'run_id', 160)

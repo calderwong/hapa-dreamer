@@ -124,7 +124,9 @@ class IngestTests(unittest.TestCase):
         self.assertEqual(self.app.run(rid)['status'],'stopped')
         self.assertEqual(self.app.run(rid)['manifest'],frozen)
         self.patch_invoke.target.invoke.assert_called_with(self.owner,['stop',frozen['native_request']])
-        for action in ('prepare','dispatch','reconcile','release'):
+        self.advance(rid,'release')
+        self.patch_invoke.target.invoke.assert_called_with(self.owner,['release',frozen['native_request']])
+        for action in ('prepare','dispatch','reconcile'):
             with self.assertRaises(Refusal):self.advance(rid,action,'changed-code-'+action)
         self.assertFalse(self.dispatched)
 

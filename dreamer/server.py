@@ -441,6 +441,7 @@ class Handler(BaseHTTPRequestHandler):
                     result=getattr(agent_work,path.rsplit('/',1)[1])(app,body,key)
                 elif path=='/v1/dreamer/cycles/continue':result=self.server.cycle_execution.continue_run(body,key)
                 elif path=='/v1/dreamer/cycles/control':result=self.server.cycle_execution.control(body,key)
+                elif path=='/v1/dreamer/cycles/media-repair':result=self.server.cycle_execution.media_repair(body,key)
                 elif path in {'/v1/dreamer/cycles/prepare','/v1/dreamer/cycles/advance','/v1/dreamer/cycles/control'}:
                     from . import cycle
                     result=getattr(cycle,path.rsplit('/',1)[1])(app,body,key)

@@ -71,6 +71,10 @@ function cycleRunNodes(run,navigation={}){
   for(const o of result.outputs||[]){if(o.type==='record')p.append(button('Open '+o.kind+' · edition '+o.revision,()=>recordDetail(o,{returnTo:()=>runDetail(run.id,navigation),returnLabel:'Back to cultivation cycle'}),true));else if(o.type==='run')p.append(button(o.kind==='illustration'?'Open Card queue run & prompts':'Open linked owner run',()=>runDetail(o.id,{returnTo:()=>runDetail(run.id,navigation),returnLabel:'Back to cultivation cycle'}),true));else p.append(el('p','muted',o.scope));}
   if(result.attention)p.append(button('Read saved attention reconciliation',()=>showAttention(result.attention),true));
   if(plan.execution?.media_population){const target=plan.execution.media_population,progress=run.owner_progress?.find(o=>String(o.step)===u.stage)?.media_population||result.media_population;p.append(el('h3','','Known media population'),el('p','prose',target.lane+' · '+Number(progress?.cursor??target.cursor).toLocaleString()+' / '+Number(target.target).toLocaleString()+' native metadata positions committed'),el('p','muted','Frozen round '+target.round_id+'. Each saved window below contains its counts and changed items. Backup, indexing and cultivation are separate unfinished outcomes.'));}if(result.target_inventory)p.append(el('p','prose',result.target_inventory.files+' registered files · '+result.target_inventory.pending_bytes.toLocaleString()+' bytes beyond saved cursors when planned.'),button('Inspect frozen capture inventory',()=>runDetail(result.capture_preview),true));
+  if(plan.execution?.media_population&&u.status!=='accepted'){
+   for(const repair of result.media_repairs||[])p.append(el('p','prose','Applied repair: '+repair.reason),el('p','muted','Continues from '+Number(repair.cursor).toLocaleString()+' committed positions. Previous attempt remains in linked owner runs.'));
+   p.append(button('Attach reviewed media repair',()=>openMediaRepair(run,result.child_id||plan.execution.input_id),true));
+  }
   const owner=run.owner_progress?.find(o=>String(o.step)===u.stage);if(owner)p.append(...cycleOwnerNodes(owner));
   if(plan.owner_run&&!(result.outputs||[]).length)p.append(button('Open linked owner run',()=>runDetail(plan.owner_run.id),true));
   if(plan.owner_runs&&!(result.outputs||[]).length)for(const ref of plan.owner_runs)p.append(button('Open selected '+ref.kind,()=>runDetail(ref.id),true));
@@ -138,4 +142,12 @@ async function openAgentWork(runId,step){
   }
   form.append(status);nodes.push(form,jsonDetails('Complete agent packet & submission contract',packet),button('Back to cycle',()=>runDetail(runId),true));showDetail(packet.name+' · agent work',nodes,'Dreaming · named work');
  }catch(e){showDetail('Agent work unavailable',[el('p','attention',e.message)]);}
+}
+
+async function openMediaRepair(run,predecessor){
+ const form=el('form'),status=el('p','muted');status.setAttribute('role','status');
+ form.append(el('p','prose','Use this after fixing the native worker and releasing its failed job. Attach an unused request prepared under the reviewed code for the same media population. Completed pages and the failed attempt are retained. This does not start a worker.'),field('successor','Prepared replacement request ID'),field('reason','What was fixed and verified?'),status);
+ const save=button('Attach repair to this dream',()=>form.requestSubmit());form.append(save);
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;try{const f=new FormData(form);await api('/v1/dreamer/cycles/media-repair',{run_id:run.id,predecessor,successor:f.get('successor'),reason:f.get('reason')},crypto.randomUUID());await runDetail(run.id);}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
+ showDetail('Continue after a media repair',[form],'Existing dream · retained progress');
 }

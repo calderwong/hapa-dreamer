@@ -107,5 +107,39 @@ class PopulationTests(unittest.TestCase):
             self.assertEqual(self.proceed('population-still-held')['state'],'held')
             no_retry.assert_not_called()
 
+    def repaired_pair(self):
+        self.owner['files']={'worker.py':'old-code'}
+        self.setup_round()
+        failed=self.proceed('repair-create-second')['child_id']
+        receipt={'ok':True,'request_id':self.app.run(failed)['manifest']['native_request'],'execution':{'state':'needs_review'},'launch':{'registered':False,'running':False}}
+        with patch.object(media_ingest,'invoke',return_value=receipt):
+            media_ingest.advance(self.app,{'run_id':failed,'action':'inspect'},'repair-inspected-released')
+        self.owner['files']={'worker.py':'new-code'}
+        new=media_ingest.prepare(self.app,{'purpose':'Reviewed repaired continuation','mode':'discovery','lane':'stills','round_id':'round-1','max_items':2,'max_pages':1},'repair-new-request')['run_id']
+        return {'run_id':self.rid,'predecessor':failed,'successor':new,'reason':'Verified startup fix with unchanged source and budgets.'}
+
+    def test_reviewed_repair_preserves_population_and_failed_history(self):
+        p=self.repaired_pair();before=self.app.run(self.rid)['manifest'];failed=self.app.run(p['predecessor'])['manifest']
+        result=self.c.media_repair(p,'reviewed-repair-binding')
+        self.assertEqual(result,self.c.media_repair(p,'reviewed-repair-binding'))
+        self.assertEqual(result['population']['cursor'],2)
+        self.assertEqual(self.app.run(self.rid)['manifest'],before)
+        self.assertEqual(self.app.run(p['predecessor'])['manifest'],failed)
+        self.complete(p['successor'],2,4)
+        self.assertEqual(self.proceed('repaired-population-finished')['media_population']['cursor'],4)
+        self.assertTrue(self.app.store.verify_history()['ok'])
+
+    def test_repair_rejects_running_stopped_and_retargeted_requests(self):
+        p=self.repaired_pair()
+        original=self.app.run(p['predecessor'])['media_ingest']['receipt']
+        for receipt in ({**original,'stop_requested':True},{**original,'launch':{'registered':True,'running':True}}):
+            with patch.object(media_ingest,'invoke',return_value=receipt):
+                media_ingest.advance(self.app,{'run_id':p['predecessor'],'action':'inspect'},'repair-reject-'+digest(receipt))
+            with self.assertRaises(Refusal):self.c.media_repair(p,'repair-reject-binding-'+digest(receipt))
+        with patch.object(media_ingest,'invoke',return_value=original):
+            media_ingest.advance(self.app,{'run_id':p['predecessor'],'action':'release'},'repair-release-again')
+        self.owner['root']='other-owner'
+        with self.assertRaises(Refusal):self.c.media_repair(p,'repair-reject-other-owner')
+
 
 if __name__=='__main__':unittest.main()

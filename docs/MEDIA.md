@@ -687,3 +687,22 @@ action-time controls remain distinct reasons to ask; explain the exact reason.
 Do not claim persistence that the platform has not confirmed or weaken controls
 to suppress prompts. See Hapa Protocol Standards, **Durable task authorization —
 2026-11-08**. This adds no new approval gate or recurring audit.
+
+
+## Reviewed same-population repair — November 8
+
+`POST /v1/dreamer/cycles/media-repair` and CLI `cycle-media-repair` take
+`run_id`, `predecessor`, `successor`, and `reason`. The cycle detail offers
+**Attach reviewed media repair**. First inspect and release the failed native
+job, register the reviewed code-only correction, and prepare an unused request
+for the same population and window limits. Binding launches nothing; Continue
+uses the existing managed service. Old manifests, failed attempts and committed
+pages remain unchanged. Running/stopped/ambiguous jobs, source/owner changes,
+changed population targets and reused replacements are refused.
+
+A native code update permits exact-job inspection, stop and terminal release;
+it never permits dispatch of that old frozen request. The successor's owner
+revision and repair reason are retained in the cycle event history and UI.
+Live acceptance: the PhotoKit-anchor startup repair continued the original
+311,048-record still population at cursor65,792 and committed new pages. This
+establishes metadata continuation only, not completed backup/index/cultivation.
