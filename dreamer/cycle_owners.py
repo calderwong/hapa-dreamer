@@ -178,6 +178,9 @@ def composition_outcome(app,db,plan):
 
 
 def stage_outcome(app, db, plan, unit):
+    if plan['action']=='execute':
+        refs=unit['result'].get('outputs',[])
+        return outcome(app,db,refs[0]) if refs else None
     if plan['action']=='compose':return composition_outcome(app,db,plan)
     if plan['action'] == 'owner_run':return outcome(app, db, plan['owner_run'])
     if plan['action'] == 'card_queue':

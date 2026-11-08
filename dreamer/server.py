@@ -89,6 +89,8 @@ class Server(HTTPServer):
         self.node_observer=node_status.Observer(self.app)
         self.execution=card_execution.Execution(self.app)
         self.capture_execution=capture_execution.Execution(self.app)
+        from .cycle_execution import Coordinator
+        self.cycle_execution=Coordinator(self.app,self.capture_execution,self.execution)
         super().__init__(address,Handler)
         self.authority='127.0.0.1:'+str(self.server_address[1])
         self.origin='http://'+self.authority
@@ -424,6 +426,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/research/submit':result=research.submit(app,body,key)
                 elif path=='/v1/dreamer/research/control':result=research.control(app,body,key)
                 elif path=='/v1/dreamer/research/finish':result=research.finish(app,body,key)
+                elif path=='/v1/dreamer/cycles/continue':result=self.server.cycle_execution.continue_run(body,key)
+                elif path=='/v1/dreamer/cycles/control':result=self.server.cycle_execution.control(body,key)
                 elif path in {'/v1/dreamer/cycles/prepare','/v1/dreamer/cycles/advance','/v1/dreamer/cycles/control'}:
                     from . import cycle
                     result=getattr(cycle,path.rsplit('/',1)[1])(app,body,key)

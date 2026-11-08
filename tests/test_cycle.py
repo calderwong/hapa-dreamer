@@ -6,7 +6,8 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, Mock
+from types import SimpleNamespace
 from dreamer import cycle
 from dreamer.service import Dreamer
 from dreamer.store import Store, Refusal, encoded
@@ -93,7 +94,7 @@ class CycleTests(unittest.TestCase):
         rid=self.prepare(self.stages());before=self.app.store.verify_history()
         with self.assertRaises(Refusal):cycle.advance(self.app,{'run_id':rid,'lease_seconds':.1},'cycle-short-lease')
         self.assertEqual(before,self.app.store.verify_history())
-        with patch('dreamer.cycle.time.monotonic',side_effect=[10,10,10,15]):
+        with patch.object(cycle, 'time', SimpleNamespace(time=time.time, monotonic=Mock(side_effect=[10,10,15]))):
             with self.assertRaises(Refusal) as e:cycle.advance(self.app,{'run_id':rid,'step':9,'records':[self.narrative]},'cycle-reserve-fault')
         self.assertEqual(e.exception.code,'lease_exhausted');self.assertEqual(before,self.app.store.verify_history())
     def test_withdrawn_evidence_is_visible_and_blocks_content_on_all_readers(self):

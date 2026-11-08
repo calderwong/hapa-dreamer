@@ -467,3 +467,47 @@ result. Author/reuse/compose R8 also save this receipt. Old frozen cycles retain
 their original plan. A reconciliation-only cycle is supported with action
 `reconcile`. No background scheduler or native pipeline is started by preparing
 or reading this plan.
+
+## Connected execution — November 8 (DRM-64 in progress)
+
+Cycles can now choose `action: execute` at step 0 (exact saved capture preview or
+capture run) and step 7 (exact saved media-ingest run). `request` is respectively
+`{preview_id, seconds}`, `{run_id, seconds}`, or `{run_id}`. Preparation freezes
+the input manifest fingerprint and launches nothing. Legacy `native` actions
+remain held; they are not silently upgraded into permission to dispatch.
+
+**Start / continue connected work**, `POST /v1/dreamer/cycles/continue` with
+`{run_id}`, and `cycle-continue FILE --request-key KEY` use the same existing
+server coordinator. It advances eligible local stages and at most one native
+action per explicit Continue. Agent-authored stages remain waiting for content.
+Capture children are polled by the existing server event loop; this adds no timer,
+worker, GUI window, shell or automatic retry. Media uses its existing typed native
+request transport. The CLI sends execution/control to that server, not a detached
+second owner. Parent pause/cancel records its state before stopping its exact
+launched child, including an ambiguous parent-result commit.
+
+One nonterminal supervised cycle owns coordination. Each native call saves its
+operation, arguments and stable owner request key first. An interrupted Continue
+reads retained state; an interrupted native result retains the same action key.
+Completed stages and exact child IDs survive. Completion is read from the existing
+owner criterion, not inferred from a launched process. Changing frozen inputs is
+rejected. Native scope, stop controls and attempt consumption remain enforced.
+
+Storage uses the existing shared control-store admission/reserve, compact intent
+and result references, and existing native media storage; no raw corpus/media copy.
+Each action can add one small intent/result and request response. There is no
+arbitrary overall dream deadline or new background scheduling. Existing native
+execution windows and held states still apply.
+
+This is connected execution of admitted requests, **not yet whole-source dream
+completion**. DRM-61/62 must drive full-population continuation, DRM-65 must connect
+agent work, and DRM-66 must assess final destination freshness. Native capture
+completion still does not establish Turn derivation/mining. Final MVP acceptance
+remains [MVP_DREAM.md](MVP_DREAM.md).
+
+Verification: the coordinator tests use the existing file-based capture fixture
+(one child, no descendants, explicit environment/args, bounded polling and cleanup)
+and media owner fixture. They cover single-owner exclusion, exact child reuse,
+parent-result loss/recovery, pause after ambiguous dispatch, native media stop,
+partial catalog refusal and pending authored work. Existing cycle tests remain
+applicable. Fixture execution does not claim production source processing.

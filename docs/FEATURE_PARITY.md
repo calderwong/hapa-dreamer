@@ -86,3 +86,10 @@ Card identity grouping (November 8): Cards Show selector; API card-library
 `view=cards|multi|records`; CLI `card-library --view`; shared card_identity module.
 All original copies open through the existing detail route. Overview reads the
 same distinct-identity, multi-source, collection and source-record totals.
+
+Connected cycle execution (November 8): Dreaming → cycle → Start / continue
+connected work ↔ `POST /cycles/continue` ↔ `cycle-continue FILE
+--request-key KEY`. Cycle pause/resume/cancel CLI and UI use the existing server
+owner. Exact native request selection is available in the cycle editor.
+[CYCLES.md](CYCLES.md#connected-execution--november-8-drm-64-in-progress) defines
+current execution and remaining full-source/agent/freshness integration.

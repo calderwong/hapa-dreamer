@@ -8,6 +8,15 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 8 — connected dream execution (in progress)
+
+Prepared cycles can now execute exact native capture/media requests through
+**Start / continue connected work**. The existing server owns child processes,
+persists action intents, recovers lost responses and propagates parent stops.
+UI/API/CLI share the operation. This is the first coordinator integration;
+whole-source continuation, agent pickup and final freshness remain unfinished.
+[Execution contract and limits](docs/CYCLES.md#connected-execution--november-8-drm-64-in-progress).
+
 ## November 8 — Card identities across sources
 
 Cards now groups explicit copies into distinct identities, shows how many occur

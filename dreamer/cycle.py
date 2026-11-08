@@ -1,4 +1,4 @@
-"""Finite composition of existing local domain operations; no worker or native dispatch."""
+"""Cycle manifests and local commits; typed native execution uses the server coordinator."""
 import json
 import time
 from .store import Refusal, digest, encoded, now
@@ -71,7 +71,7 @@ def describe(run):
         'last_durable_advance': max((u['updated_at'] for u in run['units'] if u['status'] == 'accepted'), default=None),
         'output_count': sum(len(u['result'].get('outputs', [])) for u in run['units']),
         'accepted_meaning': 'Selected local action committed; not full requirement, quality or owner-delivery acceptance.',
-        'deadline': run['manifest'].get('deadline'), 'native_dispatch': False}
+        'deadline': run['manifest'].get('deadline'), 'native_dispatch': run['manifest'].get('native_dispatch', False)}
 
 
 def active_state(stage_units):
@@ -123,6 +123,7 @@ def prepare(app, payload, key):
             action = p.get('action');plan = {'step': step, 'name': STAGES[step][1], 'action': action}
             allowed = {'not_requested', 'native'}
             if step in KINDS:allowed |= {'reuse', 'author', 'compose'}
+            if step in {0, 7}:allowed.add('execute')
             if step == 8:allowed.add('reconcile')
             if step == 0:allowed.add('mine')
             if step == 9:allowed.add('lore_cards')
@@ -174,14 +175,17 @@ def prepare(app, payload, key):
                 settings = p.get('settings', {})
                 if not isinstance(settings, dict) or len(encoded(settings).encode()) > 8000:raise Refusal('invalid_settings', 'Use bounded model settings.', 400)
                 plan['settings'] = settings
+            if action == 'execute':
+                from .cycle_execution import freeze
+                plan['execution'] = freeze(app, db, step, p.get('request'))
             if action == 'native':plan['reason'] = 'Native execution is not connected to this cycle. Existing owner pauses, deadlines and delivery controls remain unchanged.'
             normalized.append(plan)
         if all(p.get('action') == 'not_requested' for p in plans):raise Refusal('empty_cycle', 'Choose at least one action.', 400)
         manifest = {'kind': 'dream_cycle', 'schema': 'hapa.dreamer.cycle.v1', 'deadline': payload.get('deadline'),
             'sources': frozen, 'source_refs': refs, 'goals': pinned_goals, 'stages': normalized,
             'execution_budget_seconds': 5, 'estimated_unit_seconds': .5, 'commit_reserve_seconds': 1,
-            'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 16 if any(p['action']=='compose' for p in normalized) else 8, 'native_dispatch': False,
-            'scope': 'Finite local composition. Authored inputs require an agent/operator; no autonomous semantic model execution.'}
+            'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 16 if any(p['action']=='compose' for p in normalized) else 8, 'native_dispatch': any(p['action']=='execute' for p in normalized),
+            'scope': ('Connected native requests and local stage work. Each request retains its frozen scope; whole-source continuation is separate. Authored stages require an agent/operator.' if any(p['action']=='execute' for p in normalized) else 'Finite local composition. Authored inputs require an agent/operator; no autonomous semantic model execution.')}
         if payload.get('media_review') is not None:
             from .media_review import freeze_cultivation
             manifest['media_review']=freeze_cultivation(app,db,payload['media_review'],refs)
@@ -195,7 +199,7 @@ def prepare(app, payload, key):
             if plan.get('reason'):result['reason'] = plan['reason']
             db.execute('INSERT INTO units VALUES(?,?,?,?,?,?)', (rid, f'{index:02d}', str(plan['step']), status, encoded(result), at))
         app.store.event(db, 'cycle.prepared', {'run_id': rid, 'deadline': payload.get('deadline'), 'manifest_digest': digest(manifest)}, key)
-        return {'ok': True, 'run_id': rid, 'state': initial, 'native_dispatch': False}
+        return {'ok': True, 'run_id': rid, 'state': initial, 'native_dispatch': manifest['native_dispatch']}
     return app.store.mutation(key, payload, save)
 
 
@@ -281,6 +285,8 @@ def advance(app, payload, key):
         if chosen is None:raise Refusal('no_eligible_stage', 'No pending stage is ready. Inspect dependencies and held native actions.')
         n = int(chosen['stage']);plan = next(p for p in m['stages'] if p['step'] == n)
         permission(app, db, m, us)
+        if plan['action'] == 'execute':
+            raise Refusal('coordinator_required', 'Use Start/Continue in the existing Dreamer service for native execution.')
         action = plan['action'];out = [];origin = 'generated';details = {};unit_state = 'accepted'
         if action == 'reuse':out = [record_ref(app, db, r, KINDS[n]) for r in plan['outputs']];origin = 'reused'
         elif action=='compose':
@@ -388,7 +394,7 @@ def advance(app, payload, key):
         reason='No new owner result; inspect linked work before advancing again' if state=='no_progress' else 'Requested native actions remain held' if state=='waiting_for_owner' else None
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, reason, rid))
         app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.narrative_proposed' if details.get('narrative_phase')=='awaiting_proposals' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
-        return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n if unit_state == 'accepted' else None, 'observed_step': n, 'outputs': out, 'native_dispatch': False}
+        return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n if unit_state == 'accepted' else None, 'observed_step': n, 'outputs': out, 'native_dispatch': m.get('native_dispatch',False)}
     return app.store.mutation(key, payload, step)
 
 

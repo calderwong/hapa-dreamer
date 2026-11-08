@@ -1,0 +1,248 @@
+"""Explicit cycle continuation; native children belong to the existing server.
+
+No timers, threads, subprocesses, automatic retries or GUI launches here. Each
+Continue performs at most one native action. Local commits can advance together.
+An external action has a durable intent and a stable owner idempotency key before
+it is called; a lost response reuses that intent, never allocates a new child.
+"""
+import json
+import os
+from . import cycle, cycle_owners
+from .service import unpack, required_text
+from .store import Refusal, digest, encoded, now
+
+OWNER = 'cycle.execution.owner'
+
+
+def freeze(app, db, step, request):
+    if not isinstance(request, dict) or set(request) - {'run_id', 'preview_id', 'seconds'}:
+        raise Refusal('invalid_execution', 'Choose an exact capture preview/run or media request.', 400)
+    if step == 0:
+        if bool(request.get('run_id')) == bool(request.get('preview_id')):
+            raise Refusal('invalid_execution', 'Choose one capture preview or existing capture run.', 400)
+        seconds = request.get('seconds', 600)
+        if type(seconds) is not int or not 30 <= seconds <= 1800:
+            raise Refusal('invalid_execution', 'Capture execution windows are 30–1800 seconds.', 400)
+        kind = 'capture_execution' if request.get('run_id') else 'capture_preview'
+    elif step == 7 and set(request) == {'run_id'}:
+        kind = 'media_ingest'
+    else:
+        raise Refusal('invalid_execution', 'Native dispatch supports capture at step 0 and media at step 7.', 400)
+    rid = request.get('run_id') or request.get('preview_id')
+    r = unpack(db.execute('SELECT * FROM runs WHERE id=?', (rid,)).fetchone())
+    if not r or r['manifest'].get('kind') != kind:
+        raise Refusal('invalid_execution', 'The selected run does not belong to this native action.', 400)
+    if kind == 'capture_preview' and r['status'] != 'preview_observed':
+        raise Refusal('capture_preview_required', 'Choose a successfully observed capture preview.')
+    return {'request': dict(request), 'input_id': rid, 'input_kind': kind,
+            'input_digest': digest(r['manifest'])}
+
+
+def check_input(db, plan):
+    ref = plan['execution']
+    r = unpack(db.execute('SELECT * FROM runs WHERE id=?', (ref['input_id'],)).fetchone())
+    if not r or digest(r['manifest']) != ref['input_digest']:
+        raise Refusal('execution_input_changed', 'The exact native input changed; reconcile it before execution.')
+
+
+class Coordinator:
+    def __init__(self, app, capture, artwork):
+        self.app, self.capture, self.artwork = app, capture, artwork
+
+    def claim(self, rid):
+        def save(db):
+            r = cycle.row(db, rid)
+            if r['status'] in cycle.TERMINAL or r['status'] == 'paused':
+                raise Refusal('cycle_not_active', 'This cycle is ' + r['status'] + '.')
+            old = db.execute('SELECT value FROM meta WHERE key=?', (OWNER,)).fetchone()
+            if old and old[0] != rid:
+                other = cycle.row(db, old[0])
+                if other['status'] not in cycle.TERMINAL:
+                    raise Refusal('cycle_already_owned', 'Continue or cancel the existing supervised cycle: ' + old[0])
+            db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', (OWNER, rid))
+            return {'ok': True}
+        # Not a replayable request: ownership is checked on every explicit call.
+        with self.app.store.connect(write=True) as db:
+            db.execute('BEGIN IMMEDIATE')
+            self.app.store.admit_storage(db)
+            save(db)
+            db.commit()
+
+    def continue_run(self, payload, key):
+        if os.environ.get('HAPA_DREAMER_ROLE'):
+            raise Refusal('worker_recursion', 'A worker cannot coordinate another dream.')
+        if set(payload) != {'run_id'}:
+            raise Refusal('invalid_execution', 'Continue takes one cycle run ID.', 400)
+        rid = required_text(payload, 'run_id', 160)
+        # Same request returns its response; it must not advance another stage.
+        request = {'operation': 'cycle_continue', **payload}
+        with self.app.store.connect() as db:
+            old = db.execute('SELECT input_digest,response FROM requests WHERE id=?', (key,)).fetchone()
+            if old:
+                if old[0] != digest(request):
+                    raise Refusal('request_key_conflict', 'Key belongs to another continuation.')
+                return json.loads(old[1])
+        self.claim(rid)
+        with self.app.store.connect() as db:
+            current_digest = digest(cycle.units(db, rid))
+        admitted = self.app.store.mutation(key + ':admit', request,
+            lambda db: {'units_digest': current_digest})
+        if admitted['units_digest'] != current_digest:
+            # An interrupted request already changed durable state. Read it back;
+            # never spend another native action under the same request key.
+            response = {'ok': True, 'run_id': rid, 'state': self.app.run(rid)['status'],
+                        'recovered': True, 'reason': 'Prior continuation changed saved state; inspect it before a new continuation.'}
+            return self.app.store.mutation(key, request, lambda db: response)
+        progressed = []
+        # Bounded traversal of the twelve stages. No native action repeats here.
+        for _ in range(12):
+            with self.app.store.connect() as db:
+                run = cycle.row(db, rid); us = cycle.units(db, rid)
+                cycle.permission(self.app, db, run['manifest'], us)
+                if run['status'] in cycle.TERMINAL or run['status'] == 'paused':
+                    response = {'state': run['status']}; break
+                candidate = None
+                waiting = []
+                for p in run['manifest']['stages']:
+                    u = next(x for x in us if x['stage'] == str(p['step']))
+                    if u['status'] not in {'pending', 'held'} or not cycle.dependencies_ready(p, us):
+                        continue
+                    if p['action'] in {'author', 'mine', 'lore_cards'}:
+                        waiting.append(p['step']); continue
+                    if p['action'] == 'native':
+                        continue
+                    # Do not compile a final handoff ahead of unfinished thinking.
+                    if p['action'] == 'context' and waiting:
+                        continue
+                    candidate = (p, u); break
+            if candidate is None:
+                response = {'state': 'waiting_for_agent' if waiting else run['status'],
+                            'waiting_steps': waiting, 'reason': 'Supply stage work or resolve the exact held dependency; accepted results are retained.'}
+                break
+            plan, unit = candidate
+            if plan['action'] == 'execute':
+                response = self.native(run, plan, unit)
+                if response.get('accepted_step') is not None:
+                    progressed.append(response['accepted_step'])
+                break
+            try:
+                result = cycle.advance(self.app, {'run_id': rid, 'step': plan['step']},
+                                       'coordinator-local:' + digest([rid, unit['id'], unit['result']]))
+            except Refusal as exc:
+                response = {'state': 'held', 'step': plan['step'], 'error': exc.code, 'reason': str(exc)}
+                break
+            if result.get('accepted_step') is not None:
+                progressed.append(result['accepted_step'])
+            else:
+                response = result; break
+        else:
+            response = {'state': self.app.run(rid)['status']}
+        result = {'ok': True, 'run_id': rid, 'progressed_steps': progressed, **response}
+        return self.app.store.mutation(key, request, lambda db: result)
+
+    def save_native(self, rid, uid, changes, event_key, accepted=False):
+        def save(db):
+            r = cycle.row(db, rid); us = cycle.units(db, rid)
+            u = next(x for x in us if x['id'] == uid)
+            result = {**u['result'], **changes}
+            status = 'accepted' if accepted else 'held'
+            db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',
+                       (status, encoded(result), now(), rid, uid))
+            if r['status'] not in cycle.TERMINAL and r['status'] != 'paused':
+                remaining = [x for x in us if x['id'] != uid] + [{'status': status, 'result': result}]
+                db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?',
+                           (cycle.active_state(remaining), now(), None if accepted else result.get('reason'), rid))
+            self.app.store.event(db, 'cycle.execution_result', {'run_id': rid, 'step': int(u['stage']), **changes}, event_key)
+            return {'ok': True}
+        return self.app.store.mutation(event_key, changes, save)
+
+    def native(self, run, plan, unit):
+        rid = run['id']; result = unit['result']; request = plan['execution']['request']
+        with self.app.store.connect() as db:
+            check_input(db, plan)
+            child_id = result.get('child_id') or request.get('run_id')
+            child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (child_id,)).fetchone()) if child_id else None
+            if child:
+                owner = cycle_owners.outcome(self.app, db, {'id': child_id})
+                if owner['satisfied']:
+                    changes = {'child_id': child_id, 'outputs': [owner['run']], 'owner_progress': owner,
+                               'pending_execution': None, 'reason': owner['reason'],
+                               'origin': 'executed_owner' if result.get('launched_by_cycle') else 'reused_owner'}
+                    self.save_native(rid, unit['id'], changes, 'cycle-owner-complete:' + digest([rid, unit['id'], owner['run']]), True)
+                    return {'state': 'advanced', 'accepted_step': plan['step'], 'child_id': child_id}
+        pending = result.get('pending_execution')
+        if pending:
+            operation, args, owner_key = pending['operation'], pending['args'], pending['key']
+        else:
+            if plan['step'] == 0:
+                if self.artwork.child:
+                    return {'state': 'waiting_for_owner', 'reason': 'The existing artwork process owns execution.'}
+                if self.capture.child:
+                    if self.capture.context['run_id'] != child_id:
+                        raise Refusal('capture_active', 'Another capture owns the native execution handle.')
+                    return {'state': 'waiting_for_owner', 'child_id': child_id, 'reason': 'The same capture is still running; no new process was started.'}
+                if child and child['status'] in {'starting', 'running', 'awaiting_receipt'}:
+                    operation, args = 'capture_reconcile', {'run_id': child_id}
+                elif child and child.get('stop_reason') in {'operator_stopped', 'cycle_paused', 'cycle_cancelled'}:
+                    return {'state': 'held', 'child_id': child_id, 'reason': 'Capture was explicitly stopped. Resolve its native control before continuing.'}
+                else:
+                    operation = 'capture_start'
+                    args = {'run_id': child_id, 'seconds': request.get('seconds', 600)} if child else request
+            else:
+                from .media_ingest import row
+                with self.app.store.connect() as db:
+                    child = row(db, child_id)
+                    u = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child_id,)).fetchone())['result']
+                receipt = u.get('receipt') or {}
+                if u.get('error') or child['status'] in {'held', 'stopped', 'stop_requested', 'needs_attention', 'complete_with_exceptions'}:
+                    return {'state': 'held', 'child_id': child_id, 'reason': u.get('error') or 'Resolve the existing media request in its owner before another dispatch.'}
+                action = 'reconcile' if u.get('pending') else 'prepare' if not receipt else 'inspect' if receipt.get('launch', {}).get('running') else 'dispatch' if child['status'] in {'prepared','yielded'} else 'reconcile'
+                operation, args = 'media_advance', {'run_id': child_id, 'action': action}
+            serial = result.get('execution_actions', 0)
+            owner_key = 'cycle-native:' + digest([rid, unit['id'], serial])
+            pending = {'operation': operation, 'args': args, 'key': owner_key}
+            self.save_native(rid, unit['id'], {'pending_execution': pending, 'reason': 'Native action intent saved before dispatch.'}, owner_key + ':intent')
+        try:
+            if operation == 'capture_start':
+                response = self.capture.start(args, owner_key)
+            elif operation == 'capture_reconcile':
+                response = self.capture.reconcile(args, owner_key)
+            elif operation == 'media_advance':
+                from .media_ingest import advance
+                response = advance(self.app, args, owner_key)
+            else:
+                raise Refusal('invalid_execution', 'Unsupported saved native operation.')
+        except Refusal as exc:
+            # A rejection is visible; preserve the same pending key for inspection.
+            self.save_native(rid, unit['id'], {'reason': str(exc), 'execution_error': exc.code}, owner_key + ':refused:' + digest(exc.code))
+            return {'state': 'held', 'step': plan['step'], 'error': exc.code, 'reason': str(exc)}
+        child_id = response['run_id']
+        with self.app.store.connect() as db:
+            child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (child_id,)).fetchone())
+            ref = {'type': 'run', 'id': child_id, 'kind': child['manifest']['kind'], 'manifest_digest': digest(child['manifest'])}
+        self.save_native(rid, unit['id'], {'child_id': child_id, 'outputs': [ref], 'pending_execution': None,
+                         'execution_actions': result.get('execution_actions', 0) + 1, 'execution_error': None,
+                         'launched_by_cycle': result.get('launched_by_cycle',False) or operation=='capture_start' or operation=='media_advance' and args.get('action')=='dispatch',
+                         'origin': 'executed_owner', 'reason': 'Native action ' + operation + ' returned ' + response['state'] + '. Readback must satisfy the stage before it completes.'}, owner_key + ':result')
+        return {'state': 'waiting_for_owner', 'child_id': child_id, 'operation': operation, 'owner_state': response['state']}
+
+    def control(self, payload, key):
+        rid = required_text(payload, 'run_id', 160)
+        result = cycle.control(self.app, payload, key)
+        if payload.get('action') not in {'pause', 'cancel'}:
+            return result
+        # Parent pause is durable before stopping its exact owned child.
+        with self.app.store.connect() as db:
+            us = cycle.units(db, rid)
+            plans = cycle.row(db,rid)['manifest']['stages']
+        for u in us:
+            plan=next(p for p in plans if str(p['step'])==u['stage'])
+            req=(plan.get('execution') or {}).get('request',{})
+            child_id = u['result'].get('child_id') or req.get('run_id')
+            if not child_id and req.get('preview_id'):child_id='capture:'+digest(req['preview_id'])[:24]
+            if child_id and self.capture.child and self.capture.context['run_id'] == child_id:
+                self.capture.close('cycle_' + ('paused' if payload['action'] == 'pause' else 'cancelled'))
+            if child_id and u['stage']=='7' and (u['result'].get('launched_by_cycle') or (u['result'].get('pending_execution') or {}).get('args',{}).get('action')=='dispatch'):
+                from . import media_ingest
+                media_ingest.advance(self.app, {'run_id':child_id,'action':'stop'}, key+':media-stop')
+        return result
