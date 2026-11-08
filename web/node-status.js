@@ -79,6 +79,20 @@ function nodeStatusIndex(items){
  const keys=[...aliases.keys()].sort((a,b)=>b.length-a.length);
  nodeStatusRegistry.matcher=keys.length?new RegExp('(?<![\\w/-])('+keys.map(escape).join('|')+')(?![\\w/-])','gi'):null;
 }
+// A full-card button occupies one grid cell. Keep its status controls in that
+// same cell, as siblings of the button (never nested interactive controls).
+function nodeStatusMount(owner,strip){
+ if(owner.matches('button.hapa-card,a.hapa-card')){
+  let group=owner.parentElement;
+  if(!group?.classList.contains('node-status-card')){
+   group=el('article','node-status-card');owner.before(group);group.append(owner);
+   const footer=el('div','node-status-card-footer');footer.dataset.nodeStatusIgnore='true';
+   footer.append(el('span','micro','Nodes mentioned in this item'));group.append(footer);
+  }
+  group.lastElementChild.append(strip);
+ }else if(owner.matches('button,a'))owner.after(strip);
+ else owner.append(strip);
+}
 let nodeAnnotationTimer;
 function nodeStatusAnnotate(){
  if(!nodeStatusRegistry.matcher)return;
@@ -97,7 +111,7 @@ function nodeStatusAnnotate(){
     owner._nodeStatusKeys.add(key);pending.push({owner,items});
    }
   }
-  for(const {owner,items} of pending){const strip=nodeStatusStrip(items);if(items.length===1){strip.dataset.showNodeName='true';nodeStatusPaint(strip,items);}if(owner.matches('button,a'))owner.after(strip);else owner.append(strip);}
+  for(const {owner,items} of pending){const strip=nodeStatusStrip(items);if(items.length===1){strip.dataset.showNodeName='true';nodeStatusPaint(strip,items);}nodeStatusMount(owner,strip);}
  }
 }
 async function nodeStatusRefresh(){

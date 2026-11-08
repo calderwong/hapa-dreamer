@@ -119,3 +119,16 @@ Origin details inherit the retained source reviews described in
 assessment are used from the status strip, Nodes/Boards, Truth and Execution flow.
 GitHub sync, documentation and protocol indicators remain independent: resolving
 origin does not change them to passing.
+
+## Card-grid placement — November 7
+
+Automatic status annotations for full Card buttons/links stay in a single grid
+cell with the originating Card. An attached **Nodes mentioned in this item**
+footer holds the separate status controls; clicking the Card still opens its
+content, and clicking status still opens the repository assessment. Multiple
+node mentions reuse that footer, and repeated annotation does not add grid cells.
+Inline mentions retain their existing placement. This fixes the Library's
+hapa-music-viz strip appearing as a detached, mostly empty Card-sized column.
+
+Regression: `node tests/test_node_status_placement.cjs`; real Library Volume and
+repository-status opening checked. Static files only; no service restart.

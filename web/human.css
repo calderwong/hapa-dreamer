@@ -94,3 +94,10 @@ input,select,textarea,.observatory select{font:inherit;color:#f2f5fa;background:
 .md-original{margin-top:1rem;font-size:.85rem;color:#b9c7d8}.md-original summary{cursor:pointer}.md-original pre{max-height:30rem;overflow:auto;color:#edf3fa}
 .md-image{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}.md-image img{display:block;max-width:100%;height:auto}.md-destination{font-size:.85em}
 @media(max-width:600px){.markdown-body h2{font-size:1.3rem}.markdown-body h3{font-size:1.15rem}.markdown-body pre{padding:.65rem}.markdown-body blockquote{margin:.8rem 0;padding:.4rem .7rem}}
+
+/* A node status belongs to its source Card, never a new collection item. */
+.node-status-card{display:flex;flex-direction:column;min-width:0;max-width:100%;background:#152438;border:1px solid #3a506a;border-radius:8px;overflow:hidden}
+.node-status-card>button.hapa-card,.node-status-card>a.hapa-card{flex:1;width:100%;min-width:0;margin:0;border-left:0;border-right:0;border-bottom:0;border-radius:0;box-shadow:none}
+.node-status-card-footer{min-width:0;padding:12px 16px;border-top:1px solid #3a506a;background:#0c1827}
+.node-status-card-footer>.micro{display:block;font-size:10px;color:#b9c7d8;margin-bottom:5px}
+.node-status-card-footer>.node-status-strip{display:block;margin:8px 0 0}
