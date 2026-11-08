@@ -436,7 +436,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/research/submit':result=research.submit(app,body,key)
                 elif path=='/v1/dreamer/research/control':result=research.control(app,body,key)
                 elif path=='/v1/dreamer/research/finish':result=research.finish(app,body,key)
-                elif path in {'/v1/dreamer/agent-work/claim','/v1/dreamer/agent-work/checkpoint','/v1/dreamer/agent-work/submit','/v1/dreamer/agent-work/release'}:
+                elif path in {'/v1/dreamer/agent-work/inputs','/v1/dreamer/agent-work/claim','/v1/dreamer/agent-work/checkpoint','/v1/dreamer/agent-work/submit','/v1/dreamer/agent-work/release'}:
                     from . import agent_work
                     result=getattr(agent_work,path.rsplit('/',1)[1])(app,body,key)
                 elif path=='/v1/dreamer/cycles/continue':result=self.server.cycle_execution.continue_run(body,key)

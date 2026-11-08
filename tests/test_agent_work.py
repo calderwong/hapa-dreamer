@@ -43,3 +43,28 @@ class AgentWorkTests(unittest.TestCase):
         cycle.advance(self.app,{'run_id':rid,'step':8},'agent-upstream-reconcile')
         with self.assertRaises(Refusal) as e:agent_work.submit(self.app,{**p,'summary':'done','result':{'records':[self.narrative]}},'agent-stale-submit')
         self.assertEqual(e.exception.code,'agent_inputs_changed')
+
+
+class AgentBatchTests(unittest.TestCase):
+    setUp=CycleTests.setUp
+    prepare=CycleTests.prepare
+    def test_new_inputs_and_partial_batches_keep_original_manifest_and_outputs(self):
+        rid=self.prepare([{'step':9,'action':'author'}]);original=self.app.run(rid)['manifest']
+        (self.root/'intent.md').write_text('New source material arrived after this dream began.')
+        self.app.refresh(['intent'],'fresh-input-refresh')
+        ev=next(e['id'] for e in self.app.evidence()['items'] if e['id']!=self.ev)
+        p={'run_id':rid,'step':9,'source_refs':[ev],'reason':'Newly captured material.','scope':'First reading batch; the remaining source population is still open.'}
+        saved=agent_work.inputs(self.app,p,'fresh-input-attach')
+        self.assertEqual(saved,agent_work.inputs(self.app,p,'fresh-input-attach'))
+        for i in range(2):
+            claim=agent_work.claim(self.app,{'run_id':rid,'step':9,'worker':'fixture-agent'},'batch-claim-'+str(i))
+            self.assertIn(ev,[e['id'] for e in claim['evidence']])
+            with self.assertRaises(Refusal):agent_work.inputs(self.app,p,'no-input-change-during-claim-'+str(i))
+            record={**self.narrative,'title':'New chapter '+str(i),'source_refs':[ev]}
+            result=agent_work.submit(self.app,{'run_id':rid,'step':9,'worker':'fixture-agent','claim_id':claim['claim_id'],'input_digest':claim['input_digest'],'summary':'New readable prose saved; stage remains open.','result':{'records':[record],'finish_stage':False,'remaining_work':'Read and cultivate remaining source batches.'}},'batch-submit-'+str(i))
+            self.assertIsNone(result['accepted_step'])
+            self.assertEqual(len(result['outputs']),i+1)
+        state=agent_work.read(self.app,rid,9)
+        self.assertEqual(state['stage_state'],'pending');self.assertEqual(len(state['completed_batches']),2)
+        self.assertEqual(self.app.run(rid)['manifest'],original)
+        self.assertTrue(self.app.store.verify_history()['ok'])

@@ -57,6 +57,10 @@ def permission(app, db, manifest, stage_units):
         if plan.get('action') == 'card_queue' and 'set_id' in plan:
             record_ref(app, db, {'id': plan['set_id'], 'revision': plan['set_revision']}, {'card_set'})
     for unit in stage_units:
+        for batch in unit['result'].get('input_batches', []):
+            for ref in batch['source_refs']:
+                app.check_evidence(unpack(db.execute('SELECT * FROM evidence WHERE id=?', (ref,)).fetchone()))
+            for ref in batch['goals']:record_ref(app,db,ref,{'goal'})
         for ref in unit['result'].get('outputs', []):
             if ref['type'] == 'record':record_ref(app, db, ref)
             elif ref['type'] == 'run':
@@ -236,6 +240,8 @@ def context_record(app, db, run, current_units, event_key):
         'goals': run['manifest']['goals'], 'outputs': outputs, 'targets': targets,
         'text': 'Cycle handoff: '+run['purpose']+'. '+str(sum(u['status']=='accepted' for u in current_units))+' local actions committed; '+str(sum(u['status']=='held' for u in current_units))+' requested stages held. Follow exact output editions below. Reused outputs are not newly generated work.',
         'next_action': 'Resolve remaining stage work within current authority. Native holds require a qualified owner route; this packet does not resume them.'}
+    additions=[batch for u in current_units for batch in u['result'].get('input_batches',[])]
+    packet['added_reading_batches']=additions
     if run['manifest'].get('media_review'):packet['media_review']=run['manifest']['media_review']
     from .cultivation import narrative_state
     state=narrative_state(app,db,current_units)
@@ -244,7 +250,7 @@ def context_record(app, db, run, current_units, event_key):
         packet['narrative_review_snapshot']=state
     if len(encoded(packet).encode()) > 24000:raise Refusal('context_limit', 'Cycle context exceeds its 24,000-byte bound; split the cycle.', 413)
     return app.save_record({'kind': 'context', 'title': 'Cycle handoff · '+run['purpose'][:450],
-        'source_refs': run['manifest']['source_refs'], 'body': packet}, event_key, _db=db)
+        'source_refs': list(dict.fromkeys(run['manifest']['source_refs']+[ref for batch in additions for ref in batch['source_refs']])), 'body': packet}, event_key, _db=db)
 
 
 def advance(app, payload, key, _db=None):
@@ -288,6 +294,8 @@ def advance(app, payload, key, _db=None):
         if chosen is None:raise Refusal('no_eligible_stage', 'No pending stage is ready. Inspect dependencies and held native actions.')
         n = int(chosen['stage']);plan = next(p for p in m['stages'] if p['step'] == n)
         permission(app, db, m, us)
+        from .agent_work import context as author_context
+        m = author_context(m, chosen)
         if plan['action'] in {'execute','capture_current'}:
             raise Refusal('coordinator_required', 'Use Start/Continue in the existing Dreamer service for native execution.')
         if _db is None and chosen['result'].get('agent_work',{}).get('state')=='claimed':
@@ -307,7 +315,8 @@ def advance(app, payload, key, _db=None):
             for i, record in enumerate(records):
                 if not isinstance(record, dict) or record.get('kind') not in KINDS[n]:raise Refusal('invalid_output_kind', 'Record kind does not belong to this stage.', 400)
                 if not set(record.get('source_refs', [])) <= set(m['source_refs']):raise Refusal('evidence_outside_scope', 'New authored citations must come from the frozen cycle evidence.', 400)
-                result = app.save_record(record, rid+':'+chosen['id']+':record:'+str(i), _db=db)
+                batch_number=len(chosen['result'].get('completed_batches',[]))
+                result = app.save_record(record, rid+':'+chosen['id']+':record:'+str(i)+((':batch:'+str(batch_number)) if batch_number else ''), _db=db)
                 out.append(record_ref(app, db, result, KINDS[n]))
         elif action == 'mine':
             from .mining import produce
@@ -386,6 +395,16 @@ def advance(app, payload, key, _db=None):
             details['no_progress']=bool(unchanged)
             if unchanged:details['reason']='No new owner receipt or control state since the previous observation. Accepted outputs are retained; no native work was dispatched.'
             if chosen['result']['attempts'] >= 64:raise Refusal('cycle_observation_limit', 'This stage has 64 saved observations. Inspect the existing owner run; no automatic new cycle or allocation was created.')
+        if action == 'author':
+            finish=payload.get('finish_stage',not bool(chosen['result'].get('input_batches')))
+            if type(finish) is not bool:raise Refusal('invalid_stage_completion','Explicitly choose whether this author stage is complete.',400)
+            remaining=payload.get('remaining_work','')
+            if not finish:remaining=required_text(payload,'remaining_work',4000);unit_state='pending'
+            batch={'input_batch':(chosen['result'].get('input_batches') or [{}])[-1].get('id'),
+                   'outputs':out,'finished_stage':finish,'remaining_work':remaining,'at':now()}
+            details['completed_batches']=[*chosen['result'].get('completed_batches',[]),batch]
+            details['remaining_work']=remaining
+            out=list({(r['id'],r.get('revision')):r for r in chosen['result'].get('outputs',[])+out}.values())
         elapsed = time.monotonic()-started
         if min(budget-elapsed, (parse_deadline(m['deadline'])-time.time() if m.get('deadline') else float('inf'))) < m['commit_reserve_seconds']:
             raise Refusal('lease_exhausted', 'The unit reached its commit reserve; its writes and links were rolled back together.')
@@ -398,7 +417,7 @@ def advance(app, payload, key, _db=None):
         state = active_state(remaining)
         reason='No new owner result; inspect linked work before advancing again' if state=='no_progress' else 'Requested native actions remain held' if state=='waiting_for_owner' else None
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, reason, rid))
-        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.narrative_proposed' if details.get('narrative_phase')=='awaiting_proposals' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
+        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.author_batch_saved' if action=='author' else 'cycle.narrative_proposed' if details.get('narrative_phase')=='awaiting_proposals' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
         return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n if unit_state == 'accepted' else None, 'observed_step': n, 'outputs': out, 'native_dispatch': m.get('native_dispatch',False)}
     return step(_db) if _db is not None else app.store.mutation(key, payload, step)
 

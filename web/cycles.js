@@ -128,6 +128,9 @@ async function openAgentWork(runId,step){
   if(work.checkpoint)nodes.push(el('h3','','Saved progress'),markdown(work.checkpoint));
   if(work.summary)nodes.push(el('h3','','Delivered result'),markdown(work.summary));
   nodes.push(el('h3','','Read the inputs'),el('p','muted',packet.reading));
+  for(const batch of packet.input_batches||[])nodes.push(el('h3','','Added reading material'),el('p','prose',batch.scope),el('p','muted',batch.reason+' · '+batch.source_refs.length+' saved citations'));
+  for(const batch of packet.completed_batches||[])nodes.push(el('p','prose',batch.outputs.length+' saved outputs · '+(batch.finished_stage?'Stage marked complete':batch.remaining_work)));
+  if(packet.ready&&work.state!=='claimed'&&packet.submission.optional_payload?.includes('finish_stage'))nodes.push(button('Add fresh source material',()=>openAgentInputs(runId,step),true));
   for(const ev of packet.evidence)nodes.push(button(ev.title+' · '+ev.kind,()=>evidenceDetail(ev,{returnTo:()=>openAgentWork(runId,step),returnLabel:'Back to agent work'}),true));
   for(const prior of packet.prior_results)for(const ref of prior.outputs||[])if(ref.type==='record')nodes.push(button('Stage '+prior.step+' · '+ref.kind,()=>recordDetail(ref),true));else if(ref.type==='run')nodes.push(button('Stage '+prior.step+' · owner result',()=>runDetail(ref.id),true));
   const form=el('form'),status=el('p','muted');status.setAttribute('role','status');
@@ -137,8 +140,8 @@ async function openAgentWork(runId,step){
   if(packet.ready&&work.state!=='claimed')form.append(button('Take this work',()=>send('claim')));
   if(work.state==='claimed'){
    form.append(field('summary','Progress or delivery summary','textarea',work.checkpoint||''),button('Save progress',()=>send('checkpoint',{summary:new FormData(form).get('summary')})),button('Release for reassignment',()=>send('release',{reason:new FormData(form).get('summary')}),true));
-   const advanced=el('details'),result=field('result','Completed stage payload (JSON)','textarea',JSON.stringify(Object.fromEntries(packet.submission.required_payload.map(k=>[k,null])),null,2));advanced.append(el('summary','','Submit structured agent result'),result,el('p','muted','Uses the same content rules as existing authoring views. A saved claim is not completion.'));
-   advanced.append(button('Submit completed work',()=>{try{send('submit',{summary:new FormData(form).get('summary'),result:JSON.parse(new FormData(form).get('result'))});}catch(e){status.textContent='Enter valid result JSON: '+e.message;}}));form.append(advanced);
+   const advanced=el('details'),result=field('result','Completed stage payload (JSON)','textarea',JSON.stringify({...Object.fromEntries(packet.submission.required_payload.map(k=>[k,null])),...(packet.submission.optional_payload?.includes('finish_stage')?{finish_stage:false,remaining_work:'Describe the source work still remaining.'}:{})},null,2));advanced.append(el('summary','','Submit structured agent result'),result,el('p','muted','Uses the same content rules as existing authoring views. A saved claim is not completion.'));
+   advanced.append(button('Save authored results',()=>{try{send('submit',{summary:new FormData(form).get('summary'),result:JSON.parse(new FormData(form).get('result'))});}catch(e){status.textContent='Enter valid result JSON: '+e.message;}}));form.append(advanced);
   }
   form.append(status);nodes.push(form,jsonDetails('Complete agent packet & submission contract',packet),button('Back to cycle',()=>runDetail(runId),true));showDetail(packet.name+' · agent work',nodes,'Dreaming · named work');
  }catch(e){showDetail('Agent work unavailable',[el('p','attention',e.message)]);}
@@ -150,4 +153,12 @@ async function openMediaRepair(run,predecessor){
  const save=button('Attach repair to this dream',()=>form.requestSubmit());form.append(save);
  form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;try{const f=new FormData(form);await api('/v1/dreamer/cycles/media-repair',{run_id:run.id,predecessor,successor:f.get('successor'),reason:f.get('reason')},crypto.randomUUID());await runDetail(run.id);}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
  showDetail('Continue after a media repair',[form],'Existing dream · retained progress');
+}
+
+async function openAgentInputs(runId,step){
+ const form=el('form'),status=el('p','muted');status.setAttribute('role','status');
+ form.append(el('p','prose','Attach saved source passages that became available after the dream started. Their source links and reading scope stay in history. A reading batch does not mark the full stage complete.'),field('refs','Saved evidence IDs, one per line','textarea'),field('scope','What this reading batch covers, and what remains','textarea'),field('reason','Why these inputs are needed','textarea'),field('goals','Optional exact goal editions (JSON array)','textarea','[]'),status);
+ const save=button('Add reading material',()=>form.requestSubmit());form.append(save);
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;try{const f=new FormData(form);await api('/v1/dreamer/agent-work/inputs',{run_id:runId,step,source_refs:f.get('refs').split(/\s+/).filter(Boolean),scope:f.get('scope'),reason:f.get('reason'),goals:JSON.parse(f.get('goals')||'[]')},crypto.randomUUID());await openAgentWork(runId,step);}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
+ showDetail('Add current sources',[form],'Dreaming · attributable reading batch');
 }

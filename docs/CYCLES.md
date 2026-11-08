@@ -603,3 +603,33 @@ at least5 windows (more if a window yields early); existing completed pages are
 reused. Existing native4GiB control ceiling and2GiB admission reserve remain.
 New originals/indexing and other source populations remain separate unfinished
 MVP work; metadata completion never satisfies full media acceptance.
+
+
+## Current inputs and incremental authoring — November 8
+
+A dream may capture material after its original evidence list was frozen. Existing
+ready author stages can now accept `POST /v1/dreamer/agent-work/inputs` (CLI
+`agent-work-inputs`): `run_id`, `step`, `source_refs`, optional exact `goals`,
+`reason`, and `scope`. The agent-work view offers **Add fresh source material**.
+Each batch retains exact citations, its source observation metadata and stated
+coverage. The original cycle manifest stays unchanged. Registered source and
+visibility checks apply; attaching sources neither starts workers nor grants new
+access. Release a current agent claim before changing its inputs.
+
+Agent packets include the current reading batch and previous saved batches. A
+changed input invalidates an older claim. Source snapshot watermarks retain their
+own observation date; they are not relabeled as the date of a newly pinned message.
+Each message citation retains its own revision, event date and original expansion.
+
+An author submission may include `finish_stage:false` and nonempty `remaining_work`.
+It commits real records and keeps the stage pending. Outputs accumulate with stable
+per-batch identities rather than replacing earlier work. With added reading batches,
+this is the default: completing a stage requires explicit `finish_stage:true` and
+actual completion of its stated scope. The whole-source requirement is not reduced
+to the size of a reading batch. Context exports retain the added input history.
+
+Live use: the active full dream saved a cited History review of the November4–8
+Dreamer brief, including its original intention, added media/Truth/Narrative/Card
+requirements and the corrections that redirected work toward an executable MVP.
+The review appears in Intentions & History and the owning cycle. It is an accepted
+saved batch, not completion of the full History stage or all-corpus cultivation.
