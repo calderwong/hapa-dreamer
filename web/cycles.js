@@ -48,7 +48,7 @@ async function openCycleEditor(seed={}){
  }catch(e){state.textContent=e.message;}
 }
 function cycleRunNodes(run,navigation={}){
- const m=run.manifest,t=run.cycle_telemetry,nodes=[el('p','prose',t.accepted+' local stages completed · '+t.pending+' pending · '+t.held+' held · '+t.output_count+' linked outputs'),el('p','muted',m.deadline?'Earlier execution deadline: '+date(m.deadline):'This work stays open until completed or cancelled. Each action saves its progress.'),el('p','muted','No native execution or model spending is dispatched by this cycle.')];
+ const m=run.manifest,t=run.cycle_telemetry,nodes=[el('p','prose',t.accepted+' local stages completed · '+t.pending+' pending · '+t.held+' held · '+t.output_count+' linked outputs'),el('p','muted',m.deadline?'Earlier execution deadline: '+date(m.deadline):'This work stays open until completed or cancelled. Each action saves its progress.'),el('p','muted',m.native_dispatch?'Connected native stages run through the existing managed service. Thinking stages use named agent work; no model is launched by pickup.':'Thinking stages accept agent-authored results; no model is launched by pickup.')];
  const keepOpen=humanCycleKeepOpen(run);if(keepOpen)nodes.push(keepOpen);
  if(run.narrative_review_state)nodes.push(...cycleNarrativeStateNodes(run.narrative_review_state,{returnTo:()=>runDetail(run.id,navigation),returnLabel:'Back to cultivation cycle'}));
  if(m.media_review)nodes.push(button('Back to originating media review',()=>runDetail(m.media_review.id),true));
@@ -80,6 +80,7 @@ function cycleRunNodes(run,navigation={}){
    const observe=button(owner?.changed_since_recorded?'Record changed owner result':result.no_progress?'No new owner result':'Check for a changed result',()=>action('advance',{step:plan.step}));
    observe.disabled=!!result.no_progress&&!owner?.changed_since_recorded;p.append(observe,button('Refresh saved owner view',()=>runDetail(run.id),true));
   }
+  if(['author','mine','lore_cards'].includes(plan.action))p.append(button('Agent work · brief, progress & results',()=>openAgentWork(run.id,plan.step),true));
   if(plan.depends_on.length)p.append(el('p','muted','Depends on stages '+plan.depends_on.join(', ')));
   if(u.status==='pending'&&!['paused','cancelled','deadline_expired'].includes(run.effective_state)){
    if(['execute','capture_current'].includes(plan.action))p.append(button('Continue connected work',()=>action('continue')));
@@ -113,4 +114,28 @@ async function editCycleBriefing(record){
  const save=button('Save briefing edition',()=>form.requestSubmit());form.append(basis,el('p','muted','Cite the saved stages supporting your summary. This app checks those references, not the truth of your prose. The original cycle snapshot, source links and earlier editions remain intact.'),save,button('Back to saved handoff',()=>recordDetail(record),true),status);
  showDetail('Summarize this dreaming cycle',[form],'Attributed handoff');
  form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;status.textContent='Saving the briefing and preserving the original snapshot…';try{const f=new FormData(form),briefing={summary:f.get('summary'),remaining:f.get('remaining'),next_action:f.get('next_action'),author:f.get('author'),basis_steps:f.getAll('basis_steps').map(Number)};const saved=await api('/v1/dreamer/records',{id:record.id,expected_revision:record.revision,kind:'context',title:record.title,source_refs:record.source_refs,body:{...record.body,briefing}},crypto.randomUUID());await recordDetail(saved);}catch(err){status.textContent=err.message+' Read the current handoff before retrying an uncertain response.';}finally{save.disabled=false;}});
+}
+
+async function openAgentWork(runId,step){
+ showDetail('Agent work',[el('p','loading','Reading the stage brief and saved progress…')],'Dreaming');
+ try{
+  const packet=await api('/v1/dreamer/agent-work?'+new URLSearchParams({run_id:runId,step})),work=packet.work||{},nodes=[el('p','prose',packet.purpose),el('h3','','What this step should produce'),el('p','prose',packet.instruction),badge(packet.stage_state),el('p','muted',packet.execution)];
+  if(work.worker)nodes.push(el('p','prose','Assigned to '+work.worker+' · '+work.state));
+  if(work.checkpoint)nodes.push(el('h3','','Saved progress'),markdown(work.checkpoint));
+  if(work.summary)nodes.push(el('h3','','Delivered result'),markdown(work.summary));
+  nodes.push(el('h3','','Read the inputs'),el('p','muted',packet.reading));
+  for(const ev of packet.evidence)nodes.push(button(ev.title+' · '+ev.kind,()=>evidenceDetail(ev,{returnTo:()=>openAgentWork(runId,step),returnLabel:'Back to agent work'}),true));
+  for(const prior of packet.prior_results)for(const ref of prior.outputs||[])if(ref.type==='record')nodes.push(button('Stage '+prior.step+' · '+ref.kind,()=>recordDetail(ref),true));else if(ref.type==='run')nodes.push(button('Stage '+prior.step+' · owner result',()=>runDetail(ref.id),true));
+  const form=el('form'),status=el('p','muted');status.setAttribute('role','status');
+  form.append(field('worker','Agent or operator name','text',work.worker||''));
+  async function send(action,extra={}){status.textContent='Saving '+action+'…';try{const worker=new FormData(form).get('worker');await api('/v1/dreamer/agent-work/'+action,{run_id:runId,step,worker,claim_id:work.id,input_digest:packet.input_digest,...extra},crypto.randomUUID());await openAgentWork(runId,step);}catch(e){status.textContent=e.message+' Saved progress remains available; no automatic retry was made.';}}
+  form.addEventListener('submit',e=>e.preventDefault());
+  if(packet.ready&&work.state!=='claimed')form.append(button('Take this work',()=>send('claim')));
+  if(work.state==='claimed'){
+   form.append(field('summary','Progress or delivery summary','textarea',work.checkpoint||''),button('Save progress',()=>send('checkpoint',{summary:new FormData(form).get('summary')})),button('Release for reassignment',()=>send('release',{reason:new FormData(form).get('summary')}),true));
+   const advanced=el('details'),result=field('result','Completed stage payload (JSON)','textarea',JSON.stringify(Object.fromEntries(packet.submission.required_payload.map(k=>[k,null])),null,2));advanced.append(el('summary','','Submit structured agent result'),result,el('p','muted','Uses the same content rules as existing authoring views. A saved claim is not completion.'));
+   advanced.append(button('Submit completed work',()=>{try{send('submit',{summary:new FormData(form).get('summary'),result:JSON.parse(new FormData(form).get('result'))});}catch(e){status.textContent='Enter valid result JSON: '+e.message;}}));form.append(advanced);
+  }
+  form.append(status);nodes.push(form,jsonDetails('Complete agent packet & submission contract',packet),button('Back to cycle',()=>runDetail(runId),true));showDetail(packet.name+' · agent work',nodes,'Dreaming · named work');
+ }catch(e){showDetail('Agent work unavailable',[el('p','attention',e.message)]);}
 }

@@ -614,3 +614,6 @@ Each flow step now shows live-refreshing inventory counters. Open it for the ful
 breakdown, source dates and counting scope, including separate known Photos
 censuses and incremental processing counts. Dreamer-authored work is labeled
 separately from ecosystem collections; missing measurements remain Unknown.
+
+Agent-assisted cycles now have named pickup and saved checkpoints, full source
+reading links and atomic result submission. See [the cycle contract](docs/CYCLES.md#named-agent-work-pickup--november-8).

@@ -1,5 +1,22 @@
 # Implementation status — current review and retained history
 
+## November 8 — agent pickup connected to cycle outputs
+
+Named agent work now lives on the existing author/mining/Lore cycle stages:
+purpose, source revisions and expansion links, upstream results, claim ownership,
+retained checkpoint, explicit reassignment and atomic typed submission. UI/API/CLI
+share this path. It launches no model or child process. Three focused tests cover
+interrupted commit/replay, ownership and pause/reassignment, and changed inputs.
+
+The current agent used a newly captured November 8 correction, read its entire
+original message, and saved **From a map of Hapa to a working dream** plus the
+complete **Path Finisher** A–F design. The coordinator then prepared its Card
+queue, linked the dashboard and saved context. The served agent-work view shows
+the named author, retained progress, delivered summary and source/output readers.
+This establishes a working agent-to-cycle path, not the complete cultivation
+backlog. Actual History, repository, Truth, story, research and priority stage
+coverage and cultivation cursors still belong to DRM-65/63. Keep both open.
+
 ## November 8 — connected capture and reading publication
 
 The full-dream MVP remains incomplete; follow [MVP_DREAM.md](MVP_DREAM.md).

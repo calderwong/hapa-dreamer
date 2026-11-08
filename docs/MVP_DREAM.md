@@ -27,8 +27,9 @@ current registered Codex inventory before capture and publish its native reading
 edition before accepting the capture stage. The real November8 continuation
 reached captured watermark213982; semantic cultivation and other adapters remain
 open. Legacy `native` actions remain
-held; owner-run actions link existing runs; author/mining actions still require
-supplied content. The whole-coverage reader
+held; owner-run actions link existing runs; author/mining actions now expose named agent pickup, checkpoints and atomic
+result submission. A real changed-input Narrative/Card cycle has used that path;
+all-domain cultivation and durable cultivation coverage remain unfinished. The whole-coverage reader
 does not run an all-source worker, and the dashboard stage links a run rather than
 assessing freshness across destinations. The latest saved cycles only reconciled
 attention and context. Earlier twelve-stage compositions remain valid finite

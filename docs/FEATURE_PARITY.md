@@ -104,3 +104,10 @@ Native reading publication: capture run detail Publish / Stop / Read back ↔
 `capture-publish`, `capture-stop`, `capture-publication-reconcile`. Each takes a
 JSON file and request key. Cycles use `publish_reading` on step0; new current
 capture plans default to true. The same server handle owns capture and publication.
+
+## Named cycle agent work
+
+UI: cycle stage → Agent work; source readers, claim/checkpoint/release and typed
+result submission. API: GET `/agent-work`, POST `/agent-work/{claim,checkpoint,submit,release}`
+under `/v1/dreamer`. CLI: `agent-work` plus matching mutation commands. All share
+`dreamer.agent_work` and existing cycle/content validation. No provider dispatch.

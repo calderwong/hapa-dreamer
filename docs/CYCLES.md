@@ -529,3 +529,47 @@ readback still apply. Capture makes messages searchable. New current-capture pla
 reading publication; Continue waits for its verified edition before accepting the
 stage. Set `publish_reading: false` for capture-only operation. Existing cycles
 retain their original criteria. Semantic mining and the full MVP remain separate.
+
+
+## Named agent work pickup — November 8
+
+An existing cycle's `author`, `mine` or `lore_cards` stage now exposes **Agent work**.
+It shows the actual purpose, stage instructions, exact evidence with full-reading
+links, accepted upstream output references and the typed result contract. A named
+agent in an existing harness can claim it, checkpoint progress, submit results,
+or release it for reassignment. This does not launch another agent/model or infer
+worker liveness. There is no new time-based claim expiry. Cycle pause/cancel and
+source access remain binding; a paused cycle can release a claim for handoff.
+
+- `GET /v1/dreamer/agent-work?run_id=…&step=9`, CLI `agent-work RUN_ID 9`.
+- POST `/v1/dreamer/agent-work/claim`: `{run_id, step, worker}`.
+- POST `…/checkpoint`: `{run_id, step, worker, claim_id, input_digest, summary}`.
+- POST `…/submit`: the same envelope plus `result`. For author stages use
+  `{records:[ordinary domain payloads]}`; mining uses `{mining:…}`; Lore/Card
+  co-production uses `{bundle:…}`. Its maintained-Narrative follow-up uses
+  `{narrative_proposals:…}`. The existing contracts above remain authoritative.
+- POST `…/release`: `{run_id, step, worker, claim_id, reason}`.
+- CLI mutations: `agent-work-claim`, `agent-work-checkpoint`, `agent-work-submit`,
+  `agent-work-release`, each with JSON file and stable `--request-key`.
+
+Claim ownership persists across process/context loss. The named worker may reread
+or reclaim the same packet without creating another claim. Another worker must
+explicitly release/reassign it; the next claim retains the last checkpoint. The
+append-only event history preserves all checkpoints and prior assignments. A
+claim is attribution within authenticated Dreamer, not a new identity credential.
+Input fingerprints cover the frozen manifest, phase and accepted prior outputs.
+If upstream work changes, release/reclaim after inspecting the new packet.
+
+Submission calls the existing cycle/domain action in one SQLite transaction,
+including resulting records, stage acceptance, named agent receipt and idempotent
+response. An interrupted commit leaves no orphan output; replay returns the same
+result. Direct stage authoring cannot bypass an active claim. Completed outputs
+remain in their existing readers and downstream cycle steps; no second content
+store or queue is introduced. A successful submission confirms local saved work,
+not semantic quality, canon, remote delivery or whole-source coverage.
+
+Storage stays inside existing Dreamer control-store admission: requests/responses
+at most256KiB, checkpoint summaries at most4000 characters, frozen scope at most
+64 evidence references. Packets carry bounded excerpts and expansion routes,
+not corpus copies. Original source media remains with its native owner. No new
+poller, timer, worker, process fan-out, automatic retry or GUI launch is added.

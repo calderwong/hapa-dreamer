@@ -187,6 +187,9 @@ class Handler(BaseHTTPRequestHandler):
             if not mutation:
                 if path=='/v1/dreamer/native-cards/artwork':return self.respond(200,artwork.read(app,param('run_id'),int(param('ordinal','0')),param('revision')),'image/png')
                 elif path=='/capabilities':result=app.capabilities()
+                elif path=='/v1/dreamer/agent-work':
+                    from . import agent_work
+                    result=agent_work.read(app,param('run_id'),int(param('step')))
                 elif path=='/v1/dreamer/repositories':
                     from .repository_census import read as read_census
                     result=read_census(app,param('q'),param('kind'),param('context'),param('association'),int(param('after','0')),int(param('limit','50')))
@@ -430,6 +433,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/research/submit':result=research.submit(app,body,key)
                 elif path=='/v1/dreamer/research/control':result=research.control(app,body,key)
                 elif path=='/v1/dreamer/research/finish':result=research.finish(app,body,key)
+                elif path in {'/v1/dreamer/agent-work/claim','/v1/dreamer/agent-work/checkpoint','/v1/dreamer/agent-work/submit','/v1/dreamer/agent-work/release'}:
+                    from . import agent_work
+                    result=getattr(agent_work,path.rsplit('/',1)[1])(app,body,key)
                 elif path=='/v1/dreamer/cycles/continue':result=self.server.cycle_execution.continue_run(body,key)
                 elif path=='/v1/dreamer/cycles/control':result=self.server.cycle_execution.control(body,key)
                 elif path in {'/v1/dreamer/cycles/prepare','/v1/dreamer/cycles/advance','/v1/dreamer/cycles/control'}:

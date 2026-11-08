@@ -13,6 +13,7 @@ def main():
     parser.add_argument('--data',default=str(Path(__file__).resolve().parents[1]/'data'))
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('init');sub.add_parser('status');sub.add_parser('capabilities');sub.add_parser('verify-history');sub.add_parser('coverage');sub.add_parser('watch-schedules')
+    p=sub.add_parser('agent-work');p.add_argument('run_id');p.add_argument('step',type=int)
     p=sub.add_parser('execution-flow');p.add_argument('--run',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=30)
     p=sub.add_parser('protocols');p.add_argument('--review',action='store_true')
     p=sub.add_parser('protocol-families')
@@ -63,7 +64,7 @@ def main():
     p=sub.add_parser('records');p.add_argument('--kind',default='');p.add_argument('--query',default='')
     p=sub.add_parser('save-record');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('prepare-card-run');p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
-    for command in ['watch-prepare','watch-check','watch-control','media-review-prepare','media-review-decide','secondbrain-pin','media-delivery-prepare','media-delivery-advance','capture-execute','capture-publish','capture-publication-reconcile','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','card-owner-custody','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','cycle-continue','board-prepare','board-advance','lineage-review','knowledge-withdrawal-prepare','knowledge-withdrawal-advance','knowledge-prepare','knowledge-advance','research-cite','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
+    for command in ['agent-work-claim','agent-work-checkpoint','agent-work-submit','agent-work-release','watch-prepare','watch-check','watch-control','media-review-prepare','media-review-decide','secondbrain-pin','media-delivery-prepare','media-delivery-advance','capture-execute','capture-publish','capture-publication-reconcile','capture-stop','capture-reconcile','card-owner-execute','card-owner-execution-reconcile','card-owner-control','card-owner-custody','review-card-comparison','native-card-pin','native-card-review','card-owner-prepare','card-owner-advance','cycle-prepare','cycle-advance','cycle-control','cycle-continue','board-prepare','board-advance','lineage-review','knowledge-withdrawal-prepare','knowledge-withdrawal-advance','knowledge-prepare','knowledge-advance','research-cite','research-prepare','research-claim','research-checkpoint','research-submit','research-control','research-finish','prepare-review','advance-review','control-review','pin-media','pin-message','pin-volume','pin-semantic']:
         p=sub.add_parser(command);p.add_argument('file');p.add_argument('--request-key',required=True);p.add_argument('--dry-run',action='store_true')
     p=sub.add_parser('context');p.add_argument('--purpose',default='Catch up');p.add_argument('--max-bytes',type=int,default=24000);p.add_argument('--selection-id');p.add_argument('--next-action')
     p=sub.add_parser('runs');p.add_argument('--after',type=int,default=0);p.add_argument('--kind',choices=['watch'],default='')
@@ -458,6 +459,14 @@ def main():
             if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
             payload=json.loads(p.read_text());action=cmd.split('-',1)[1]
             result={'ok':True,'dry_run':True,'effects':'Persist bounded research control/output only; no provider or worker dispatch'} if args.dry_run else (research.submit(app,payload,args.request_key,checkpoint=True) if action=='checkpoint' else getattr(research,action)(app,payload,args.request_key))
+        elif cmd=='agent-work':
+            from . import agent_work
+            result=agent_work.read(app,args.run_id,args.step)
+        elif cmd.startswith('agent-work-'):
+            from . import agent_work
+            p=Path(args.file)
+            if p.stat().st_size>256*1024:raise Refusal('body_limit','Request exceeds 256 KiB.',413)
+            result={'ok':True,'dry_run':True,'effects':'Named cycle work and local domain outputs; no process/model dispatch'} if args.dry_run else getattr(agent_work,cmd.removeprefix('agent-work-'))(app,json.loads(p.read_text()),args.request_key)
         elif cmd in {'cycle-prepare','cycle-advance','cycle-control'}:
             from . import cycle
             p=Path(args.file)

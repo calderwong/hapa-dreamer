@@ -247,7 +247,7 @@ def context_record(app, db, run, current_units, event_key):
         'source_refs': run['manifest']['source_refs'], 'body': packet}, event_key, _db=db)
 
 
-def advance(app, payload, key):
+def advance(app, payload, key, _db=None):
     rid = required_text(payload, 'run_id', 160);budget = payload.get('lease_seconds', 5)
     if type(budget) not in {int, float} or not 0 < budget <= 5:raise Refusal('invalid_lease', 'Choose an execution window up to five seconds.', 400)
     started = time.monotonic()
@@ -290,6 +290,8 @@ def advance(app, payload, key):
         permission(app, db, m, us)
         if plan['action'] in {'execute','capture_current'}:
             raise Refusal('coordinator_required', 'Use Start/Continue in the existing Dreamer service for native execution.')
+        if _db is None and chosen['result'].get('agent_work',{}).get('state')=='claimed':
+            raise Refusal('agent_work_owned','Submit through the named agent work claim or release it first.')
         action = plan['action'];out = [];origin = 'generated';details = {};unit_state = 'accepted'
         if action == 'reuse':out = [record_ref(app, db, r, KINDS[n]) for r in plan['outputs']];origin = 'reused'
         elif action=='compose':
@@ -398,7 +400,7 @@ def advance(app, payload, key):
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, reason, rid))
         app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.narrative_proposed' if details.get('narrative_phase')=='awaiting_proposals' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
         return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n if unit_state == 'accepted' else None, 'observed_step': n, 'outputs': out, 'native_dispatch': m.get('native_dispatch',False)}
-    return app.store.mutation(key, payload, step)
+    return step(_db) if _db is not None else app.store.mutation(key, payload, step)
 
 
 def control(app, payload, key):
