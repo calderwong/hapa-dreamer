@@ -58,12 +58,23 @@ def attach(app, payload, key):
             native.execute('BEGIN'); cat.execute('BEGIN')
             watermark = native.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
             total = native.execute('SELECT count(*) FROM items').fetchone()[0]
-            eligible = []; held = []
-            for row in native.execute("SELECT uuid,state,error,backup,assets FROM items WHERE state NOT IN ('indexed','indexed_partial') ORDER BY uuid"):
+            eligible = []; held = []; rows = []
+            for row in native.execute("SELECT uuid,state,error IS NOT NULL,backup IS NOT NULL,assets IS NOT NULL FROM items WHERE state NOT IN ('indexed','indexed_partial') ORDER BY uuid"):
+                rows.append(tuple(row))
+                if len(encoded(rows).encode()) > 240*1024:
+                    raise Refusal('backlog_plan_bound', 'The complete unfinished population exceeds this plan allocation; no partial plan was saved.')
+            ids = [r[0] for r in rows]
+            # One catalog pass, rather than thousands of repeated scans of a
+            # legacy table that may not have a UUID index. Only matched IDs leave
+            # the native reader; no whole-catalog copy or schema change.
+            present_ids = {r[0] for r in cat.execute('SELECT DISTINCT uuid FROM photos_backup_files WHERE uuid IN (SELECT value FROM json_each(?))', (encoded(ids),))}
+            attempted_ids = {r[0] for r in native.execute('SELECT id FROM calls WHERE id IN (SELECT value FROM json_each(?))', (encoded([uid+'-backup' for uid in ids]),))}
+            revision_ids = {r[0] for r in native.execute('SELECT DISTINCT uuid FROM dreamer_revision_items WHERE uuid IN (SELECT value FROM json_each(?))', (encoded(ids),))} if native.execute("SELECT 1 FROM sqlite_master WHERE name='dreamer_revision_items'").fetchone() else set()
+            for row in rows:
                 uid, state, error, backup, assets = row
-                attempted = native.execute('SELECT 1 FROM calls WHERE id=? LIMIT 1', (uid+'-backup',)).fetchone()
-                present = cat.execute('SELECT 1 FROM photos_backup_files WHERE uuid=? LIMIT 1', (uid,)).fetchone()
-                revision = revision_exists(native, uid)
+                attempted = uid+'-backup' in attempted_ids
+                present = uid in present_ids
+                revision = uid in revision_ids
                 reason = 'prior_attempt_requires_owner_review' if attempted or error or state == 'failed' else 'reuse_existing_original_or_partial_work' if present or backup or assets or revision or state != 'pending' else None
                 if reason: held.append([uid, reason])
                 else: eligible.append(uid)
