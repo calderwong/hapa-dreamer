@@ -6,6 +6,28 @@ Private local ecosystem review, media/turn cultivation, narrative and Card queue
 
 Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered behavior, evidence and remaining work. The [interface map](docs/FEATURE_PARITY.md) routes UI/API/CLI use. Historical qualification below retains its original scope.
 
+## November 7 — shared Markdown reading
+
+Markdown now renders consistently in protocol guides/sources/history, captured
+messages, Chapters/Volumes/Narrative, Cards, evidence, research/knowledge, work
+notes, Ecosystem Truth source guides and app documentation. Headings, emphasis,
+nested lists, task checkboxes, quotes, aligned tables, links and code blocks use
+one GFM token-to-DOM reader. Wide tables and code scroll inside the reading area.
+Full formatted readers retain **Original Markdown**; metadata remains expandable.
+Plain labels, editable fields, raw execution logs and JSON remain literal.
+
+Registered app-document links open the existing document reader with a back route.
+Other local file references retain their destinations; this adds no arbitrary file
+opener. Remote image Markdown opens the original image link under the existing
+image policy; native Card galleries are unchanged. Embedded HTML stays inert text.
+Mermaid/math extensions are not executed. The lexer is the existing Hapa Dev Proto
+copy of Marked 16.4.2; upstream MIT attribution is in `web/vendor/`.
+
+Verification: `node tests/test_markdown.cjs` covers formatting, exact source,
+nested structure, unsafe URLs/HTML, reference links, previews and long documents.
+The existing citation/navigation proof remains passing. Real protocol source,
+Card and documentation readers plus 390px table containment were checked in the UI.
+
 ## November 7 — Hapa Protocols
 
 **Hapa Protocols** is a top-level menu. Browse the four-source master by purpose,

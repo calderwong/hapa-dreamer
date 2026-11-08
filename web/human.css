@@ -76,3 +76,21 @@ input,select,textarea,.observatory select{font:inherit;color:#f2f5fa;background:
 @media(max-width:1100px){.truth-controls{grid-template-columns:1fr 1fr}.truth-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.truth-area-grid,.truth-relationship{grid-template-columns:1fr}.truth-flow-step:not(:last-child):after{content:'↓';right:18px;top:auto;bottom:-26px}.truth-area{padding:16px}.truth-controls{grid-template-columns:1fr}.truth-stats>div{padding:12px}.truth-stats strong{font-size:26px}.truth-lede{font-size:19px!important}.truth-observation-list>.hapa-card{grid-template-columns:1fr}.truth-account table th:first-child{width:auto}}
 .truth-area[data-tone]{border-top-color:var(--truth-accent)!important}.truth-declaration summary{color:#83bfff;cursor:pointer;padding:6px 0;min-height:38px}.truth-account>section:first-child>button{margin:4px 8px 4px 0}
+
+/* Shared Markdown reading layer: quiet hierarchy, exact source retained. */
+.markdown-body{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.7;color:inherit;font-weight:400}
+.markdown-body>:first-child{margin-top:0}.markdown-body>:last-child{margin-bottom:0}
+.markdown-body p{margin:.65em 0;white-space:normal;color:inherit}
+.markdown-body :is(h2,h3,h4,h5,h6){line-height:1.3;margin:1.4em 0 .55em;font-weight:650;letter-spacing:-.015em;color:var(--ink,#f8f3e7)}
+.markdown-body h2{font-size:1.55rem}.markdown-body h3{font-size:1.3rem}.markdown-body h4{font-size:1.12rem}
+.markdown-body :is(h5,h6){font-size:1rem}.markdown-body :is(ul,ol){padding-left:1.65rem;margin:.65em 0}.markdown-body li{margin:.3em 0}.markdown-body li>p{margin:.25em 0}
+.markdown-body blockquote{border-left:3px solid #6ed9e5;background:rgba(110,217,229,.055);padding:.5rem 1rem;margin:1em 0;color:inherit;font-style:normal}
+.markdown-body strong{font-weight:750;color:var(--ink,#f8f3e7)}.markdown-body a{text-decoration:underline;text-underline-offset:3px;color:#6ed9e5}
+.markdown-body code{font: .9em/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:#09111f;border:1px solid #304259;border-radius:4px;padding:.1em .3em;white-space:break-spaces}
+.markdown-body pre{white-space:pre;overflow:auto;max-width:100%;padding:1rem;background:#060d18;border:1px solid #304259;border-radius:6px;font-size:.9rem;line-height:1.6}
+.markdown-body pre code{border:0;background:none;padding:0;white-space:pre}.markdown-body .md-code{margin:1em 0}.md-code figcaption{font: .75rem ui-monospace,monospace;color:#aeb9ca;padding:.4rem 0}.md-code pre{margin:0}
+.markdown-body hr{border:0;border-top:1px solid #40536b;margin:1.5em 0}.md-task{list-style:none;position:relative}.md-task>input{position:absolute;left:-1.45rem;top:.35rem;width:1rem;height:1rem;accent-color:#6ed9e5}
+.md-table-scroll{max-width:100%;overflow-x:auto;margin:1em 0}.md-table-scroll table{width:100%;min-width:0;border-collapse:collapse}.md-table-scroll :is(td,th){min-width:8rem;vertical-align:top;white-space:normal}
+.md-original{margin-top:1rem;font-size:.85rem;color:#b9c7d8}.md-original summary{cursor:pointer}.md-original pre{max-height:30rem;overflow:auto;color:#edf3fa}
+.md-image{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}.md-image img{display:block;max-width:100%;height:auto}.md-destination{font-size:.85em}
+@media(max-width:600px){.markdown-body h2{font-size:1.3rem}.markdown-body h3{font-size:1.15rem}.markdown-body pre{padding:.65rem}.markdown-body blockquote{margin:.8rem 0;padding:.4rem .7rem}}

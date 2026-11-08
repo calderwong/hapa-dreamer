@@ -40,11 +40,7 @@ function protocolGuideView(g){
  }
  drawList();root.append(fold('How grouping and priority work',el('p','',guide.analysis+' Categories use reviewed source identities, document routes, declared types and capability families. The article reader shows the reason for each decision.')));return root;
 }
-function protocolSourceText(text){
- const out=el('div','protocol-source');const metadata=text.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/);if(metadata){out.append(fold('Source document metadata',el('pre','',metadata[0])));text=text.slice(metadata[0].length);}let code=null,paragraph=[];const flush=()=>{if(paragraph.length){out.append(el('p','',paragraph.join(' ')));paragraph=[];}};
- for(const line of text.split('\n')){if(line.startsWith('```')){flush();if(code){out.append(code);code=null;}else code=el('pre');continue;}if(code){code.textContent+=line+'\n';continue;}if(/^#{1,6} /.test(line)){flush();out.append(el('h'+Math.min(4,line.match(/^#+/)[0].length+1),'',line.replace(/^#+ /,'')));}else if(!line.trim()){flush();}else if(/^[-*] |^\d+\. /.test(line)){flush();out.append(el('p','protocol-source-item',line));}else if(line.startsWith('|')){flush();out.append(el('pre','protocol-source-table',line));}else paragraph.push(line);}
- flush();if(code)out.append(code);return out;
-}
+function protocolSourceText(text){return markdown(text,{className:'protocol-source',source:true});}
 async function protocolArticle(id){
  const box=el('div','protocol-article-reader');box.dataset.nodeStatusIgnore='true';box.append(el('p','','Loading the source article…'));showDetail('Protocol reader',[box],'Purpose · applicability · source text');
  try{const r=await api('/v1/dreamer/protocols/article?'+new URLSearchParams({id}));const lead=el('div','protocol-article-lead');lead.append(el('span','micro',r.kind_label+' · '+r.category),el('h3','',r.display_title),el('p','',r.summary));

@@ -15,7 +15,7 @@ function knowledgeRunNodes(run){
  if(t.lease_until*1000>Date.now())nodes.push(el('p','attention','Owner action may be in flight until '+date(t.lease_until)+'. Reload its saved state before another action.'));
  else{controls.append(button(t.acknowledged?'Verify current owner projection':'Check / reconcile owner receipt',()=>action('check'),true));if(run.status==='ready')controls.append(button(withdrawing?'Apply withdrawal notice to Second Brain':'Apply exact document to Second Brain',()=>action('apply')));}
  if(t.last_error)nodes.push(el('p','attention',t.last_error.reason));
- if(run.prepared_document){const d=el('details');d.append(el('summary','','Inspect exact delivery document · '+m.bytes+' bytes'),el('pre','prose',run.prepared_document));nodes.push(d);}
+ if(run.prepared_document){const d=el('details');d.append(el('summary','','Inspect exact delivery document · '+m.bytes+' bytes'),markdown(run.prepared_document,{className:'prose',source:true}));nodes.push(d);}
  if(run.payload_visibility)nodes.push(el('p','attention',run.payload_visibility.reason));
  if(u.receipt)nodes.push(jsonDetails('Verified owner receipt',u.receipt));
  for(const a of u.attempts)nodes.push(jsonDetails('Write attempt · '+date(a.at)+' · '+a.status,a));

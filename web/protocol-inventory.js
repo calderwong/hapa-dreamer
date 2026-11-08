@@ -73,11 +73,7 @@ async function piProtocolHistory(root,id,watermark){
 let protocolInventoryTimer=null;
 const protocolInventoryState={q:'',reviewed:'yes',role:'',category:'',source:'',flag:'',order:'priority',after:0,media:''};
 const piNumber=n=>Number(n).toLocaleString();
-function piMarkdown(text){
- const root=el('div','pi-review-prose');let table=[];
- const flush=()=>{if(table.length){const rows=table.filter(r=>!r.every(c=>/^:?-+:?$/.test(c)));if(rows.length)root.append(dataTable(rows[0],rows.slice(1)));table=[];}};
- for(const line of text.split('\n')){if(line.startsWith('|')){table.push(line.split('|').slice(1,-1).map(c=>c.trim().replaceAll('**','')));continue;}flush();if(line.startsWith('# '))continue;if(/^#{2,4} /.test(line))root.append(el('h3','',line.replace(/^#+ /,'')));else if(line.trim()&&!line.startsWith('[Open the complete'))root.append(el('p','',line.replaceAll('**','').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')));}flush();return root;
-}
+function piMarkdown(text){return markdown(text,{className:'pi-review-prose'});}
 async function loadProtocols(container){
  const token=activeRequest;container.classList.add('protocol-inventory');container.dataset.nodeStatusIgnore='true';
  const hero=el('section','pi-hero');hero.append(el('span','micro','HAPA PROTOCOLS / UNDERSTAND · CHOOSE · APPLY'),el('h2','','The rules, methods and Cards behind Hapa.'),el('p','','Find the guidance for your work, understand how it is represented across the ecosystem, and see where names or meanings need clarification.'));
@@ -128,28 +124,9 @@ async function loadProtocols(container){
  async function update(force=false){if(loading||token!==activeRequest)return;clearTimeout(protocolInventoryTimer);loading=true;if(force)freshness.textContent='Checking the latest completed sweep…';try{const r=await api('/v1/dreamer/protocols/inventory?'+new URLSearchParams({watermark:force?'':current?.watermark||'',media_watermark:force?'':current?.media?.watermark||''}));if(token!==activeRequest)return;const historyPanel=document.querySelector('.pi-history-panel[data-history-id]');if(historyPanel&&Date.now()>=Number(historyPanel.dataset.historyNext)&&!historyPanel.contains(document.activeElement))piProtocolHistory(historyPanel,historyPanel.dataset.historyId,historyPanel.dataset.historyWatermark);if(!r.unchanged){current=r;drawCounts();await drawTab();}if(tab==='indexed'&&!container.contains(document.activeElement?.closest('input,select'))){const registry=await api('/v1/dreamer/metrics?group=protocols');const stamp=registry.groups?.[0]?.observed_at||'';if(indexedStamp&&stamp!==indexedStamp)await drawTab();indexedStamp=stamp;}freshness.textContent='Sweep completed '+date(current.as_of)+' · Edition checked '+new Date().toLocaleTimeString()+' · New completed editions appear automatically. Source collection is a deliberate sweep. Card/image links checked '+date(current.media.checked_at)+'; re-read every 5 minutes while this view is open.';}catch(e){freshness.textContent='Inventory refresh failed: '+e.message+(current?' Last displayed edition retained.':'');}finally{loading=false;if(token===activeRequest)protocolInventoryTimer=setTimeout(update,15000);}}
  hero.append(button('Check latest completed sweep',()=>update(true),true));await update();
 }
-// Source bodies are untrusted text: build DOM nodes, never HTML from a document.
-function piInline(node,text){
- const pattern=/(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g;let at=0;
- for(const match of text.matchAll(pattern)){node.append(document.createTextNode(text.slice(at,match.index)));if(match[2])node.append(el('strong','',match[2]));else if(match[3])node.append(el('code','',match[3]));else{const a=el('a','',match[4]);a.href=match[5];a.target='_blank';a.rel='noopener noreferrer';node.append(a);}at=match.index+match[0].length;}node.append(document.createTextNode(text.slice(at)));return node;
-}
-function piReading(text){
- const root=el('div','pi-reading');let paragraph=[],list=null,code=null,table=[];
- const flush=()=>{if(paragraph.length){root.append(piInline(el('p'),paragraph.join(' ')));paragraph=[];}list=null;if(table.length){const rows=table.filter(r=>!r.every(c=>/^:?-+:?$/.test(c)));if(rows.length)root.append(dataTable(rows[0],rows.slice(1).map(row=>row.map(c=>piInline(el('span'),c)))));table=[];}};
- const lines=text.split('\n');let front=false;
- for(let i=0;i<lines.length;i++){const line=lines[i];if(i===0&&line==='---'){front=true;continue;}if(front){if(line==='---')front=false;continue;}
-  if(/^\s*```/.test(line)){flush();if(code){root.append(el('pre','',code.join('\n')));code=null;}else code=[];continue;}
-  if(code){code.push(line);continue;}
-  if(/^\|.*\|\s*$/.test(line)){if(paragraph.length)flush();table.push(line.split('|').slice(1,-1).map(c=>c.trim()));continue;}
-  if(table.length)flush();
-  const heading=line.match(/^(#{1,6})\s+(.+)/),item=line.match(/^\s*(?:([-*])|([0-9]+)[.)])\s+(.+)/);
-  if(heading){flush();root.append(piInline(el('h'+Math.min(5,heading[1].length+1)),heading[2]));}
-  else if(item){if(paragraph.length)flush();const type=item[2]?'ol':'ul';if(!list||list.tagName.toLowerCase()!==type){list=el(type);if(item[2])list.start=Number(item[2]);root.append(list);}list.append(piInline(el('li'),item[3]));}
-  else if(!line.trim()||/^[-*_]{3,}\s*$/.test(line)){flush();}
-  else if(line.startsWith('> ')){flush();root.append(piInline(el('blockquote'),line.slice(2)));}
-  else{if(list)list=null;paragraph.push(line);}
- }flush();if(code)root.append(el('pre','',code.join('\n')));return root;
-}
+// Shared Markdown reader; original source remains available.
+function piReading(text){return markdown(text,{className:'pi-reading',source:true});}
+
 function piGuide(guide,edition){
  const root=el('section','pi-practical');root.append(el('span','micro','PRACTICAL GUIDE · '+piNumber(guide.words)+' WORDS'),el('h3','','Understand it. Put it to work.'),el('p','protocol-caption','Expanded interpretation · '+date(edition.authored_at)+'. Worked examples illustrate application; they are not claims of completed runs.'));
  if(edition.inventory_changed_since_authoring)root.append(el('p','pi-explanation','The inventory has changed since this guide was authored. Check current source details before applying it.'));

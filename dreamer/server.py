@@ -64,6 +64,8 @@ STATIC['/repository-assessment.js']=('repository-assessment.js','text/javascript
 STATIC['/metrics.js']=('metrics.js','text/javascript; charset=utf-8')
 STATIC['/metrics.css']=('metrics.css','text/css; charset=utf-8')
 STATIC['/transport.js']=('transport.js','text/javascript; charset=utf-8')
+STATIC['/vendor/marked.umd.js']=('vendor/marked.umd.js','text/javascript; charset=utf-8')
+STATIC['/markdown.js']=('markdown.js','text/javascript; charset=utf-8')
 STATIC['/node-status.js']=('node-status.js','text/javascript; charset=utf-8')
 
 
