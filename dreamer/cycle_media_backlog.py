@@ -102,11 +102,48 @@ def attach(app, payload, key):
     return app.store.mutation(key, payload, save)
 
 
+
+def reconcile_owner(app, payload, key):
+    """Adopt reviewed code for future batches, preserving the immutable plan."""
+    if set(payload) != {'run_id', 'action', 'previous_digest', 'current_digest', 'reason'}:
+        raise Refusal('backlog_revision_input', 'Name the previous and reviewed owner revisions and the repair reason.', 400)
+    rid = required_text(payload, 'run_id', 160)
+    reason = required_text(payload, 'reason', 2000)
+    def save(db):
+        run = cycle.row(db, rid); us = cycle.units(db, rid)
+        cycle.permission(app, db, run['manifest'], us)
+        if run['status'] in cycle.TERMINAL or run['status'] == 'paused':
+            raise Refusal('cycle_not_active', 'This dream is stopped.')
+        u = next(x for x in us if x['stage'] == '7')
+        ref = u['result'].get('media_backlog')
+        if not ref or ref.get('active_child') or u['result'].get('pending_execution') or ref['cursor'] < BATCH:
+            raise Refusal('backlog_owner_busy', 'Finish and checkpoint the active native batch before adopting a reviewed owner.')
+        plan = load(app, db, ref)
+        previous = ref.get('owner_digest', plan['owner_digest'])
+        current = media_ingest.configuration(app, plan['lane'], 'revisions')
+        if payload['previous_digest'] != previous or payload['current_digest'] != digest(current):
+            raise Refusal('backlog_revision_changed', 'Owner revisions differ from the reviewed transition.')
+        last = db.execute("SELECT value FROM meta WHERE key LIKE ? ORDER BY CAST(json_extract(value,'$.start') AS INTEGER) DESC LIMIT 1", (PREFIX+ref['id']+':batch:%',)).fetchone()
+        old = media_ingest.row(db, json.loads(last[0])['child_id'])['manifest']['owner_config']
+        if digest(old) != previous or set(old['files']) != set(current['files']) or {k:v for k,v in old.items() if k != 'files'} != {k:v for k,v in current.items() if k != 'files'}:
+            raise Refusal('backlog_owner_retarget', 'Only reviewed code changes on the same owner, interpreter and entrypoint can be adopted.')
+        changes = {k: {'before':old['files'][k], 'after':current['files'][k]} for k in old['files'] if old['files'][k] != current['files'][k]}
+        if not changes: raise Refusal('backlog_revision_unchanged', 'There is no owner code change to reconcile.')
+        transition = {'previous_digest':previous, 'current_digest':digest(current), 'changes':changes, 'reason':reason, 'at':now(), 'cursor':ref['cursor']}
+        revised = {**ref, 'owner_digest':digest(current), 'owner_revisions':[ *ref.get('owner_revisions', []), transition]}
+        result = {**u['result'], 'media_backlog':revised, 'execution_blocked':False, 'execution_error':None,
+                  'reason':'Reviewed owner code adopted for future acquisition; completed batches and frozen native requests retained.'}
+        db.execute('UPDATE units SET result=?,updated_at=? WHERE run_id=? AND id=?', (encoded(result), now(), rid, u['id']))
+        app.store.event(db, 'cycle.media_backlog_owner_reconciled', {'run_id':rid, **transition}, key)
+        return {'ok':True, 'run_id':rid, 'backlog':revised}
+    return app.store.mutation(key, payload, save)
+
+
 def next_action(app, run, unit):
     ref = unit['result']['media_backlog']
     with app.store.connect() as db:
         plan = load(app, db, ref)
-        if digest(media_ingest.configuration(app, plan['lane'], 'revisions')) != plan['owner_digest']:
+        if not ref.get('active_child') and digest(media_ingest.configuration(app, plan['lane'], 'revisions')) != ref.get('owner_digest', plan['owner_digest']):
             raise Refusal('backlog_owner_changed', 'Reconcile the acquisition owner revision before continuing.')
         if ref['cursor'] >= len(plan['eligible']):
             return {'reason': 'Eligible acquisition work is indexed. '+str(len(plan['held']))+' identities still require owner review/reuse; wider census coverage and cultivation remain open.', 'progress': {**ref, 'state': 'eligible_complete'}}
@@ -123,7 +160,7 @@ def next_action(app, run, unit):
                     'purpose': 'Continue the whole saved unfinished Photos journal for dream '+run['id']+'; preserve historical attempts.'}}
         child = media_ingest.row(db, ref['active_child'])
         m = child['manifest']
-        if m.get('uuids') != uuids or m.get('lane') != plan['lane'] or m.get('mode') != 'revisions' or digest(m['owner_config']) != plan['owner_digest']:
+        if m.get('uuids') != uuids or m.get('lane') != plan['lane'] or m.get('mode') != 'revisions' or digest(m['owner_config']) != ref.get('owner_digest', plan['owner_digest']):
             raise Refusal('backlog_child_changed', 'The native request does not match this saved acquisition batch.')
         state = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child['id'],)).fetchone())['result']
         receipt = state.get('receipt') or {}; launch = receipt.get('launch') or {}

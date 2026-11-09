@@ -389,9 +389,9 @@ class Coordinator:
         return repair(self.app, payload, key)
 
     def media_backlog(self, payload, key):
-        from .cycle_media_backlog import attach
+        from .cycle_media_backlog import attach, reconcile_owner
         self.claim(required_text(payload, 'run_id', 160))
-        return attach(self.app, payload, key)
+        return (reconcile_owner if payload.get('action') == 'reconcile_owner' else attach)(self.app, payload, key)
 
     def control(self, payload, key):
         rid = required_text(payload, 'run_id', 160)

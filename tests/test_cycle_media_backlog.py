@@ -8,7 +8,7 @@ import test_media_ingest as fixtures
 from test_cycle_execution import source
 from dreamer import cycle, media_ingest, cycle_owners, cycle_media_backlog as backlog
 from dreamer.cycle_execution import Coordinator
-from dreamer.store import Refusal, encoded
+from dreamer.store import Refusal, encoded, digest
 
 
 class BacklogTests(unittest.TestCase):
@@ -71,6 +71,30 @@ class BacklogTests(unittest.TestCase):
         self.assertEqual(self.journal.read_bytes(),self.before)
         self.assertNotEqual(next(u for u in self.app.run(self.rid)['units'] if u['stage']=='7')['status'],'accepted')
         self.assertEqual(self.proceed('backlog-held-no-repeat')['state'],'waiting_for_agent')
+
+    def test_reviewed_owner_change_only_between_completed_batches(self):
+        self.owner['files'] = {'dreamer_ingest/revisions.py':'a'*64}
+        self.setup_backlog()
+        one = self.proceed('revision-first'); child = one['child_id']
+        old = self.app.run(child)['manifest']['owner_config']
+        current = {**old, 'files': {**old['files'], next(iter(old['files'])): 'f'*64}}
+        payload = {'run_id':self.rid, 'action':'reconcile_owner', 'previous_digest':digest(old),
+                   'current_digest':digest(current), 'reason':'Reviewed grouping repair; same owner and limits.'}
+        with patch.object(media_ingest, 'configuration', return_value=current):
+            with self.assertRaisesRegex(Refusal, 'Finish and checkpoint'):
+                self.c.media_backlog(payload, 'revision-too-early')
+        self.complete(child, self.app.run(child)['manifest']['uuids'])
+        self.proceed('revision-checkpoint')
+        frozen = self.app.run(self.rid)['manifest']
+        with patch.object(media_ingest, 'configuration', return_value=current):
+            revised = self.c.media_backlog(payload, 'revision-reviewed')
+            self.assertEqual(revised['backlog']['cursor'], 8)
+            self.assertEqual(revised['backlog']['owner_digest'], digest(current))
+            next_ = self.proceed('revision-next')
+            self.assertEqual(self.app.run(next_['child_id'])['manifest']['owner_config'], current)
+        self.assertEqual(self.app.run(self.rid)['manifest'], frozen)
+        self.assertEqual(self.app.run(child)['manifest']['owner_config'], old)
+        self.assertEqual(self.journal.read_bytes(), self.before)
 
     def test_lost_prepare_parent_commit_reuses_child_and_pause_stops(self):
         self.setup_backlog(); save=self.c.save_native

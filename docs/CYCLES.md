@@ -734,3 +734,13 @@ The current brief's input digest continues to cover its complete original basis.
 
 See [Control storage](CONTROL_STORAGE.md) for the measured full-dream allocation
 and reduced checkpoint amplification. No historical content is deleted.
+
+### Reviewed acquisition-owner revisions
+
+POST `/v1/dreamer/cycles/media-backlog` with `action: reconcile_owner`, the
+run ID, previous/current configuration digests and repair reason adopts reviewed
+code only between completed, released, checkpointed batches. Root, interpreter,
+entrypoint and module set must remain the same. The immutable population and old
+child manifests remain unchanged; the backlog records the exact code transition
+for future children. An active child can still be inspected/released across an
+explicitly registered update; dispatch cannot silently rebind it.
