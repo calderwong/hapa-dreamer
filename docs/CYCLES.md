@@ -754,3 +754,11 @@ and failed/earlier attempts stay frozen; an appended resolution links the accept
 work. Recovered identities enter the existing media-reading/cultivation queue,
 with full edition pages, and count once as indexed. Readings remain unfinished
 until authored; native reuse does not mark a dream or its synthesis complete.
+
+A selected still revision request can explicitly set `reuse_retained_originals:
+true` to repair indexing from registered external originals. The native owner
+requires exact current Photos metadata/descriptors, catalog binding and freshly
+verified retained-byte hashes. Missing/changed data refuses without a download
+fallback. This is not a new PhotoKit byte export; normal revision requests still
+recheck exported bytes. The reviewed repair has its own request/attempt receipt
+and never resets the failed historical worker.

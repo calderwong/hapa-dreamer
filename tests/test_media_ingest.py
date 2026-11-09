@@ -34,6 +34,18 @@ class IngestTests(unittest.TestCase):
     def prepare(self):return ingest.prepare(self.app,{'purpose':'Synthetic acquisition journey','max_items':4},'ingest-prepare-0001')['run_id']
     def advance(self,rid,action,key=None):return ingest.advance(self.app,{'run_id':rid,'action':action},key or 'ingest-action-'+action)
 
+    def test_explicit_retained_original_repair_has_distinct_scope(self):
+        request={'purpose':'Repair an already verified retained still','mode':'revisions','lane':'stills','uuids':['known-id'],'reuse_retained_originals':True}
+        r=ingest.prepare(self.app,request,'retained-repair')
+        m=self.app.run(r['run_id'])['manifest']
+        from pathlib import Path
+        packet=json.loads(Path(m['packet']).read_text())
+        self.assertIs(packet['reuse_retained_originals'],True)
+        self.assertIs(m['reuse_retained_originals'],True)
+        self.assertIn('No new PhotoKit byte export',m['scope'])
+        with self.assertRaises(Refusal):ingest.prepare(self.app,{**request,'lane':'video'},'wrong-repair-lane')
+        with self.assertRaises(Refusal):ingest.prepare(self.app,{**request,'reuse_retained_originals':'yes'},'wrong-repair-type')
+
     def test_prepare_dispatch_readback_exact_evidence_and_cycle_outcome(self):
         rid=self.prepare();self.assertEqual(self.calls,[])
         self.advance(rid,'prepare');self.assertEqual(self.app.run(rid)['status'],'prepared')

@@ -125,6 +125,8 @@ def latest(app):
 
 def prepare(app,p,key):
     purpose=required_text(p,'purpose',500);n=p.get('max_items');lane=p.get('lane','stills');duration=p.get('max_video_seconds',600);mode=p.get('mode','new');uuids=p.get('uuids')
+    reuse=p.get('reuse_retained_originals',False)
+    if type(reuse) is not bool or (reuse and (mode!='revisions' or lane!='stills')):raise Refusal('media_repair_scope','Retained-original repair requires a selected still-image revision request.',400)
     if mode not in {'new','revisions','discovery'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
     if mode=='revisions':
         import re
@@ -146,6 +148,7 @@ def prepare(app,p,key):
            'source_config_digest':digest(app.sources.config.get(media_delivery.SOURCE)),
            'catalog_config_digest':digest(app.sources.config.get('photos-catalog')),'scope':VIDEO_SCOPE if lane=='video' else STILL_SCOPE}
         if mode=='revisions':m.update(uuids=uuids,scope=REVISION_SCOPE)
+        if reuse:m.update(reuse_retained_originals=True,scope='Repair selected still-image indexing using verified retained originals and matching Photos metadata. No new PhotoKit byte export or historical attempt reset.')
         if mode=='discovery':m['scope']=DELTA_SCOPE
         if pages is not None:m.update(max_pages=pages,round_id=round_id,scope='Continue the saved known-Photos round across committed metadata pages. Backup, indexing and cultivation remain separate.')
         if p.get('discovered_in'):
@@ -171,6 +174,7 @@ def prepare(app,p,key):
         packet={'request_id':native,'purpose':purpose,'max_items':n,'new_additions_only':True}
         if lane=='video' and mode=='new':packet['max_video_seconds']=duration;m['max_video_seconds']=duration
         if mode=='revisions':packet={'request_id':native,'purpose':purpose,'uuids':uuids}
+        if reuse:packet['reuse_retained_originals']=True
         if mode=='discovery':packet={'request_id':native,'purpose':purpose,'page_size':n}
         if pages is not None:packet.update(max_pages=pages,round_id=round_id)
         raw=encoded(packet).encode();immutable(folder/'packet.json',raw);m.update(packet=str(folder/'packet.json'),packet_digest=hashlib.sha256(raw).hexdigest())
