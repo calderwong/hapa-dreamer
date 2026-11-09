@@ -400,8 +400,12 @@ def advance(app, payload, key, _db=None):
             if type(finish) is not bool:raise Refusal('invalid_stage_completion','Explicitly choose whether this author stage is complete.',400)
             remaining=payload.get('remaining_work','')
             if not finish:remaining=required_text(payload,'remaining_work',4000);unit_state='pending'
-            batch={'input_batch':(chosen['result'].get('input_batches') or [{}])[-1].get('id'),
-                   'outputs':out,'finished_stage':finish,'remaining_work':remaining,'at':now()}
+            input_complete=payload.get('finish_input',finish)
+            if type(input_complete) is not bool:raise Refusal('invalid_input_completion','Explicitly choose whether this input batch is fully worked.',400)
+            if finish and not input_complete:raise Refusal('input_unfinished','An author stage cannot finish with its selected input unfinished.',400)
+            from .agent_work import active_input
+            batch={'input_batch':(active_input(chosen) or {}).get('id'),
+                   'outputs':out,'input_complete':input_complete,'finished_stage':finish,'remaining_work':remaining,'at':now()}
             details['completed_batches']=[*chosen['result'].get('completed_batches',[]),batch]
             details['remaining_work']=remaining
             out=list({(r['id'],r.get('revision')):r for r in chosen['result'].get('outputs',[])+out}.values())

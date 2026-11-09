@@ -659,3 +659,9 @@ pending action and serial. A service-level persistence failure stops the driver
 in memory and appears in authenticated run detail. No automatic error retry is
 scheduled. The existing control-store quota covers this small state and action
 history; accepted results are referenced, never copied into another corpus.
+
+Author submissions may set `finish_input:true` when the selected reading batch is
+fully worked, while keeping `finish_stage:false` and describing remaining wider
+work. The default follows `finish_stage`, so drafts in an open stage do not
+silently close their input. Submitted records and the input-completion flag commit
+together. Media cultivation selection reuses this history; see MEDIA.md.

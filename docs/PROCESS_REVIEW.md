@@ -453,3 +453,15 @@ workers. Two focused lifecycle tests cover these paths; the existing node-status
 suite passed. Both necessary web-service replacements exited their exact managed
 handles cleanly before launch. Native Photos work remained under its own existing
 owner. No Terminal/browser windows were created.
+
+November 8 cultivation continuation: coverage is a read-only join over existing
+bounded acquisition plans, compact checkpoints and exact stage output editions.
+All checkpoint rows contribute to totals; only 40 (maximum100) rows return per
+page. No new durable corpus, schema, worker, process or model path. Selecting a
+previous input adds one small active ID/event under existing control admission;
+immutable input and output histories remain. The UI adds one sequential15-second
+read chain that stops when its detail closes/replaces, never launches work or
+opens a window. Whole batch attachment retains the existing64-page/192KiB limits.
+The three focused coverage tests use synthetic temporary catalogs with no
+children/sockets and clean their fixtures. Source rollback is4472a94 plus retained
+record/event history. No originals or source analysis are copied.

@@ -116,3 +116,5 @@ Complete Photos edition reading and acquisition→agent handoff share UI/API/CLI
 `media-edition`, `pin-media-edition`, `cycle-media-reading`, and
 `agent-work-media-inputs`. See [Media](MEDIA.md#complete-edition-reading-and-acquisition-handoff--november-8)
 for selectors, bounds and the distinction between attached inputs and cultivation.
+
+| Cultivation continuation | Acquisition → Continue cultivation → Pick up next unfinished batch | GET `/cycles/cultivation-coverage`, POST existing `/agent-work/media-inputs` | `cycle-cultivation-coverage`, `agent-work-media-inputs` | Stage-specific acquisition/input/output reconciliation; resumes saved inputs; no model dispatch |

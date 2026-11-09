@@ -36,6 +36,15 @@ actual cultivation still requires authored outputs. The second eight-image batch
 has produced another substantive chapter and Lore, appended to the existing book
 and volume. [Reader, handoff and remaining scope](docs/MEDIA.md#complete-edition-reading-and-acquisition-handoff--november-8).
 
+## November 8 — continue unfinished cultivation
+
+Acquisition → **Continue cultivation** now connects each indexed batch to saved
+inputs and authored outputs for Narrative, History, Story, Research or Cards.
+Pick up the next unfinished batch without repeating saved work; earlier chapters
+are recovered by their exact acquisition identity. The same view exposes whole
+population totals and output links, updating while open. Attachment remains
+separate from authorship and native delivery. [Operation and interfaces](docs/MEDIA.md#continue-cultivation-from-completed-acquisition--november-8).
+
 ## November 8 — Card identities across sources
 
 Cards now groups explicit copies into distinct identities, shows how many occur

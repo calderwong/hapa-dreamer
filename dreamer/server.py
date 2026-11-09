@@ -363,6 +363,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/cycles/media-reading':
                     from .cycle_media_backlog import reading_batch
                     result=reading_batch(app,param('run_id'),int(param('start','0')))
+                elif path=='/v1/dreamer/cycles/cultivation-coverage':
+                    from .cultivation_coverage import read
+                    result=read(app,param('run_id'),int(param('step','9')),int(param('offset','0')),int(param('limit','40')))
                 elif path=='/v1/dreamer/media/observation':
                     from .media import read
                     result=read(app.sources,param('id'))

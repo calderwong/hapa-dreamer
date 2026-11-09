@@ -768,3 +768,32 @@ pages. All eleven citations entered stage9 of the existing full dream; the
 subsequent author submission saved a substantive account, separate Lore and a
 chapter, and amended the existing October book and2026volume. This is a second
 completed reading batch, not completion of the larger Photos or Turn populations.
+
+### Continue cultivation from completed acquisition — November 8
+
+Dreaming → acquisition population → **Continue cultivation** reconciles each
+committed acquisition batch with the selected author stage's existing input and
+completed-output history. It shows item totals for outputs saved, inputs attached,
+awaiting pickup, awaiting acquisition and held work. Narrative, History, Story,
+Research and Cards retain separate coverage. **Pick up next unfinished batch**
+attaches or selects the earliest indexed batch without outputs and opens existing
+agent work. Read the complete source pages and submit useful writing there; this
+button does not launch an agent or mark the batch authored.
+
+API `GET /v1/dreamer/cycles/cultivation-coverage?run_id=ID&step=9&offset=0&limit=40`
+and CLI `cycle-cultivation-coverage ID --step 9` expose the same whole-population
+counts, paged batches, exact output editions and `next_batch`. Use the existing
+`agent-work-media-inputs` action with that batch's start to pick it up. Resuming an
+older attachment selects it without copying the inputs; submissions record the
+selected batch, not whichever attachment happened to be saved last. Active claims
+and paused stages prevent changing that selection.
+
+Earlier authored records with explicit matching parent run, native child and
+acquisition range are linked as **explicit output metadata**. New work is joined
+through its exact input batch and receipt digest, with explicit `finish_input:true`
+on submission. A draft uses `finish_input:false` (the default while a stage stays
+open) and remains the next unfinished input even when it has saved output.
+`finish_stage` separately governs the whole stage. Neither association proves
+human acceptance, exhaustive interpretation or native owner delivery. The view
+refreshes while open; acquisition, other author stages, wider Photos scope and
+protection remain separate. No additional queue or native data mirror is created.

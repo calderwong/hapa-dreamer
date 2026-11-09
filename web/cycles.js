@@ -122,6 +122,7 @@ async function linkCycleOutputs(run,plan){
 async function openMediaBacklog(rid,offset=0){
  const nodes=[el('p','muted','Loading the saved acquisition population…')];showDetail('Photos acquisition',nodes,'Dream execution · originals and search');
  try{const d=await api('/v1/dreamer/cycles/media-backlog?run_id='+encodeURIComponent(rid)+'&offset='+offset),b=d.backlog,content=[el('p','prose',Number(b.cursor).toLocaleString()+' indexed in completed batches · '+Number(b.eligible-b.cursor).toLocaleString()+' eligible remaining · '+Number(b.held).toLocaleString()+' held · '+Number(b.target).toLocaleString()+' total unfinished when planned'),el('p','muted',d.scope)];
+  content.push(button('Continue cultivation · inputs to saved outputs',()=>openCultivationCoverage(rid)));
   const table=el('table'),head=el('tr');for(const text of ['Photos identity','State','What happens next'])head.append(el('th','',text));table.append(head);
   for(const item of d.items){const row=el('tr');for(const text of [item.uuid,item.state,item.reason==='prior_attempt_requires_owner_review'?'Review the preserved failed/consumed attempt':item.reason?'Reuse and reconcile existing original or partial work':item.state==='indexed'?'Original, catalog and search verified':item.state==='active'?'Current native batch':'Waiting for its saved batch'])row.append(el('td','',text));table.append(row);}content.push(table);
   for(const batch of d.batches)content.push(button('Read indexed batch '+(batch.start+1)+'–'+batch.end,()=>openMediaReadingBatch(rid,batch.start),true));
@@ -171,7 +172,7 @@ async function openAgentWork(runId,step){
   if(packet.ready&&work.state!=='claimed')form.append(button('Take this work',()=>send('claim')));
   if(work.state==='claimed'){
    form.append(field('summary','Progress or delivery summary','textarea',work.checkpoint||''),button('Save progress',()=>send('checkpoint',{summary:new FormData(form).get('summary')})),button('Release for reassignment',()=>send('release',{reason:new FormData(form).get('summary')}),true));
-   const advanced=el('details'),result=field('result','Completed stage payload (JSON)','textarea',JSON.stringify({...Object.fromEntries(packet.submission.required_payload.map(k=>[k,null])),...(packet.submission.optional_payload?.includes('finish_stage')?{finish_stage:false,remaining_work:'Describe the source work still remaining.'}:{})},null,2));advanced.append(el('summary','','Submit structured agent result'),result,el('p','muted','Uses the same content rules as existing authoring views. A saved claim is not completion.'));
+   const advanced=el('details'),result=field('result','Completed stage payload (JSON)','textarea',JSON.stringify({...Object.fromEntries(packet.submission.required_payload.map(k=>[k,null])),...(packet.submission.optional_payload?.includes('finish_stage')?{finish_stage:false,finish_input:false,remaining_work:'Describe the source work still remaining.'}:{})},null,2));advanced.append(el('summary','','Submit structured agent result'),result,el('p','muted','Uses the same content rules as existing authoring views. A saved claim is not completion.'));
    advanced.append(button('Save authored results',()=>{try{send('submit',{summary:new FormData(form).get('summary'),result:JSON.parse(new FormData(form).get('result'))});}catch(e){status.textContent='Enter valid result JSON: '+e.message;}}));form.append(advanced);
   }
   form.append(status);nodes.push(form,jsonDetails('Complete agent packet & submission contract',packet),button('Back to cycle',()=>runDetail(runId),true));showDetail(packet.name+' · agent work',nodes,'Dreaming · named work');
@@ -192,4 +193,37 @@ async function openAgentInputs(runId,step){
  const save=button('Add reading material',()=>form.requestSubmit());form.append(save);
  form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;try{const f=new FormData(form);await api('/v1/dreamer/agent-work/inputs',{run_id:runId,step,source_refs:f.get('refs').split(/\s+/).filter(Boolean),scope:f.get('scope'),reason:f.get('reason'),goals:JSON.parse(f.get('goals')||'[]')},crypto.randomUUID());await openAgentWork(runId,step);}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
  showDetail('Add current sources',[form],'Dreaming · attributable reading batch');
+}
+
+async function openCultivationCoverage(rid,step=9,offset=0){
+ showDetail('Media cultivation',[el('p','loading','Matching indexed batches to saved authored work…')],'Dreaming · continue unfinished work');
+ try{
+  const read=()=>api('/v1/dreamer/cycles/cultivation-coverage?'+new URLSearchParams({run_id:rid,step,offset}));
+  let data=await read();
+  const root=el('section'),select=el('select'),summary=el('p','prose'),state=el('p','muted'),next=el('p','prose'),table=el('table'),nav=el('div','actions');
+  select.setAttribute('aria-label','Cultivation stage');state.setAttribute('role','status');
+  for(const [id,label] of [[9,'Narrative and Lore'],[1,'History'],[3,'Story and knowledge gaps'],[4,'Research'],[10,'Cards']]){const o=el('option','',label);o.value=id;o.selected=id===step;select.append(o);}
+  select.onchange=()=>openCultivationCoverage(rid,Number(select.value));
+  const pick=button('Pick up next unfinished batch',async()=>{
+   pick.disabled=true;state.textContent='Resolving the next unfinished batch and saving complete reading references…';
+   try{data=await read();if(!data.can_pick_up){render();return;}await api('/v1/dreamer/agent-work/media-inputs',{run_id:rid,step,start:data.next_batch.start},crypto.randomUUID());await openAgentWork(rid,step);}
+   catch(e){state.textContent=e.message;}finally{if(pick.isConnected)pick.disabled=!data.can_pick_up;}
+  });
+  function render(){
+   const c=data.counts;
+   summary.textContent=c.authored_items+' media items with saved outputs · '+c.attached_items+' attached, awaiting output · '+c.unattached_items+' indexed, awaiting pickup · '+c.awaiting_acquisition+' awaiting acquisition · '+c.held_items+' held · '+c.target_items+' in this acquisition population';
+   next.textContent=data.next_action+(data.next_batch?' Next: items '+(data.next_batch.start+1)+'–'+data.next_batch.end+'.':'');
+   pick.disabled=!data.can_pick_up;table.replaceChildren();nav.replaceChildren();
+   const head=el('tr');for(const text of ['Source batch','Cultivation state','Read saved work'])head.append(el('th','',text));table.append(head);
+   for(const item of data.items){const row=el('tr'),source=el('td'),status=el('td'),outputs=el('td');source.append(button('Items '+(item.start+1)+'–'+item.end,()=>openMediaReadingBatch(rid,item.start),true));status.append(badge(item.state==='attached'&&item.outputs.length?'Draft outputs · input unfinished':({authored:'Outputs saved',attached:'Reading attached',awaiting_inputs:'Awaiting pickup'})[item.state]));if(item.association==='explicit_output_metadata')status.append(el('p','muted','Earlier work linked by its exact acquisition identity.'));for(const output of item.outputs)outputs.append(button(output.kind+' · edition '+output.revision,()=>recordDetail(output,{returnTo:()=>openCultivationCoverage(rid,step,offset),returnLabel:'Back to cultivation'}),true));if(!item.outputs.length)outputs.append(el('span','muted','No authored output saved for this stage.'));row.append(source,status,outputs);table.append(row);}
+   if(offset)nav.append(button('Previous batches',()=>openCultivationCoverage(rid,step,Math.max(0,offset-40)),true));if(data.next_offset!==null)nav.append(button('Next batches',()=>openCultivationCoverage(rid,step,data.next_offset),true));
+   state.textContent='Checked '+date(data.checked_at)+'. Updates every 15 seconds while open.';
+  }
+  render();root.append(select,summary,next,pick,button('Open current agent work',()=>openAgentWork(rid,step),true),el('p','muted',data.meaning),table,nav,state,el('p','muted',data.scope),button('Back to acquisition',()=>openMediaBacklog(rid),true));
+  showDetail('Media cultivation',[root],'Dreaming · inputs → authored outputs');
+  // Reuse one read chain; closing/replacing the detail stops it. Never dispatch
+  // authoring or reopen a window from a refresh.
+  async function refresh(){if(!root.isConnected||!$('#detail').open)return;try{if(!document.hidden){const updated=await read();if(!root.isConnected||!$('#detail').open)return;data=updated;render();}}catch(e){if(root.isConnected)state.textContent='Update unavailable: '+e.message+' Last reading retained.';}finally{if(root.isConnected&&$('#detail').open)setTimeout(refresh,15000);}}
+  setTimeout(refresh,15000);
+ }catch(e){showDetail('Media cultivation',[el('p','attention',e.message),button('Back to dream',()=>runDetail(rid),true)]);}
 }

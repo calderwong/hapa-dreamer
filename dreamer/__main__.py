@@ -91,6 +91,7 @@ def main():
     p=sub.add_parser('media-observation');p.add_argument('id')
     p=sub.add_parser('media-edition');p.add_argument('id');p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=48);p.add_argument('--watermark',type=int)
     p=sub.add_parser('cycle-media-reading');p.add_argument('run_id');p.add_argument('--start',type=int,default=0)
+    p=sub.add_parser('cycle-cultivation-coverage');p.add_argument('run_id');p.add_argument('--step',type=int,default=9);p.add_argument('--offset',type=int,default=0);p.add_argument('--limit',type=int,default=40)
     p=sub.add_parser('history-editions');p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('history-units');p.add_argument('--owner',default='turns-ledger');p.add_argument('--edition',default='latest');p.add_argument('--kind',default='');p.add_argument('--source',default='');p.add_argument('--query',default='');p.add_argument('--after',type=int,default=0)
     p=sub.add_parser('history-unit');p.add_argument('edition');p.add_argument('ordinal',type=int);p.add_argument('--source',default='turns-ledger');p.add_argument('--after',type=int,default=0)
@@ -379,6 +380,9 @@ def main():
         elif cmd=='cycle-media-reading':
             from .cycle_media_backlog import reading_batch
             result=reading_batch(app,args.run_id,args.start)
+        elif cmd=='cycle-cultivation-coverage':
+            from .cultivation_coverage import read
+            result=read(app,args.run_id,args.step,args.offset,args.limit)
         elif cmd=='pin-media-edition':
             from .media_edition import pin
             p=Path(args.file)
