@@ -113,3 +113,47 @@ discussion. Source inspection, local tests, deployment, runtime, usefulness and
 human acceptance remain different evidence dimensions. Old unreachable states
 do not establish current outages. Local narrative acceptance is an attributed
 editorial judgment, not verified truth, human approval, canon or native delivery.
+
+## November 8 update dream — resumed execution checkpoint
+
+The user requested an update dream all the way through. This dated addendum
+supersedes the older task counts and limited media-selection descriptions above;
+it does not renew the older repository source reviews or claim a full dream.
+
+Direct Dreamer API readback of cycle `cycle:986a9cbe0237c384cf6dbddb`
+(`outputs/hapa-dreamer/update-pickup-0-result.json`) retained the registered
+chat capture: 267 files, 268,758 message placements and 16,433 provisional Turns.
+These are cumulative captured inventory, not today's new Turns or unique people.
+The cycle accepted capture and attention reconciliation; media was held, while
+history, repository review, story, research, boards, Narrative, Cards, dashboard
+and final context remained pending. Some pending stages already contain useful
+partial outputs; pending does not mean empty.
+
+The media continuation has 120 committed indexed identities. Narrative work
+covers 24 of them; 96 indexed identities still await cultivation. Within the
+current 3,523-item selection, 3,400 await acquisition and three initial holds
+remain. The larger saved census (311,048 stills and 27,538 videos) is a separate
+unfinished coverage obligation. None of these selected counts establishes that
+every Photos item is current or independently backed up.
+
+The next acquisition batch indexed seven of eight items. IMG_0035.HEIC has text
+search output but no published visual vector: its retained full-resolution PNG
+is 34,206,843 bytes, above the embedding reader's old 32 MiB input bound. Native
+request `dreamer-11f48c846f2e748ada62a80eb9596477` ended needs_review. A source
+candidate increasing that bound passed 37 affected checks, but is not deployed
+through the frozen native owner configuration. Retrying the old request cannot
+be described as a repair. No media retry or new media copy occurred at pickup.
+
+The preceding board review appended changes to the native Dreamer board:
+46 Done, 17 Review, six In progress, eight Backlog and one Blocked. Current build
+order is whole-flow useful outputs and destination verification first, with
+media repair and other chat routes kept as explicit parallel obligations.
+Task states do not measure product completeness. The existing stage coordinator
+and saved checkpoints should be used; a second orchestrator is unnecessary.
+
+The concrete product gap is now delivery: turn already captured/indexed material
+into useful current History, knowledge, Story, Narrative and Cards, then show
+which native destinations received which revisions. A fresh dashboard read or
+context record by itself does not close unfinished cultivation or coverage.
+This addendum is this agent's attributed synthesis of the named saved API and
+board readbacks, not an independent witness or new fleet-wide repository audit.
