@@ -27,20 +27,29 @@ The committed chat run captured267files/268,758message placements and produced
 16,433provisional Turns at watermark214163. That is one registered capture scope,
 not proof of every chat/harness/account route.
 
-Live cultivation readback in this review:120media identities indexed at committed
-batch boundaries,24with completed Narrative reading outputs across3batches,
-96available for cultivation,3,400awaiting acquisition and3initialholds in the
-3,523-identity saved target. These are separate from the wider311,048-still /
-27,538-video census. Three media chapters, their book/volume revisions, a Story
-frame/research gap and earlier Card designs are saved; neither all-stage
-cultivation nor full-source coverage is complete.
+Latest real continuation readback (November8,18:08Pacific):152media identities
+indexed at committed batch boundaries,128with completed Narrative readings,
+24newly indexed awaiting reading,3,368awaiting acquisition and3initialholds in
+the3,523-identity saved target. The existing service remains running and follows
+the same cursor. These are separate from the wider311,048-still/27,538-video census.
+Three new thematic chapters connect engineering questions, music occurrences and
+source interpretation; the existing media book/volume are nowedition4. One photo
+also received direct visual inspection; remaining readings use saved text/category
+projections and do not establish full visual interpretation.
 
-The next acquisition batch has7indexeditems and1partial HEIC. Its34,206,843-byte
-PNG exceeds the embedding reader's prior32MiB limit. A160MiB candidate allowance
-and clearer errors passed37affected tests, but are uncommitted and not deployed.
-Do not refresh runtime pins or resume merely because that test passed. Resolve
-the source-change boundary and native partial-index recovery; preserve original,
-text analysis, seven completed items, failed receipt and consumed allocations.
+The HEIC failure is repaired. Its missing visual vector was committed from the
+retained external PNG, independently verified, and reconciled into the existing
+eight-item native request. No original copy or extraction was repeated. Reviewed
+reader pins now apply to future still batches; frozen historical configurations,
+attempts, failure receipts, deadlines and controls remain. RawLibrarycommit64a23e9
+contains the scoped reader/reconciliation fix; prior unrelated owner edits remain.
+
+Waystation Keeper’s design was delivered to Avatar Builder and its local origin
+Hypercore/history verified. Artwork and fleet acknowledgement are separate and
+remain unclaimed. Growing handoffs now preserve full frozen history in immutable
+pages instead of failing the24KB summary bound (Dreamercommit000acb1). The real
+readback reconstructed12stages,50outputeditions,27readingbatches and234evidence
+links. Subsequent editions can add work without replacing those snapshots.
 
 The storage review found752.10GB of unique registered image derivatives/video
 frames externally and12.09GB of counted local cache/working/test images. This is
@@ -82,8 +91,9 @@ an MVP completion estimate. Keep only one final changed-path acceptance pass and
 reuse locked evidence; broader UI polish, restoration and optional scheduling
 remain behind this path.
 
-This reassessment updates work order only. Calder paused the active goal; no
-pipeline execution or resumption is authorized by this review alone.
+The earlier reassessment did not itself authorize execution. Calder subsequently
+requested an update dream and then a successful full dream; the current run uses
+that explicit task authorization. Unrelated native pauses remain binding.
 
 DRM-57 remains the active full-coverage parent. The implementation units above
 are not permission to start multiple independent workers. DRM-42, DRM-58/59,
