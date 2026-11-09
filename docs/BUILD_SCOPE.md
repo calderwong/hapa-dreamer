@@ -40,3 +40,9 @@ premature acceptance polish, reuse locked verification and justify reruns with
 changed evidence. Use the current handoff for changing priorities; dated sequences
 above do not mandate repeating completed work. This documentation change adds no
 application behavior and closes no implementation card.
+
+November 8 full-dream runtime revision: the initial 128 MiB prototype control
+allocation is superseded by [Control storage](CONTROL_STORAGE.md): 1 GiB shared
+metadata/journal/packet ceiling, 448 MiB database ceiling, unchanged native media
+placement. This follows observed full-run growth and removes repeated history
+copies from new pickup/event responses. Source/test scope remains separate.

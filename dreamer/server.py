@@ -192,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/capabilities':result=app.capabilities()
                 elif path=='/v1/dreamer/agent-work':
                     from . import agent_work
-                    result=agent_work.read(app,param('run_id'),int(param('step')))
+                    result=agent_work.history(app,param('run_id'),int(param('step')),int(param('after','0')),int(param('limit','8')),param('watermark') or None) if param('history')=='1' else agent_work.read(app,param('run_id'),int(param('step')))
                 elif path=='/v1/dreamer/repositories':
                     from .repository_census import read as read_census
                     result=read_census(app,param('q'),param('kind'),param('context'),param('association'),int(param('after','0')),int(param('limit','50')))

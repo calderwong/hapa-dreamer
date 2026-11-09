@@ -91,10 +91,13 @@ def dependencies_ready(plan, stage_units):
     return all(states[d] in {'accepted', 'not_requested'} for d in plan['depends_on'])
 
 
-def invalidate_context(db, rid, changed_stage):
+def invalidate_context(db, rid, changed_stage, destinations=True):
     """Retain old reports; changed work requires a new snapshot before completion."""
     if str(changed_stage) == '6':
         return
+    if destinations and str(changed_stage) != '11':
+        db.execute("UPDATE units SET status='pending' WHERE run_id=? AND stage='11' "
+                   "AND status IN ('accepted','held') AND json_extract(result,'$.action')='dashboard'", (rid,))
     db.execute("UPDATE units SET status='pending' WHERE run_id=? AND stage='6' "
                "AND status='accepted' AND json_extract(result,'$.action')='context'", (rid,))
 
@@ -232,6 +235,7 @@ def context_record(app, db, run, current_units, event_key):
             'outputs': u['result'].get('outputs', []), 'reason': u['result'].get('reason'),
             **({'narrative_proposals':u['result']['narrative_proposals']} if u['result'].get('narrative_proposals') else {}),
             **({'owner_progress': owner} if owner else {}),
+            **({'destinations':u['result']['destinations']} if u['result'].get('destinations') else {}),
             **({'attention_receipt':{'run_id':run['id'],'fingerprint':u['result']['attention']['fingerprint'],'remaining':sum(i['state'] not in {'recorded_done','scope_boundary'} for i in u['result']['attention']['items']),'changes':len(u['result']['attention']['changes'])}} if u['result'].get('attention') else {})})
         outputs.extend(o for o in u['result'].get('outputs', []) if o['type'] == 'record')
         targets.extend({**o,'kind':o['type']} for o in u['result'].get('outputs',[]) if o['type'] in {'record','run'})
@@ -273,6 +277,13 @@ def context_record(app, db, run, current_units, event_key):
 
 
 def advance(app, payload, key, _db=None):
+    if _db is None and payload.get('step') == 11:
+        with app.store.connect() as db:
+            run = row(db, payload.get('run_id'))
+            dashboard = any(p['step']==11 and p['action']=='dashboard' for p in run['manifest']['stages'])
+        if dashboard:
+            from .cycle_destinations import advance as reconcile_destinations
+            return reconcile_destinations(app,payload,key)
     rid = required_text(payload, 'run_id', 160);budget = payload.get('lease_seconds', 5)
     if type(budget) not in {int, float} or not 0 < budget <= 5:raise Refusal('invalid_lease', 'Choose an execution window up to five seconds.', 400)
     started = time.monotonic()
@@ -396,6 +407,10 @@ def advance(app, payload, key, _db=None):
         elif action == 'owner_run':out = [plan['owner_run']];origin = 'linked_owner'
         elif action == 'context':out = [record_ref(app, db, context_record(app, db, run, us, key+':context'))]
         elif action == 'dashboard':
+            from .cycle_destinations import snapshot
+            details['destinations'] = snapshot(app,db,run,us)
+            if not details['destinations']['satisfied']: unit_state='held'
+            details['reason'] = 'Saved output editions and owner readbacks reconciled; see destination details.'
             out = [{'type': 'projection', 'id': rid, 'route': '/v1/dreamer/runs/detail?id='+rid, 'scope': 'Cycle stages, outputs and retained history are projected from the shared run store.'}]
         if n==8:
             from .attention import snapshot
@@ -447,7 +462,10 @@ def advance(app, payload, key, _db=None):
         state = active_state(units(db, rid))
         reason='No new owner result; inspect linked work before advancing again' if state=='no_progress' else 'Requested native actions remain held' if state=='waiting_for_owner' else None
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, reason, rid))
-        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.author_batch_saved' if action=='author' else 'cycle.narrative_proposed' if details.get('narrative_phase')=='awaiting_proposals' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
+        event_details={k:v for k,v in details.items() if k!='completed_batches'}
+        if 'completed_batches' in details:
+            event_details.update(completed_batch=details['completed_batches'][-1],completed_batch_count=len(details['completed_batches']))
+        app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.author_batch_saved' if action=='author' else 'cycle.narrative_proposed' if details.get('narrative_phase')=='awaiting_proposals' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **event_details}, key)
         return {'ok': True, 'run_id': rid, 'state': state, 'accepted_step': n if unit_state == 'accepted' else None, 'observed_step': n, 'outputs': out, 'native_dispatch': m.get('native_dispatch',False)}
     return step(_db) if _db is not None else app.store.mutation(key, payload, step)
 

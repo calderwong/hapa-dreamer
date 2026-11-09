@@ -654,3 +654,9 @@ action-time controls remain distinct reasons to ask; explain the exact reason.
 Do not claim persistence that the platform has not confirmed or weaken controls
 to suppress prompts. See Hapa Protocol Standards, **Durable task authorization —
 2026-11-08**. This adds no new approval gate or recurring audit.
+
+Full-dream readback now checks exact saved outputs and native destinations instead
+of merely linking the dashboard. Missing/changed deliveries remain unfinished.
+Large agent pickups link to complete paged history. The measured runtime allocation
+is documented in [Control storage](docs/CONTROL_STORAGE.md), superseding the earlier
+128 MiB prototype runtime limit without changing native media quotas.

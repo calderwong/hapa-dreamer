@@ -136,6 +136,11 @@ class Coordinator:
                         waiting.append(p['step']); continue
                     if not u['result'].get('media_backlog') and p.get('execution',{}).get('media_population') and u['result'].get('media_population',{}).get('state')=='complete':
                         waiting.append(p['step']); continue
+                    if p['action']=='dashboard' and u['status']=='held':
+                        from .cycle_destinations import inventory
+                        prior=u['result'].get('destinations',{})
+                        if prior.get('basis')==inventory(self.app,db,run,us)['basis']:
+                            waiting.append(p['step']); continue
                     if p['action'] in {'author', 'mine', 'lore_cards'}:
                         waiting.append(p['step']); continue
                     if p['action'] == 'native':
@@ -228,7 +233,7 @@ class Coordinator:
             status = 'accepted' if accepted else 'held'
             db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',
                        (status, encoded(result), now(), rid, uid))
-            cycle.invalidate_context(db, rid, u['stage'])
+            cycle.invalidate_context(db, rid, u['stage'], destinations=accepted)
             if r['status'] not in cycle.TERMINAL and r['status'] != 'paused':
                 db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?',
                            (cycle.active_state(cycle.units(db, rid)), now(), None if accepted else result.get('reason'), rid))

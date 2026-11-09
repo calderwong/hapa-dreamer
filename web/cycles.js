@@ -85,6 +85,10 @@ function cycleRunNodes(run,navigation={}){
   if(result.no_progress)p.append(badge('No progress'),el('p','attention',result.reason));
   else if(result.reason&&!result.owner_progress)p.append(el('p','attention',result.reason));if(result.origin)p.append(el('p','muted',['reused','reused_owner'].includes(result.origin)?'Reused saved editions or owner receipts; no new synthesis or native execution claimed.':result.origin==='linked_owner'?'Existing owner outcome linked; observation saved.':result.origin==='linked_narrative_proposals'?'Exact Narrative proposals linked; local reviews remain separate.':'New local output committed.'));
   for(const o of result.outputs||[]){if(o.type==='record')p.append(button('Open '+o.kind+' · edition '+o.revision,()=>recordDetail(o,{returnTo:()=>runDetail(run.id,navigation),returnLabel:'Back to cultivation cycle'}),true));else if(o.type==='run')p.append(button(o.kind==='illustration'?'Open Card queue run & prompts':'Open linked owner run',()=>runDetail(o.id,{returnTo:()=>runDetail(run.id,navigation),returnLabel:'Back to cultivation cycle'}),true));else p.append(el('p','muted',o.scope));}
+  if(plan.action==='dashboard'){
+   p.append(button('Check destination updates',()=>action('advance',{step:11}),true));
+   if(result.destinations){const d=result.destinations;p.append(el('h3','','Where the dream’s work landed'),el('p','muted','Readback '+date(d.checked_at)+' · historical editions remain in the cycle.'),dataTable(['Output','Destination','State','What this means'],[...d.local,...d.owners].map(r=>[button(r.title,()=>recordDetail(r.record),true),r.destination,badge(r.state),r.reason])),el('p','muted',d.source_meaning),dataTable(['Source','Compared state'],d.sources.map(r=>[r.id,badge(r.state)])));}
+  }
   if(result.attention)p.append(button('Read saved attention reconciliation',()=>showAttention(result.attention),true));
   if(plan.step===7&&plan.action==='execute'){
    const b=result.media_backlog;
@@ -165,6 +169,7 @@ async function openAgentWork(runId,step){
  showDetail('Agent work',[el('p','loading','Reading the stage brief and saved progress…')],'Dreaming');
  try{
   const packet=await api('/v1/dreamer/agent-work?'+new URLSearchParams({run_id:runId,step})),work=packet.work||{},nodes=[el('p','prose',packet.purpose),el('h3','','What this step should produce'),el('p','prose',packet.instruction),badge(packet.stage_state),el('p','muted',packet.execution)];
+  if(packet.history)nodes.push(el('p','muted',packet.history.meaning),button('Read all '+packet.history.input_count+' input batches and '+packet.history.completed_count+' completions',()=>openAgentHistory(runId,step),true));
   if(work.worker)nodes.push(el('p','prose','Assigned to '+work.worker+' · '+work.state));
   if(work.checkpoint)nodes.push(el('h3','','Saved progress'),markdown(work.checkpoint));
   if(work.summary)nodes.push(el('h3','','Delivered result'),markdown(work.summary));
@@ -235,4 +240,14 @@ async function openCultivationCoverage(rid,step=9,offset=0){
   async function refresh(){if(!root.isConnected||!$('#detail').open)return;try{if(!document.hidden){const updated=await read();if(!root.isConnected||!$('#detail').open)return;data=updated;render();}}catch(e){if(root.isConnected)state.textContent='Update unavailable: '+e.message+' Last reading retained.';}finally{if(root.isConnected&&$('#detail').open)setTimeout(refresh,15000);}}
   setTimeout(refresh,15000);
  }catch(e){showDetail('Media cultivation',[el('p','attention',e.message),button('Back to dream',()=>runDetail(rid),true)]);}
+}
+
+async function openAgentHistory(runId,step,after=0,watermark=''){
+ showDetail('Saved agent history',[el('p','loading','Reading preserved batches…')],'Dreaming');
+ try{const d=await api('/v1/dreamer/agent-work?'+new URLSearchParams({run_id:runId,step,history:1,after,limit:8,watermark}));const nodes=[el('p','prose',d.input_count+' input batches · '+d.completed_count+' saved completions')];
+ for(const b of d.input_batches)nodes.push(el('h3','','Reading batch · '+date(b.at)),markdown(b.scope),el('p','muted',b.reason),...b.source_refs.map(id=>button('Read source',()=>evidenceDetail({id}),true)));
+ for(const b of d.completed_batches)nodes.push(el('h3','','Completion · '+date(b.at)),markdown(b.remaining_work||'Selected work complete'),...b.outputs.filter(o=>o.type==='record').map(o=>button('Read '+o.kind+' · edition '+o.revision,()=>recordDetail(o),true)));
+ if(d.next_cursor!==null)nodes.push(button('Next history page',()=>openAgentHistory(runId,step,d.next_cursor,d.watermark)));
+ nodes.push(button('Back to current work',()=>openAgentWork(runId,step),true));showDetail('Saved agent history',nodes,'Dreaming');
+ }catch(e){showDetail('History unavailable',[el('p','attention',e.message),button('Read latest history',()=>openAgentHistory(runId,step),true)]);}
 }

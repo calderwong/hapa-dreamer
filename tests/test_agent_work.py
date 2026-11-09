@@ -68,3 +68,22 @@ class AgentBatchTests(unittest.TestCase):
         self.assertEqual(state['stage_state'],'pending');self.assertEqual(len(state['completed_batches']),2)
         self.assertEqual(self.app.run(rid)['manifest'],original)
         self.assertTrue(self.app.store.verify_history()['ok'])
+
+    def test_large_pickup_keeps_selected_input_and_pages_complete_history(self):
+        from dreamer.store import encoded
+        rid=self.prepare([{'step':9,'action':'author'}])
+        with self.app.store.connect(write=True) as db:
+            u=next(u for u in cycle.units(db,rid) if u['stage']=='9')
+            batches=[{'id':'batch:'+str(i),'scope':'x'*2000,'reason':'retained','source_refs':[self.ev],'sources':[],'goals':[],'at':'2026-11-08'} for i in range(100)]
+            u['result']['input_batches']=batches
+            u['result']['active_input_batch']='batch:5'
+            agent_work.save_unit(db,rid,u)
+        pack=agent_work.read(self.app,rid,9)
+        self.assertEqual(pack['history']['input_count'],100)
+        self.assertEqual(pack['input_batches'][0]['id'],'batch:5')
+        self.assertLess(len(encoded(pack)),128*1024)
+        restored=[];cursor=0
+        while cursor is not None:
+            page=agent_work.history(self.app,rid,9,cursor,16,pack['history']['watermark'])
+            restored+=page['input_batches'];cursor=page['next_cursor']
+        self.assertEqual(restored,batches)

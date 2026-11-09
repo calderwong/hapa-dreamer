@@ -708,3 +708,29 @@ briefing remains independently bounded. Earlier inline contexts stay readable.
 
 A successful repaired stage clears its current error display while historical
 failure events and previous handoffs remain unchanged.
+
+## Full-dream destination readback and growing history — November 8
+
+The dashboard stage now compares each latest cycle output with its saved current
+edition and checks exact Second Brain, Kanban and Avatar Builder deliveries.
+Card design delivery and verified local origin custody are distinct from artwork
+and fleet publication. Missing handoffs, changed editions and failed readbacks
+keep this stage open. Source watermarks show unchanged observations versus new
+arrivals; a comparison does not claim a new native census.
+
+The existing `cycle-advance` / `POST /cycles/advance` with `step:11` checks at most
+one native destination per invocation, using existing owner adapters. It never
+publishes, generates artwork or retries a failed write. Stable checks are reused
+for unchanged bindings. Failed checks remain visible without automatic replay;
+a subsequent successful owner check supplies a new receipt. New authored outputs
+invalidate the prior dashboard receipt and final context. Unchanged held
+reconciliation does not starve independent context work.
+
+The run view displays output, destination, status and explanation. Context keeps
+the same readback snapshot. Large agent briefs retain their current input and link
+to complete history through `GET /agent-work?history=1&run_id=…&step=…&after=…&limit=8`.
+Pass the returned `watermark` for later pages. Changed history refuses mixed pages.
+The current brief's input digest continues to cover its complete original basis.
+
+See [Control storage](CONTROL_STORAGE.md) for the measured full-dream allocation
+and reduced checkpoint amplification. No historical content is deleted.
