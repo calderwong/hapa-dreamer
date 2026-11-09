@@ -65,8 +65,12 @@ class CaptureCoordinatorTests(unittest.TestCase):
         # A code-only repair must reuse this completed capture; a changed owner
         # database remains a refusal, even with a complete saved receipt.
         with patch.object(capture_plan,'configuration',return_value={**current,'database':'/different/ledger.sqlite'}):
-            with self.assertRaises(Refusal):c.continue_run(p,'capture-changed-database')
+            refused=c.continue_run(p,'capture-changed-database')
+            self.assertEqual(refused['error'],'capture_owner_changed')
+            self.assertEqual(refused['failure_scope'],'stage')
         with patch.object(capture_plan,'configuration',return_value={**current,'code_digest':'c'*64}),patch.object(self.worker,'start') as no_recapture:
+            cycle.control(self.app,{'run_id':rid,'action':'retry_stage','step':0,
+                'reason':'Original owner database restored; compatible code-only repair reviewed.'},'capture-repaired-retry')
             self.assertEqual(c.continue_run(p,'capture-current-readback')['accepted_step'],0)
             no_recapture.assert_not_called()
         u=self.app.run(rid)['units'][0]['result']

@@ -87,10 +87,16 @@ def active_state(stage_units):
 
 def dependencies_ready(plan, stage_units):
     """The same saved dependency rule for execution and the passive readout."""
-    if plan['action'] == 'context':
-        return all(x['status'] != 'pending' for x in stage_units if x['stage'] != '6')
     states = {int(u['stage']): u['status'] for u in stage_units}
     return all(states[d] in {'accepted', 'not_requested'} for d in plan['depends_on'])
+
+
+def invalidate_context(db, rid, changed_stage):
+    """Retain old reports; changed work requires a new snapshot before completion."""
+    if str(changed_stage) == '6':
+        return
+    db.execute("UPDATE units SET status='pending' WHERE run_id=? AND stage='6' "
+               "AND status='accepted' AND json_extract(result,'$.action')='context'", (rid,))
 
 
 def prepare(app, payload, key):
@@ -215,6 +221,9 @@ def context_record(app, db, run, current_units, event_key):
     outputs = []
     targets = []
     for u in current_units:
+        if u['stage'] == '6':
+            # Earlier reports remain editions, not recursively nested inputs.
+            u = {**u, 'result': {**u['result'], 'outputs': []}}
         plan = next(p for p in run['manifest']['stages'] if str(p['step']) == u['stage'])
         from .cycle_owners import stage_outcome
         owner = stage_outcome(app, db, plan, u)
@@ -234,14 +243,20 @@ def context_record(app, db, run, current_units, event_key):
     # Stage receipts retain full fingerprints and every meaningful occurrence.
     outputs=list({(r['id'],r['revision']):{'id':r['id'],'revision':r['revision']} for r in outputs}.values())
     targets=list({(r['kind'],r['id'],r.get('revision')):{k:r[k] for k in ('kind','id','revision','manifest_digest') if k in r} for r in targets}.values())
+    unfinished = [int(u['stage']) for u in current_units if u['stage'] != '6' and u['status'] not in {'accepted', 'not_requested'}]
     packet = {'schema': 'hapa.dreamer.cycle-context.v1', 'cycle_id': run['id'], 'purpose': run['purpose'],
+        'report_state': 'partial' if unfinished else 'complete_for_scope', 'unfinished_steps': unfinished,
         'reference_catalog':'Deduplicated routing indexes. Exact commitments and ordered occurrences remain in the stage receipts.',
         'generated_at': now(), 'stages': dispositions, 'sources': run['manifest']['sources'],
         'goals': run['manifest']['goals'], 'outputs': outputs, 'targets': targets,
-        'text': 'Cycle handoff: '+run['purpose']+'. '+str(sum(u['status']=='accepted' for u in current_units))+' local actions committed; '+str(sum(u['status']=='held' for u in current_units))+' requested stages held. Follow exact output editions below. Reused outputs are not newly generated work.',
+        'text': ('Partial update; unfinished work remains. ' if unfinished else 'Completed selected cycle actions. ')+run['purpose']+'. '+str(sum(u['status']=='accepted' for u in current_units if u['stage']!='6'))+' local actions committed; '+str(sum(u['status']=='held' for u in current_units))+' requested stages held. Follow exact output editions below. Reused outputs are not newly generated work.',
         'next_action': 'Resolve remaining stage work within current authority. Native holds require a qualified owner route; this packet does not resume them.'}
     additions=[batch for u in current_units for batch in u['result'].get('input_batches',[])]
-    packet['added_reading_batches']=additions
+    packet['added_reading_batches']=[{'id': b['id'], 'step': int(u['stage']),
+        'digest': digest(b), 'source_count': len(b['source_refs']),
+        'route': '/v1/dreamer/agent-work?run_id='+run['id']+'&step='+u['stage']}
+        for u in current_units for b in u['result'].get('input_batches', [])]
+    packet['reading_detail']='Exact batch scope, sources, goals and dates remain in the linked saved stage packets; this report indexes them without copying each batch.'
     if run['manifest'].get('media_review'):packet['media_review']=run['manifest']['media_review']
     from .cultivation import narrative_state
     state=narrative_state(app,db,current_units)
@@ -249,7 +264,9 @@ def context_record(app, db, run, current_units, event_key):
         state['meaning']='Saved local reviews when this context was compiled. Later review decisions do not rewrite this snapshot; local acceptance is separate from fidelity and canon.'
         packet['narrative_review_snapshot']=state
     if len(encoded(packet).encode()) > 24000:raise Refusal('context_limit', 'Cycle context exceeds its 24,000-byte bound; split the cycle.', 413)
-    return app.save_record({'kind': 'context', 'title': 'Cycle handoff · '+run['purpose'][:450],
+    report_id = 'context:' + digest(['cycle-report', run['id'], event_key])[:24]
+    return app.save_record({'id': report_id,
+        'kind': 'context', 'title': 'Cycle handoff · '+run['purpose'][:450],
         'source_refs': list(dict.fromkeys(run['manifest']['source_refs']+[ref for batch in additions for ref in batch['source_refs']])), 'body': packet}, event_key, _db=db)
 
 
@@ -375,7 +392,7 @@ def advance(app, payload, key, _db=None):
                     child = unpack(db.execute('SELECT * FROM runs WHERE id=?', (result['run_id'],)).fetchone())
                     out = [{'type': 'run', 'id': child['id'], 'kind': 'illustration', 'manifest_digest': digest(child['manifest']), 'scope': 'Prepared queue; no generation or native custody delivery'}]
         elif action == 'owner_run':out = [plan['owner_run']];origin = 'linked_owner'
-        elif action == 'context':out = [record_ref(app, db, context_record(app, db, run, us, rid+':context'))]
+        elif action == 'context':out = [record_ref(app, db, context_record(app, db, run, us, key+':context'))]
         elif action == 'dashboard':
             out = [{'type': 'projection', 'id': rid, 'route': '/v1/dreamer/runs/detail?id='+rid, 'scope': 'Cycle stages, outputs and retained history are projected from the shared run store.'}]
         if n==8:
@@ -417,8 +434,8 @@ def advance(app, payload, key, _db=None):
             'accepted_meaning': 'Selected local action committed, not full requirement or owner acceptance.'}
         result['output_digest'] = digest(out)
         db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?', (unit_state, encoded(result), at, rid, chosen['id']))
-        remaining = [u for u in us if u['id'] != chosen['id']]+[{'status': unit_state,'result':result}]
-        state = active_state(remaining)
+        invalidate_context(db, rid, n)
+        state = active_state(units(db, rid))
         reason='No new owner result; inspect linked work before advancing again' if state=='no_progress' else 'Requested native actions remain held' if state=='waiting_for_owner' else None
         db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?', (state, at, reason, rid))
         app.store.event(db, 'cycle.unit_accepted' if unit_state == 'accepted' else 'cycle.author_batch_saved' if action=='author' else 'cycle.narrative_proposed' if details.get('narrative_phase')=='awaiting_proposals' else 'cycle.no_progress' if details.get('no_progress') else 'cycle.owner_observed', {'run_id': rid, 'step': n, 'origin': origin, 'outputs': out, 'state': state, **details}, key)
@@ -428,9 +445,24 @@ def advance(app, payload, key, _db=None):
 
 def control(app, payload, key):
     rid = required_text(payload, 'run_id', 160);action = payload.get('action')
-    if action not in {'pause', 'resume', 'cancel', 'keep_open'}:raise Refusal('invalid_control', 'Choose pause, resume or cancel.', 400)
+    if action not in {'pause', 'resume', 'cancel', 'keep_open', 'retry_stage'}:raise Refusal('invalid_control', 'Choose pause, resume, cancel or retry_stage.', 400)
     def change(db):
         run = row(db, rid);old = run['status']
+        if action == 'retry_stage':
+            if old in TERMINAL or old == 'paused':raise Refusal('cycle_not_active','A stopped cycle cannot retry a stage.')
+            reason=required_text(payload,'reason',2000)
+            step=payload.get('step')
+            if type(step) is not int:raise Refusal('invalid_stage','Choose the exact failed stage.',400)
+            us=units(db,rid);unit=next((u for u in us if int(u['stage'])==step),None)
+            if not unit or unit['result'].get('failure_scope')!='stage':raise Refusal('stage_not_failed','Only an isolated failed stage can be explicitly retried.')
+            permission(app,db,run['manifest'],us)
+            result={**unit['result'],'failure_scope':None,'execution_blocked':False,
+                    'retry_reason':reason,'retry_requested_at':now()}
+            db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',('pending',encoded(result),now(),rid,unit['id']))
+            invalidate_context(db,rid,step)
+            db.execute('UPDATE runs SET status=?,updated_at=? WHERE id=?',('running',now(),rid))
+            app.store.event(db,'cycle.stage_retry_requested',{'run_id':rid,'step':step,'reason':reason,'native_intent_and_attempts_preserved':True},key)
+            return {'ok':True,'run_id':rid,'state':'running','step':step,'native_dispatch':False}
         if action == 'keep_open':
             if old in {'completed_for_scope','cancelled'}:raise Refusal('terminal_cycle','Completed or cancelled work retains its final state.')
             m=run['manifest'];previous=m.get('deadline');m['original_deadline']=m.get('original_deadline',previous);m['deadline']=None

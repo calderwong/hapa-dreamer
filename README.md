@@ -12,7 +12,7 @@ Start with the [current release review](docs/RELEASE_REVIEW.md) for delivered be
 
 **Start / continue this dream** now enables automatic eligible continuation on
 the same service, even with the view closed. It waits for saved agent results,
-preserves native holds, and stops on errors. **Advance one step** remains available.
+isolates failed stages and continues independent work. Partial progress reports remain available; run-wide pauses and access failures still stop work. **Advance one step** remains available.
 Pause/Cancel stop continuation durably. [Operation and recovery](docs/CYCLES.md).
 
 Prepared cycles can now execute exact native capture/media requests through

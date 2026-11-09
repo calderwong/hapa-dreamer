@@ -665,3 +665,32 @@ fully worked, while keeping `finish_stage:false` and describing remaining wider
 work. The default follows `finish_stage`, so drafts in an open stage do not
 silently close their input. Submitted records and the input-completion flag commit
 together. Media cultivation selection reuses this history; see MEDIA.md.
+
+## Failure isolation and partial reports — November 8 correction
+
+A typed stage failure now holds that stage and its declared dependents, without
+turning off independent continuation. The failing action's native intent, output,
+error and attempt history remain saved. Unchanged failed stages are not retried
+by timers, a service restart or repeated Start. A global pause, permission failure,
+unknown coordinator exception or inability to persist state still stops the run.
+
+The context action can save a **partial** report while other stages remain pending
+or held. It names every unfinished stage and does not close them. A later committed
+stage result makes a new report due; prior snapshots stay immutable and searchable.
+Unchanged waiting state creates no extra reports or native calls. Explicit declared
+dependencies are still honored. Context indexes exact input batches through their
+existing readers instead of copying repeated scope/source metadata into its body;
+all aggregate evidence links remain attached (up to the existing 1,024-node lineage
+boundary rather than the single authoring batch's 64-reference limit).
+
+UI: **Save progress report** and, on an isolated failure, **Retry this stage after
+repair** with a reason. API/CLI: existing cycles/control / cycle-control accepts
+`{"run_id":"…","action":"retry_stage","step":7,"reason":"What changed"}`.
+This reopens only that stage's admission; it does not start a worker, alter frozen
+native configuration, renew native limits, clear pauses or reset native attempts.
+The existing Continue/Start controls then use the same owner and saved intent.
+
+Verification covers stage failure with independent work and a blocked dependent,
+restart without retry, partial reporting before/after agent progress, preserved
+old reports and global pause behavior. This correction does not repair the native
+image-size failure or Avatar Builder's external-drive probe.

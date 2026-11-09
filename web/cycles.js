@@ -58,18 +58,26 @@ function cycleRunNodes(run,navigation={}){
  nodes.push(el('h3','','Automatic continuation'),el('p','prose',driver.enabled?'On · '+(driver.state==='waiting_for_agent'?'Waiting for saved agent work; eligible steps continue when it arrives.':'The existing service advances this dream even with this view closed.'):'Off · Start this dream to continue eligible work automatically.'));
  if(driver.reason)nodes.push(el('p','muted',driver.reason));
  if(driver.service_error)nodes.push(el('p','attention',driver.service_error));
- nodes.push(el('p','muted','Uses this saved scope and its existing workers. Errors and native holds stop continuation; pauses stay paused. Thinking, spending and publication retain their own controls.'));
- async function action(name,extra={}){for(const b of controls.querySelectorAll('button'))b.disabled=true;status.textContent=name==='advance'?'Committing the selected stage and output links…':'Saving '+name+'…';try{await api('/v1/dreamer/cycles/'+(['advance','continue','start'].includes(name)?name:'control'),{run_id:run.id,...(['advance','continue','start'].includes(name)?extra:{action:name})},crypto.randomUUID());await runDetail(run.id);}catch(e){status.textContent=e.message+' No automatic retry was made.';controls.append(button('Inspect retained state',()=>runDetail(run.id),true));}}
+ nodes.push(el('p','muted','Uses this saved scope and its existing workers. A stage failure holds that stage and its dependents; independent work and partial reports continue. Pauses stay paused. Thinking, spending and publication retain their own controls.'));
+ async function action(name,extra={}){for(const b of controls.querySelectorAll('button'))b.disabled=true;status.textContent=name==='advance'?'Committing the selected stage and output links…':'Saving '+name+'…';try{await api('/v1/dreamer/cycles/'+(['advance','continue','start'].includes(name)?name:'control'),{run_id:run.id,...(['advance','continue','start'].includes(name)?extra:{action:name,...extra})},crypto.randomUUID());await runDetail(run.id);}catch(e){status.textContent=e.message+' No automatic retry was made.';controls.append(button('Inspect retained state',()=>runDetail(run.id),true));}}
  if(!['completed_for_scope','cancelled','deadline_expired'].includes(run.effective_state)){
   if(run.status!=='paused'){
    if(!driver.enabled||driver.service_error)controls.append(button('Start / continue this dream',()=>action('start')));
    controls.append(button('Advance one step',()=>action('continue'),true));
+   if(run.units.some(u=>u.stage==='6'&&u.status==='pending'))controls.append(button('Save progress report',()=>action('advance',{step:6}),true));
   }
   if(run.status==='paused')controls.append(button('Resume cycle',()=>action('resume')));else controls.append(button('Pause cycle',()=>action('pause')));
   controls.append(button('Cancel remaining work',()=>action('cancel'),true));
  }
  nodes.push(controls,status);if(run.visibility){nodes.push(el('p','attention',run.visibility.reason),button('Inspect source visibility',()=>render('visibility'),true));return nodes;}
  for(const u of run.units){const plan=m.stages.find(p=>String(p.step)===u.stage),p=panel(plan.step+' · '+plan.name),result=u.result;p.append(badge(u.status),el('p','',cycleActionLabels[plan.action]||plan.action));
+  if(result.failure_scope==='stage'){
+   p.append(el('p','attention','This failure is isolated. Independent work can continue; this stage will not retry automatically.'));
+   if(!['paused','completed_for_scope','cancelled','deadline_expired'].includes(run.effective_state)){
+    const reason=el('input');reason.placeholder='What was repaired or changed?';reason.setAttribute('aria-label','Reason to retry this stage');
+    p.append(reason,button('Retry this stage after repair',()=>{if(!reason.value.trim()){reason.focus();return;}return action('retry_stage',{step:plan.step,reason:reason.value.trim()});},true));
+   }
+  }
   if(result.narrative_phase==='awaiting_proposals')p.append(el('p','prose','Lore and Card consideration are saved. Record Chapter, Book, Volume and synopsis proposals before this stage completes.'));
   if(result.narrative_proposals){p.append(el('p','muted',result.narrative_proposals.meaning));for(const [kind,d] of Object.entries(result.narrative_proposals.decisions))p.append(el('p','prose',kind+': '+d.disposition+' · '+d.reason));}
   if(result.mined_candidates!==undefined)p.append(el('p','prose',result.mined_candidates+' mined candidates'+(result.no_candidate_reason?' · '+result.no_candidate_reason:'')));

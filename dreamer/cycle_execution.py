@@ -126,6 +126,8 @@ class Coordinator:
                     u = next(x for x in us if x['stage'] == str(p['step']))
                     if u['status'] not in {'pending', 'held'} or not cycle.dependencies_ready(p, us):
                         continue
+                    if u['result'].get('failure_scope') == 'stage':
+                        waiting.append(p['step']); continue
                     if u['result'].get('execution_blocked'):
                         child=u['result'].get('child_id')
                         if not child or not cycle_owners.outcome(self.app,db,{'id':child})['satisfied']:
@@ -138,9 +140,6 @@ class Coordinator:
                         waiting.append(p['step']); continue
                     if p['action'] == 'native':
                         continue
-                    # Do not compile a final handoff ahead of unfinished thinking.
-                    if p['action'] == 'context' and waiting:
-                        continue
                     candidate = (p, u); break
             if candidate is None:
                 response = {'state': 'waiting_for_agent' if waiting else run['status'],
@@ -148,15 +147,22 @@ class Coordinator:
                 break
             plan, unit = candidate
             if plan['action'] in {'execute','capture_current'}:
-                response = self.current_capture(run,plan,unit) if plan['action']=='capture_current' else self.native(run, plan, unit)
+                try:
+                    response = self.current_capture(run,plan,unit) if plan['action']=='capture_current' else self.native(run, plan, unit)
+                except Refusal as exc:
+                    response = {'state': 'held', 'step': plan['step'], 'error': exc.code, 'reason': str(exc)}
+                if response.get('state') == 'held':
+                    response = self.hold_stage(rid, plan, unit, response, key)
                 if response.get('accepted_step') is not None:
                     progressed.append(response['accepted_step'])
                 break
             try:
                 result = cycle.advance(self.app, {'run_id': rid, 'step': plan['step']},
-                                       'coordinator-local:' + digest([rid, unit['id'], unit['result']]))
+                                       'coordinator-local:' + digest([rid, unit['id'], unit['result'],
+                                           digest(us) if plan['action'] == 'context' else None]))
             except Refusal as exc:
                 response = {'state': 'held', 'step': plan['step'], 'error': exc.code, 'reason': str(exc)}
+                response = self.hold_stage(rid, plan, unit, response, key)
                 break
             if result.get('accepted_step') is not None:
                 progressed.append(result['accepted_step'])
@@ -166,6 +172,16 @@ class Coordinator:
             response = {'state': self.app.run(rid)['status']}
         result = {'ok': True, 'run_id': rid, 'progressed_steps': progressed, **response}
         return self.app.store.mutation(key, request, lambda db: result)
+
+    def hold_stage(self, rid, plan, unit, response, key):
+        # The rejected/ambiguous native intent remains untouched. A subsequent
+        # tick can do independent work, but cannot replay this failed stage.
+        changes = {'failure_scope': 'stage', 'execution_blocked': True,
+                   'reason': response.get('reason', 'Stage needs review.'),
+                   'execution_error': response.get('error'),
+                   'failure_request': key}
+        self.save_native(rid, unit['id'], changes, key + ':stage-held')
+        return {**response, 'step': plan['step'], 'failure_scope': 'stage'}
 
     def current_capture(self, run, plan, unit):
         from . import capture_plan
@@ -212,10 +228,10 @@ class Coordinator:
             status = 'accepted' if accepted else 'held'
             db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',
                        (status, encoded(result), now(), rid, uid))
+            cycle.invalidate_context(db, rid, u['stage'])
             if r['status'] not in cycle.TERMINAL and r['status'] != 'paused':
-                remaining = [x for x in us if x['id'] != uid] + [{'status': status, 'result': result}]
                 db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=? WHERE id=?',
-                           (cycle.active_state(remaining), now(), None if accepted else result.get('reason'), rid))
+                           (cycle.active_state(cycle.units(db, rid)), now(), None if accepted else result.get('reason'), rid))
             self.app.store.event(db, 'cycle.execution_result', {'run_id': rid, 'step': int(u['stage']), **changes}, event_key)
             return {'ok': True}
         return self.app.store.mutation(event_key, changes, save)

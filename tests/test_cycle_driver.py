@@ -137,8 +137,11 @@ class PopulationDriverTests(unittest.TestCase):
         d.next_poll = 0; d.poll()
         self.assertIsNone(d.fault)
         state = self.app.run(self.rid)['execution_driver']
-        self.assertFalse(state['enabled'])
+        self.assertTrue(state['enabled'])
+        self.assertEqual(state['last_result']['failure_scope'], 'stage')
         self.assertEqual(state['last_result']['media_population']['cursor'], 4)
         with patch.object(media_ingest, 'invoke') as no_retry:
-            d.next_poll = 0; d.poll(); no_retry.assert_not_called()
+            d.next_poll = 0; d.poll()
+            d.next_poll = 0; d.poll()
+            no_retry.assert_not_called()
         self.assertTrue(self.app.store.verify_history()['ok'])

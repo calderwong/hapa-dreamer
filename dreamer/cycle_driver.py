@@ -111,7 +111,8 @@ class Driver:
         status = response.get('state', 'held')
         waiting = status == 'waiting_for_agent'
         running = status == 'waiting_for_owner'
-        allowed = status in {'advanced', 'capture_planned', 'running', 'pending', 'ready'} or waiting or running
+        isolated = status == 'held' and response.get('failure_scope') == 'stage'
+        allowed = status in {'advanced', 'capture_planned', 'running', 'pending', 'ready'} or waiting or running or isolated
         # An unchanged non-running owner response is not evidence of progress.
         # Its next action must not be dispatched repeatedly without a live owner.
         marker = digest({k: v for k, v in response.items() if k != 'progressed_steps'})
@@ -122,7 +123,7 @@ class Driver:
             saved = read(db, rid)
             saved.update(enabled=allowed, state=response['state'], reason=response.get('reason'),
                          last_result=response, last_marker=marker, updated_at=now(), serial=serial + 1)
-            if response.get('error'):
+            if response.get('error') and not isolated:
                 # Preserve this exact ambiguous/rejected request for inspection.
                 saved['pending_key'] = action_key
             else:

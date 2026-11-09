@@ -353,7 +353,10 @@ class Dreamer:
     def save_record(self, payload, key, *, _db=None):
         kind=payload.get('kind'); title=required_text(payload,'title',500); body=payload.get('body'); refs=payload.get('source_refs',[])
         if kind not in KINDS or not isinstance(body,dict):raise Refusal('invalid_record','Unknown kind or invalid body.',400)
-        if not isinstance(refs,list) or len(refs)>64 or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most 64 exact evidence IDs.',400)
+        # A cycle report aggregates many admitted batches. Keep their complete
+        # evidence links; the single authored-batch ceiling is not a cycle cap.
+        ref_limit=1024 if kind=='context' and body.get('schema')=='hapa.dreamer.cycle-context.v1' else 64
+        if not isinstance(refs,list) or len(refs)>ref_limit or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most '+str(ref_limit)+' exact evidence IDs.',400)
         if _db is None and (kind in {'card_candidate','card_comparison_review'} or body.get('schema')=='hapa.dreamer.native-card-design.v1' or body.get('native_projection')):
             raise Refusal('native_review_route','Use the native Card review route to retain exact provenance.',400)
         rid=payload.get('id') or 'record:'+digest([key,kind])[:24]
