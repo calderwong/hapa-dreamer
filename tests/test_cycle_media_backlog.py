@@ -96,6 +96,30 @@ class BacklogTests(unittest.TestCase):
         self.assertEqual(self.app.run(child)['manifest']['owner_config'], old)
         self.assertEqual(self.journal.read_bytes(), self.before)
 
+    def test_reuses_exact_held_result_without_native_retry(self):
+        self.setup_backlog();uid='pending-10'
+        child=media_ingest.prepare(self.app,{'purpose':'Already completed held identity','mode':'revisions','lane':'stills','uuids':[uid]},'resolved-existing')['run_id']
+        payload={'run_id':self.rid,'action':'resolve_held','uuid':uid,'child_id':child,'reason':'Reuse exact completed edition; no retry.'}
+        with self.assertRaisesRegex(Refusal,'Inspect the exact completed'):
+            self.c.media_backlog(payload,'resolve-before-finish')
+        self.complete(child,[uid])
+        def fixture_receipt(db):
+            r=json.loads(db.execute('SELECT result FROM units WHERE run_id=?',(child,)).fetchone()[0])
+            r['receipt']['items']=[{'uuid':uid,'state':'indexed','result':{'edition':'existing-edition'}}]
+            db.execute('UPDATE units SET result=? WHERE run_id=?',(encoded(r),child))
+            return {'ok':True}
+        self.app.store.mutation('fixture-edition',{},fixture_receipt)
+        calls=len(self.calls)
+        result=self.c.media_backlog(payload,'resolve-existing')
+        self.assertEqual(result['backlog']['held_remaining'],0)
+        detail=backlog.detail(self.app,self.rid)
+        self.assertEqual(detail['items'][-1]['state'],'indexed')
+        self.assertEqual(detail['batches'][0]['start'],10)
+        self.assertTrue(detail['batches'][0]['reused_held'])
+        self.assertEqual(self.c.media_backlog(payload,'resolve-existing-again')['reused'],True)
+        self.assertEqual(len(self.calls),calls)
+        self.assertEqual(self.journal.read_bytes(),self.before)
+
     def test_lost_prepare_parent_commit_reuses_child_and_pause_stops(self):
         self.setup_backlog(); save=self.c.save_native
         def fail(rid,uid,changes,key,accepted=False):

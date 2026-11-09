@@ -198,10 +198,10 @@ def stage_outcome(app, db, plan, unit):
             child=backlog.get('active_child')
             value=outcome(app,db,{'id':child}) if child else {}
             return {**value,'criterion':'whole_unfinished_acquisition_journal',
-                    'satisfied':False,'selected':backlog['target'],'accepted':backlog['cursor'],
+                    'satisfied':False,'selected':backlog['target'],'accepted':backlog['cursor']+len(backlog.get('held_resolutions',{})),
                     'state':backlog['state'],'media_backlog':backlog,
                     'media_population':unit['result'].get('media_population'),
-                    'reason':str(backlog['cursor'])+' identities indexed in completed batches; '+str(backlog['held'])+' retained for owner review/reuse. Acquisition, wider source coverage and cultivation remain distinct.',
+                    'reason':str(backlog['cursor']+len(backlog.get('held_resolutions',{})))+' identities indexed or reused from accepted results; '+str(backlog['held']-len(backlog.get('held_resolutions',{})))+' retained for owner review/reuse. Acquisition, wider source coverage and cultivation remain distinct.',
                     'basis':'Frozen native journal membership and exact completed-batch receipts.'}
         if plan.get('execution',{}).get('media_population'):
             from .cycle_media import population

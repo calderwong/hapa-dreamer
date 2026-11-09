@@ -38,10 +38,9 @@ def read(app, rid, step=9, offset=0, limit=40):
         page = []; counts = {'indexed_items':0, 'authored_items':0, 'attached_items':0,
                              'unattached_items':0, 'indexed_batches':0, 'authored_batches':0}
         next_batch = None
-        rows = db.execute("SELECT value FROM meta WHERE key LIKE ? ORDER BY CAST(json_extract(value,'$.start') AS INTEGER)",
-                          (backlog.PREFIX+ref['id']+':batch:%',))
-        for index, row in enumerate(rows):
-            batch = json.loads(row[0]); identity = {k:batch[k] for k in ('child_id','receipt_digest')}
+        rows=backlog.committed_batches(db,ref,plan)
+        for index, batch in enumerate(rows):
+            identity = {k:batch[k] for k in ('child_id','receipt_digest')}
             attached = [b for b in inputs if b.get('media_batch') == identity]
             attached_ids = {b['id'] for b in attached}
             associated = [c for c in completed if c['input_batch'] in attached_ids and c['outputs']]
@@ -59,7 +58,8 @@ def read(app, rid, step=9, offset=0, limit=40):
                     'remaining_work':list(dict.fromkeys(c.get('remaining_work','') for c in associated+[c for c,_ in recovered]))}
             if state != 'authored' and next_batch is None: next_batch = item
             if offset <= index < offset+limit: page.append(item)
-        counts.update(awaiting_acquisition=len(plan['eligible'])-counts['indexed_items'], held_items=len(plan['held']),
+        counts.update(awaiting_acquisition=len(plan['eligible'])-sum(b['end']-b['start'] for b in rows if not b.get('reused_held')), held_items=len(plan['held'])-len(ref.get('held_resolutions',{})),
+                      reused_indexed_items=len(ref.get('held_resolutions',{})),
                       target_items=len(plan['eligible'])+len(plan['held']))
         active = (agent_work.active_input(unit) or {}).get('id')
         work = unit['result'].get('agent_work', {})

@@ -103,6 +103,43 @@ def attach(app, payload, key):
 
 
 
+
+def resolve_held(app, payload, key):
+    """Reuse one exact accepted owner result; never retry a held acquisition."""
+    if set(payload) != {'run_id','action','uuid','child_id','reason'}:
+        raise Refusal('backlog_resolution_input', 'Name the held identity and its accepted owner result.', 400)
+    rid=required_text(payload,'run_id',160); uid=required_text(payload,'uuid',100)
+    reason=required_text(payload,'reason',2000); child_id=required_text(payload,'child_id',160)
+    def save(db):
+        run=cycle.row(db,rid);us=cycle.units(db,rid);cycle.permission(app,db,run['manifest'],us)
+        if run['status'] in cycle.TERMINAL or run['status']=='paused':raise Refusal('cycle_not_active','This dream is stopped.')
+        u=next(x for x in us if x['stage']=='7');ref=u['result'].get('media_backlog')
+        if not ref:raise Refusal('backlog_missing','No saved acquisition population exists.')
+        plan=load(app,db,ref)
+        if uid not in dict(plan['held']):raise Refusal('backlog_resolution_identity','This identity is not in the saved held population.')
+        child=media_ingest.row(db,child_id);m=child['manifest']
+        if m.get('lane')!=plan['lane'] or m.get('mode')!='revisions' or uid not in m.get('uuids',[]):
+            raise Refusal('backlog_resolution_owner','The owner request does not include this exact held Photos identity.')
+        value=cycle_owners.outcome(app,db,{'id':child_id})
+        state=unpack(db.execute('SELECT * FROM units WHERE run_id=?',(child_id,)).fetchone())['result']
+        receipt=state.get('receipt') or {};launch=receipt.get('launch') or {}
+        item=next((i for i in receipt.get('items',[]) if i['uuid']==uid),None)
+        if not value['satisfied'] or launch.get('running') is not False or not item or item['state']!='indexed' or not (item.get('result') or {}).get('edition'):
+            raise Refusal('backlog_resolution_unfinished','Inspect the exact completed owner request and indexed edition before linking it.')
+        entry={'uuid':uid,'child_id':child_id,'edition':item['result']['edition'],'receipt_digest':value['receipt_digest'],'at':now(),'reason':reason}
+        resolutions=ref.get('held_resolutions',{})
+        if uid in resolutions:
+            if (resolutions[uid]['child_id'],resolutions[uid]['edition'])!=(child_id,entry['edition']):raise Refusal('backlog_resolution_conflict','This identity already links another accepted result.')
+            return {'ok':True,'run_id':rid,'resolution':resolutions[uid],'reused':True}
+        revised={**ref,'held_resolutions':{**resolutions,uid:entry},'held_remaining':len(plan['held'])-len(resolutions)-1}
+        result={**u['result'],'media_backlog':revised}
+        db.execute('UPDATE units SET result=?,updated_at=? WHERE run_id=? AND id=?',(encoded(result),now(),rid,u['id']))
+        cycle.invalidate_context(db,rid,7)
+        app.store.event(db,'cycle.media_backlog_held_resolved',{'run_id':rid,**entry},key)
+        return {'ok':True,'run_id':rid,'resolution':entry,'backlog':revised}
+    return app.store.mutation(key,payload,save)
+
+
 def reconcile_owner(app, payload, key):
     """Adopt reviewed code for future batches, preserving the immutable plan."""
     if set(payload) != {'run_id', 'action', 'previous_digest', 'current_digest', 'reason'}:
@@ -146,7 +183,7 @@ def next_action(app, run, unit):
         if not ref.get('active_child') and digest(media_ingest.configuration(app, plan['lane'], 'revisions')) != ref.get('owner_digest', plan['owner_digest']):
             raise Refusal('backlog_owner_changed', 'Reconcile the acquisition owner revision before continuing.')
         if ref['cursor'] >= len(plan['eligible']):
-            return {'reason': 'Eligible acquisition work is indexed. '+str(len(plan['held']))+' identities still require owner review/reuse; wider census coverage and cultivation remain open.', 'progress': {**ref, 'state': 'eligible_complete'}}
+            return {'reason': 'Eligible acquisition work is indexed. '+str(len(plan['held'])-len(ref.get('held_resolutions',{})))+' identities still require owner review/reuse; wider census coverage and cultivation remain open.', 'progress': {**ref, 'state': 'eligible_complete'}}
         uuids = plan['eligible'][ref['cursor']:ref['cursor']+BATCH]
         if not ref.get('active_child'):
             # State changes at the owner must not cause a second acquisition.
@@ -200,14 +237,21 @@ def checkpoint(app, payload, key):
     return app.store.mutation(key, payload, save)
 
 
+def committed_batches(db, ref, plan):
+    regular=[json.loads(r[0]) for r in db.execute("SELECT value FROM meta WHERE key LIKE ? ORDER BY CAST(json_extract(value,'$.start') AS INTEGER)",(PREFIX+ref['id']+':batch:%',))]
+    recovered=[{**entry,'start':len(plan['eligible'])+i,'end':len(plan['eligible'])+i+1,'reused_held':True}
+               for i,(uid,_) in enumerate(plan['held']) if (entry:=ref.get('held_resolutions',{}).get(uid))]
+    return regular+recovered
+
+
 def detail(app, rid, offset=0, limit=50):
     if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100: raise Refusal('backlog_page', 'Invalid acquisition page.', 400)
     with app.store.connect() as db:
         run = cycle.row(db, rid); us = cycle.units(db, rid); cycle.permission(app, db, run['manifest'], us)
         ref = next(u for u in us if u['stage']=='7')['result'].get('media_backlog')
         if not ref: raise Refusal('backlog_missing', 'Attach the unfinished acquisition population first.', 404)
-        plan = load(app, db, ref); all_items = [{'uuid':uid, 'state':'indexed' if i < ref['cursor'] else 'active' if ref.get('active_child') and i < ref['cursor']+BATCH else 'pending'} for i,uid in enumerate(plan['eligible'])]+[{'uuid':uid,'state':'held','reason':reason} for uid,reason in plan['held']]
-        batches = [json.loads(r[0]) for r in db.execute('SELECT value FROM meta WHERE key LIKE ? ORDER BY CAST(json_extract(value,\'$.start\') AS INTEGER) LIMIT ? OFFSET ?', (PREFIX+ref['id']+':batch:%', limit, offset//BATCH))]
+        plan = load(app, db, ref); all_items = [{'uuid':uid, 'state':'indexed' if i < ref['cursor'] else 'active' if ref.get('active_child') and i < ref['cursor']+BATCH else 'pending'} for i,uid in enumerate(plan['eligible'])]+[{'uuid':uid,'state':'indexed' if uid in ref.get('held_resolutions',{}) else 'held','reason':reason, 'resolution':ref.get('held_resolutions',{}).get(uid)} for uid,reason in plan['held']]
+        batches = committed_batches(db,ref,plan)[offset//BATCH:offset//BATCH+limit]
         return {'run_id': rid, 'backlog': ref, 'scope': plan['scope'], 'journal_total': plan['journal_total'], 'items': all_items[offset:offset+limit], 'next_offset': offset+limit if offset+limit < len(all_items) else None, 'batches':batches}
 
 
@@ -217,7 +261,7 @@ def reading_batch(app, rid, start=0):
     No latest-by-filename matching: each edition comes from the exact child
     receipt. Reading/attaching material is not cultivation completion.
     """
-    if type(start) is not int or start < 0 or start % BATCH:
+    if type(start) is not int or start < 0:
         raise Refusal('backlog_page', 'Choose the start of a completed acquisition batch.', 400)
     with app.store.connect() as db:
         run = cycle.row(db, rid); us = cycle.units(db, rid)
@@ -225,13 +269,14 @@ def reading_batch(app, rid, start=0):
         ref = next(u for u in us if u['stage'] == '7')['result'].get('media_backlog')
         if not ref: raise Refusal('backlog_missing', 'This dream has no saved acquisition population.', 404)
         plan = load(app, db, ref)
-        row = db.execute('SELECT value FROM meta WHERE key=?', (PREFIX+ref['id']+':batch:'+str(start),)).fetchone()
-        if not row: raise Refusal('batch_unfinished', 'This acquisition batch has not committed its indexed result.', 409)
-        batch = json.loads(row[0]); child = media_ingest.row(db, batch['child_id'])
+        batch=next((b for b in committed_batches(db,ref,plan) if b['start']==start),None)
+        if not batch: raise Refusal('batch_unfinished', 'This acquisition batch has not committed its indexed result.', 409)
+        child = media_ingest.row(db,batch['child_id'])
         media_delivery.permission(app, child['manifest'])
         unit = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child['id'],)).fetchone())
         items = (unit['result'].get('receipt') or {}).get('items', [])
-        expected = plan['eligible'][batch['start']:batch['end']]
+        expected = [batch['uuid']] if batch.get('reused_held') else plan['eligible'][batch['start']:batch['end']]
+        if batch.get('reused_held'): items=[i for i in items if i['uuid']==batch['uuid']]
         if (len(items) != len(expected) or sorted(i['uuid'] for i in items) != sorted(expected) or
             any(i.get('state') != 'indexed' or not (i.get('result') or {}).get('edition') for i in items)):
             raise Refusal('batch_reading_unavailable', 'The exact completed batch does not expose every resource edition; inspect its native receipt.')

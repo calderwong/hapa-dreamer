@@ -744,3 +744,13 @@ entrypoint and module set must remain the same. The immutable population and old
 child manifests remain unchanged; the backlog records the exact code transition
 for future children. An active child can still be inspected/released across an
 explicitly registered update; dispatch cannot silently rebind it.
+
+### Reuse completed held media
+
+The same endpoint accepts `action: resolve_held`, run ID, exact Photos UUID,
+accepted `child_id` and reason. It requires an indexed native edition, complete
+owner correspondence and no running owner process. The original held population
+and failed/earlier attempts stay frozen; an appended resolution links the accepted
+work. Recovered identities enter the existing media-reading/cultivation queue,
+with full edition pages, and count once as indexed. Readings remain unfinished
+until authored; native reuse does not mark a dream or its synthesis complete.
