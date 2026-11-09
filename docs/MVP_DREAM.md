@@ -19,35 +19,71 @@ in bounded batches. A batch is a scheduling unit, not a reduction to a selected
 sample. New arrivals form the next delta. Known inaccessible or unsupported sources
 stay visible and unfinished; they cannot become zero or silently disappear.
 
-## Current gap
+## Current progress and gaps — November 8 reassessment
 
-The initial November 8 inspection found no connected native cycle dispatch.
-The coordinator now executes typed capture/media requests, and can plan the
-current registered Codex inventory before capture and publish its native reading
-edition before accepting the capture stage. The real November8 continuation
-reached captured watermark213982; semantic cultivation and other adapters remain
-open. Legacy `native` actions remain
-held; owner-run actions link existing runs; author/mining actions now expose named agent pickup, checkpoints and atomic
-result submission. A real changed-input Narrative/Card cycle has used that path;
-all-domain cultivation and durable cultivation coverage remain unfinished. Current author stages can now attach newly captured citations and save substantive batches while remaining open; the active full dream has saved its first History review of the evolving brief. Saved media populations now continue across bounded native windows through the same
-cycle, preserving cursor/target and prior results. Automatic eligible progression
-now uses the same service with quiet agent waits and durable pause/error holds.
-Original acquisition/indexing remains unfinished. The whole-coverage reader
-does not run an all-source worker, and the dashboard stage links a run rather than
-assessing freshness across destinations. The latest saved cycles only reconciled
-attention and context. Earlier twelve-stage compositions remain valid finite
-evidence, but do not establish a newly executed, current ecosystem.
+The coordinator, typed capture/media dispatch, durable agent claims, input
+selection and result submission exist. Reuse them; do not restart their build.
+The committed chat run captured267files/268,758message placements and produced
+16,433provisional Turns at watermark214163. That is one registered capture scope,
+not proof of every chat/harness/account route.
 
-## Build order and ownership
+Live cultivation readback in this review:120media identities indexed at committed
+batch boundaries,24with completed Narrative reading outputs across3batches,
+96available for cultivation,3,400awaiting acquisition and3initialholds in the
+3,523-identity saved target. These are separate from the wider311,048-still /
+27,538-video census. Three media chapters, their book/volume revisions, a Story
+frame/research gap and earlier Card designs are saved; neither all-stage
+cultivation nor full-source coverage is complete.
 
-| Order | Task | Deliverable |
+The next acquisition batch has7indexeditems and1partial HEIC. Its34,206,843-byte
+PNG exceeds the embedding reader's prior32MiB limit. A160MiB candidate allowance
+and clearer errors passed37affected tests, but are uncommitted and not deployed.
+Do not refresh runtime pins or resume merely because that test passed. Resolve
+the source-change boundary and native partial-index recovery; preserve original,
+text analysis, seven completed items, failed receipt and consumed allocations.
+
+The storage review found752.10GB of unique registered image derivatives/video
+frames externally and12.09GB of counted local cache/working/test images. This is
+historical Raw Library accumulation, not bytes created by this Dreamer run, and
+not a complete redundant-copy census. Before scaling new media extraction, choose
+and measure the rendition required for each stage, ensure producer/consumer limits
+agree, and preserve existing evidence. A full storage cleanup/migration is not an
+MVP prerequisite or authorized by this review.
+
+The dashboard stage currently returns a link to its cycle projection; it does
+not implement destination freshness. Native custody is registered, but Dreamer's
+selected-publication registration is absent. Inspect the exact native Card/outbox
+state during DRM-08 implementation; that missing registration alone does not prove
+whether native ownership or acknowledgement already exists.
+
+## Revised build order and ownership
+
+| Order | Tasks | Next usable outcome |
 |---|---|---|
-|1|DRM-64|Executable Start/Continue coordinator using existing cycle and native adapters; one managed service, durable stages and child-run ownership.|
-|2|DRM-61, DRM-62|Actual chat/harness and Photos/media continuation across known populations, reusing committed captures, originals and indexes.|
-|3, as inputs become available|DRM-65, DRM-63|Agent work pickup/result submission followed by substantive history, research, Truth, narrative and Card cultivation. Do not wait for every acquisition backlog before using available deltas.|
-|4, alongside integration|DRM-08|Read current native custody/publication state and resolve the specific remaining delivery boundary. Historical proposals are not current consent or proof of a current blocker.|
-|5|DRM-66|Read back destination updates, reconcile coverage and assess freshness per stage and source watermark.|
-|6|DRM-29, DRM-57|Run the integrated full dream and follow-up delta; finish eligible whole-source work and preserve any explicit unresolved scope.|
+|1|DRM-65 + DRM-63|Finish the agent-assisted path across History, repositories, Truth, Story, research, boards, Narrative and Cards using already committed inputs. Save useful outputs through the existing services. Extend the bridge only where an actual stage cannot execute.|
+|2, alongside1|DRM-08|Resolve the exact native Lore/Card delivery boundary and connect origin/custody/outbox/acknowledgement to the current dream. Reuse existing delivery; no unrelated publication.|
+|3, before calling any dream complete|DRM-66 + remaining DRM-64 wiring|Read back every destination, compare source/output watermarks, propagate changed/unchanged/unfinished states, then build final context. Replace dashboard-link-only completion; preserve working coordination.|
+|Independent acquisition lane; begin at next implementation cycle|DRM-62|Repair the exact HEIC input/recovery failure, reconcile producer/consumer rendition limits and measured storage cost, then continue existing media cursors. This lane must not prevent cultivation of the96already-indexed items.|
+|Independent source lane|DRM-61|Finish known chat/harness source-route coverage and incremental derivation from native cursors; reuse the267-file capture. Account for all requested sources without starting another all-ecosystem inventory.|
+|4|DRM-29 + DRM-57|Drain every eligible source and cultivation watermark through the integrated path; execute the real full dream and follow-up delta. Keep required held/unsupported scope open unless Calder accepts an exclusion.|
+
+Prioritize one coherent missing user journey at a time. Independent lanes mean
+work can advance without waiting for another lane; they do not authorize additional
+agents, workers, schedules or concurrency. Batch boundaries are scheduling units:
+do not require a new chapter/Card for every eight photos, or handcraft a new helper
+per batch. Group synthesis by subject and actual events, reuse existing concepts,
+and save an explicit no-new-output decision when justified while retaining coverage.
+Do not automatically mark unread material cultivated.
+
+Technical integration and whole-source completion are separate milestones. An
+end-to-end pass over available input is useful integration evidence, never a
+replacement full-MVP acceptance claim. No percentage derived from task counts is
+an MVP completion estimate. Keep only one final changed-path acceptance pass and
+reuse locked evidence; broader UI polish, restoration and optional scheduling
+remain behind this path.
+
+This reassessment updates work order only. Calder paused the active goal; no
+pipeline execution or resumption is authorized by this review alone.
 
 DRM-57 remains the active full-coverage parent. The implementation units above
 are not permission to start multiple independent workers. DRM-42, DRM-58/59,
