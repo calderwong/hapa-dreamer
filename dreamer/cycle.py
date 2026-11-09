@@ -223,7 +223,7 @@ def context_record(app, db, run, current_units, event_key):
     for u in current_units:
         if u['stage'] == '6':
             # Earlier reports remain editions, not recursively nested inputs.
-            u = {**u, 'result': {**u['result'], 'outputs': []}}
+            u = {**u, 'result': {**u['result'], 'outputs': [], 'reason': None}}
         plan = next(p for p in run['manifest']['stages'] if str(p['step']) == u['stage'])
         from .cycle_owners import stage_outcome
         owner = stage_outcome(app, db, plan, u)
@@ -263,11 +263,13 @@ def context_record(app, db, run, current_units, event_key):
     if state:
         state['meaning']='Saved local reviews when this context was compiled. Later review decisions do not rewrite this snapshot; local acceptance is separate from fidelity and canon.'
         packet['narrative_review_snapshot']=state
-    if len(encoded(packet).encode()) > 24000:raise Refusal('context_limit', 'Cycle context exceeds its 24,000-byte bound; split the cycle.', 413)
+    from .cycle_context_parts import compact
+    refs = list(dict.fromkeys(run['manifest']['source_refs']+[ref for batch in additions for ref in batch['source_refs']]))
+    packet, refs = compact(app, db, packet, refs, event_key)
     report_id = 'context:' + digest(['cycle-report', run['id'], event_key])[:24]
     return app.save_record({'id': report_id,
         'kind': 'context', 'title': 'Cycle handoff · '+run['purpose'][:450],
-        'source_refs': list(dict.fromkeys(run['manifest']['source_refs']+[ref for batch in additions for ref in batch['source_refs']])), 'body': packet}, event_key, _db=db)
+        'source_refs': refs, 'body': packet}, event_key, _db=db)
 
 
 def advance(app, payload, key, _db=None):
@@ -433,6 +435,13 @@ def advance(app, payload, key, _db=None):
             'outputs': out, 'origin': origin, 'submission_digest': digest(payload), 'duration_seconds': round(elapsed, 6),
             'accepted_meaning': 'Selected local action committed, not full requirement or owner acceptance.'}
         result['output_digest'] = digest(out)
+        if unit_state == 'accepted':
+            # Historical failures stay in events/earlier reports, not in the
+            # current success message after an explicitly repaired stage.
+            for field in ('execution_error','execution_blocked','failure_scope'):
+                result.pop(field, None)
+            if 'reason' not in details:
+                result.pop('reason', None)
         db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?', (unit_state, encoded(result), at, rid, chosen['id']))
         invalidate_context(db, rid, n)
         state = active_state(units(db, rid))
@@ -457,6 +466,7 @@ def control(app, payload, key):
             if not unit or unit['result'].get('failure_scope')!='stage':raise Refusal('stage_not_failed','Only an isolated failed stage can be explicitly retried.')
             permission(app,db,run['manifest'],us)
             result={**unit['result'],'failure_scope':None,'execution_blocked':False,
+                    'execution_error':None,'reason':'Retry requested after repair: '+reason,
                     'retry_reason':reason,'retry_requested_at':now()}
             db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',('pending',encoded(result),now(),rid,unit['id']))
             invalidate_context(db,rid,step)

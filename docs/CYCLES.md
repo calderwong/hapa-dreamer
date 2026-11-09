@@ -694,3 +694,17 @@ Verification covers stage failure with independent work and a blocked dependent,
 restart without retry, partial reporting before/after agent progress, preserved
 old reports and global pause behavior. This correction does not repair the native
 image-size failure or Avatar Builder's external-drive probe.
+
+### Growing dream handoffs — November 8
+
+When the frozen history would crowd out a readable briefing, the compiler stores
+it in immutable `cycle-context-part.v1` records and leaves a compact summary in
+the existing context view. **Read complete frozen dream history** reconstructs
+all saved stages, output editions, source batches and owner receipts. Pages carry
+exact evidence links and target permissions; a withdrawn source still prevents
+access. Ordinary authored batches keep their existing limits. No history is
+truncated and no task is split merely to fit a24KB summary. The500-word authored
+briefing remains independently bounded. Earlier inline contexts stay readable.
+
+A successful repaired stage clears its current error display while historical
+failure events and previous handoffs remain unchanged.

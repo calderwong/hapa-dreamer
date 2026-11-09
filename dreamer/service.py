@@ -265,7 +265,7 @@ class Dreamer:
             for candidate in body['candidates']:
                 for linked in candidate.get('related_records', []):
                     self.permitted_record(db, linked['id'], linked['revision'], seen)
-        if body.get('schema')=='hapa.dreamer.cycle-context.v1':
+        if body.get('schema') in {'hapa.dreamer.cycle-context.v1','hapa.dreamer.cycle-context-part.v1'}:
             for linked in body.get('targets',[]):
                 if linked.get('kind')=='run':
                     from .cycle_owners import linked_run
@@ -355,7 +355,7 @@ class Dreamer:
         if kind not in KINDS or not isinstance(body,dict):raise Refusal('invalid_record','Unknown kind or invalid body.',400)
         # A cycle report aggregates many admitted batches. Keep their complete
         # evidence links; the single authored-batch ceiling is not a cycle cap.
-        ref_limit=1024 if kind=='context' and body.get('schema')=='hapa.dreamer.cycle-context.v1' else 64
+        ref_limit=1024 if kind=='context' and body.get('schema') in {'hapa.dreamer.cycle-context.v1','hapa.dreamer.cycle-context-part.v1'} else 64
         if not isinstance(refs,list) or len(refs)>ref_limit or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most '+str(ref_limit)+' exact evidence IDs.',400)
         if _db is None and (kind in {'card_candidate','card_comparison_review'} or body.get('schema')=='hapa.dreamer.native-card-design.v1' or body.get('native_projection')):
             raise Refusal('native_review_route','Use the native Card review route to retain exact provenance.',400)
@@ -383,6 +383,9 @@ class Dreamer:
             if head and json.loads(old['body']).get('schema') in {'hapa.dreamer.card-design.v1','hapa.dreamer.lore-card-set.v1','hapa.dreamer.native-card-design.v1'} and body.get('schema')!=json.loads(old['body'])['schema']:
                 raise Refusal('card_schema_required','Keep the Card lineage contract on subsequent editions.',400)
             old_schema = json.loads(old['body']).get('schema') if head else None
+            if old_schema == 'hapa.dreamer.cycle-context-part.v1' or body.get('schema') == 'hapa.dreamer.cycle-context-part.v1':
+                from .cycle_context_parts import validate as validate_part
+                validate_part(kind, body, unpack(old) if head else None, _db is not None)
             if old_schema == 'hapa.dreamer.cycle-context.v1' or body.get('schema') == 'hapa.dreamer.cycle-context.v1':
                 from .cycle_briefing import validate
                 validate(self, db, kind, body, refs, unpack(old) if head else None, _db is not None)
