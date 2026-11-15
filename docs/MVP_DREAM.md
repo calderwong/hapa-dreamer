@@ -19,43 +19,40 @@ in bounded batches. A batch is a scheduling unit, not a reduction to a selected
 sample. New arrivals form the next delta. Known inaccessible or unsupported sources
 stay visible and unfinished; they cannot become zero or silently disappear.
 
-## Current progress and gaps — November 14 continuation
+## Current progress and gaps — November 15 continuation
 
-Full MVP acceptance remains open. The original November 8 checkpoint is retained
-in Git and native run history; the following supersedes its active repair tasks.
+Full MVP acceptance remains open. Current counts are dated checkpoints; the
+running application retains advancing cursors and exact source editions.
 
-- Seven registered local chat source groups completed through the existing
-  Ledger owner, adding 37,662 messages. The original capture is reused.
-- ChatGPT inventory: 655 active chats, 299 unchanged reused, 260 changed chats
-  paginated and 96 still pending after connector rate limiting. Native imports
-  retain 900 new records across those 260 chats. Of 89 clipped message records,
-  11 were recovered from existing complete text; 78 still lack endings. The
-  connector also supplied 126 attachment placeholders without their contents.
-  Full text and attachment coverage remain open.
-- Native reading edition `reading:f794f76817e3ee2890753a39c7a87941` is verified
-  at watermark 252,711. It contains 17,259 provisional Turns across 7,255
-  conversations in its selected reading scope. Fourteen later inbox records
-  await the next publication delta. Explicit publication now includes these
-  inbox-only changes without repeating capture.
-- At the latest committed boundary, 1,299 of the saved 3,523 media targets are
-  indexed, with 2,224 awaiting acquisition. The original three holds and the
-  later IMG_1333 publication failure are repaired. Acquisition continues on the
-  same native cursor; the wider still/video census remains separate.
-- There are 515 saved-text media dispositions. Three thematic Chapters are
-  edition 5; their Book and Volume are edition 8. Current History, repository
-  findings and Story framing are revised, and the selected synopsis is 384 words.
-  Most original pixels/audio and linked external articles were not reviewed.
-- The recovered October 16 3D Watch dossier has acknowledged Second Brain
-  delivery. Its effect on Hapa implementation remains unknown. Existing Card
-  designs have native local custody; artwork and fleet acknowledgement retain
-  separate status.
+- Seven registered local chat groups completed: **37,662 new messages**.
+- All **655 known active ChatGPT chats** are covered by pagination or reuse:
+  **356 changed chats paginated, 299 unchanged reused, zero pending pagination**.
+  The last import added 86 records. **85 clipped message bodies and 158 attachment
+  placeholders** remain incomplete because this connector does not supply them
+  fully. Complete pagination is not complete source content.
+- Verified reading edition `reading:0d02dd4047281197ea0414bd57d0886b` is at
+  watermark **252,845**: **16,939 provisional Turns**, **7,255 conversations**.
+  The accumulated inbox delta is now published; prior editions remain retained.
+- Media acquisition reached **3,315 / 3,523** at the observed committed boundary.
+  All three original holds and the later publication failure are repaired.
+  The wider still/video census remains a separate required coverage obligation.
+- **1,155 saved-text readings** are committed. Subject synthesis connects the
+  additional readings to the existing Library. Two notification sources are
+  recovered in full; the retained Clouds Carry lyric also supplies context for
+  an earlier poem interpretation. Original image/audio interpretation remains distinct.
+- **The Twin Lanterns** has a complete Card design, image prompt, saved queue and
+  verified Avatar Builder origin. No artwork or fleet publication was performed.
+- The recovered October 16 3D Watch dossier has acknowledged Second Brain delivery.
+  Its actual implementation impact is still unknown.
+- The retained video census now resolves to its original owning cycle instead
+  of the latest one-video acquisition. All **27,537 historical identities** match
+  the accepted three-page census. This repairs the false reconciliation gap;
+  it does not complete video analysis or clear the owner's existing failures.
 
-The source refresh, reading publication and two media repair mechanisms have
-focused checks and real native outcomes. Reuse those results. Do not restart the
-old missing-vector repair or rebuild the existing agent bridge. Destination
-readback exists, but changed outputs need their own current readback before final
-acceptance. The next work is remaining source acquisition, substantive cultivation
-and owner delivery—not more dashboard scaffolding or repeated isolated checks.
+Reuse accepted source, publication and media repairs. The remaining work is
+source completion, useful cultivation and exact destination delivery, followed
+by final context and a real incremental follow-up. Partial milestones do not
+close the full-scope goal, and unavailable content does not become zero.
 
 ## Revised build order and ownership
 
@@ -65,7 +62,7 @@ and owner delivery—not more dashboard scaffolding or repeated isolated checks.
 |2, alongside1|DRM-08|Resolve the exact native Lore/Card delivery boundary and connect origin/custody/outbox/acknowledgement to the current dream. Reuse existing delivery; no unrelated publication.|
 |3, before calling any dream complete|DRM-66 + remaining DRM-64 wiring|Read back every destination, compare source/output watermarks, propagate changed/unchanged/unfinished states, then build final context. Replace dashboard-link-only completion; preserve working coordination.|
 |Independent acquisition lane; begin at next implementation cycle|DRM-62|Continue existing media cursors and cultivate already indexed material. The original HEIC and later publication failures are repaired; reuse their exact acceptance evidence. Keep any new failure isolated and visible.|
-|Independent source lane|DRM-61|Complete the 96 remaining changed ChatGPT chats when quota permits, recover missing full text and attachments, and publish the next accumulated delta. Reuse the completed seven-source sweep and retained inbox imports.|
+|Independent source lane|DRM-61|Recover the 85 clipped message bodies and 158 attachment contents. Reuse completed 655-chat pagination, publication and the seven-source local sweep; do not recapture unchanged chats.|
 |4|DRM-29 + DRM-57|Drain every eligible source and cultivation watermark through the integrated path; execute the real full dream and follow-up delta. Keep required held/unsupported scope open unless Calder accepts an exclusion.|
 
 Prioritize one coherent missing user journey at a time. Independent lanes mean

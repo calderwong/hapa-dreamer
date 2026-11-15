@@ -51,14 +51,20 @@ def census(summary, lane):
     return {**summary, 'count_basis': 'PhotoKit-visible identities at the recorded census; not complete iCloud or resource coverage.'}
 
 
-def whole_scope(db, folder, cycle, initial_admitted):
-    """Bind the file summary to accepted native calls for this exact cycle."""
+def whole_scope(db, folder, cycle):
+    """Bind the census to its accepted owner, independently of later cycles."""
     complete = sidecar(folder, 'whole-scope/complete.json')
     latest = sidecar(folder, 'whole-scope/latest.json')
     selected = complete if complete['state'] == 'observed' else latest
     if selected['state'] != 'observed':
         return {'state': 'not_recorded', 'receipts': [complete, latest]}
     try:
+        first = db.execute('SELECT cycle,state FROM calls WHERE id=?', ('whole-visible-20261029-0',)).fetchone()
+        if not first or first['state'] != 'accepted':
+            raise Refusal('media_census_unverified', 'The census has no accepted first-page owner.')
+        census_cycle = controls(db, first['cycle'])
+        inventory = db.execute('SELECT substr(inventory,1,65537) FROM cycles WHERE id=?', (census_cycle['id'],)).fetchone()
+        original = census(bounded_json(inventory[0]), 'video')
         ids = sidecar(folder, 'whole-scope/frozen-identifiers.json', 2 * 1024 * 1024)
         if ids['state'] != 'observed':
             raise Refusal('media_census_unverified', 'The extended census has no readable frozen identity receipt.')
@@ -66,13 +72,13 @@ def whole_scope(db, folder, cycle, initial_admitted):
         if not isinstance(values, list) or not 1 <= len(values) <= 50000 or any(not isinstance(x, str) or not 1 <= len(x) <= 200 for x in values) or len(set(values)) != len(values):
             raise Refusal('media_census_unverified', 'Frozen identity membership is duplicate, invalid or beyond this 50,000-item reader.')
         pages = []
-        previous_admitted = initial_admitted
+        previous_admitted = original['admitted_videos']
         for n in range(10):
             page = sidecar(folder, 'whole-scope/' + str(n) + '/accepted.json')
             if page['state'] != 'observed':
                 break
             call = db.execute('SELECT cycle,state,substr(result,1,65537) AS result FROM calls WHERE id=?', ('whole-visible-20261029-' + str(n),)).fetchone()
-            if not call or call['cycle'] != cycle['id'] or call['state'] != 'accepted':
+            if not call or call['cycle'] != census_cycle['id'] or call['state'] != 'accepted':
                 raise Refusal('media_census_unverified', 'A census page is not acknowledged by this exact native cycle.')
             native = bounded_json(call['result'])
             summary = census(page['data'], 'video')
@@ -95,10 +101,12 @@ def whole_scope(db, folder, cycle, initial_admitted):
         matched = 0
         for start in range(0, len(values), 400):
             batch = values[start:start + 400]
-            matched += db.execute('SELECT count(*) FROM items WHERE cycle=? AND uuid IN (' + ','.join('?' for _ in batch) + ')', [cycle['id']] + batch).fetchone()[0]
+            matched += db.execute('SELECT count(*) FROM items WHERE cycle=? AND uuid IN (' + ','.join('?' for _ in batch) + ')', [census_cycle['id']] + batch).fetchone()[0]
         if matched != admitted:
-            raise Refusal('media_census_unverified', 'Frozen membership differs from the current cycle journal; reconcile the owner.')
+            raise Refusal('media_census_unverified', 'Frozen membership differs from its owning cycle journal; reconcile the owner.')
         return {'state': 'complete' if complete['state'] == 'observed' else 'partial', 'summary': summary,
+                'native_cycle': census_cycle, 'is_latest_cycle': census_cycle['id'] == cycle['id'],
+                'initial_admitted': original['admitted_videos'],
                 'membership_count': len(values), 'journal_members_matched': matched,
                 'membership_frozen_at': ids['data'].get('at'), 'last_page_at': summary.get('frozen_at'),
                 'membership_receipt': {k: v for k, v in ids.items() if k != 'data'},
@@ -133,7 +141,7 @@ def lane_coverage(app, lane):
         counts = dict(db.execute('SELECT state,count(*) FROM items WHERE cycle=? GROUP BY state', (cycle['id'],)))
         all_counts = dict(db.execute('SELECT state,count(*) FROM items GROUP BY state'))
         watermark = db.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
-        extended = whole_scope(db, folder, cycle, initial['admitted_videos']) if lane == 'video' else None
+        extended = whole_scope(db, folder, cycle) if lane == 'video' else None
     receipts = {name: sidecar(folder, filename) for name, filename in [
         ('controls', 'control.json'), ('status', 'status.json'), ('permission', 'access.json'),
         ('recovery', 'evidence-recovery.json'), ('archive_inventory', 'archive-inventory.json')]}

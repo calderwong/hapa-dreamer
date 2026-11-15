@@ -67,6 +67,29 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(out['extended_census']['state'], 'needs_reconciliation')
         self.assertEqual(out['initial_census']['visible_videos'], 4)
         self.assertEqual(out['current_cycle_items'], 4)
+    def test_retained_census_survives_a_later_finite_acquisition(self):
+        self.extend()
+        newer = {**self.census, 'visible_videos': 5, 'admitted_videos': 1, 'unadmitted_videos': 0}
+        with sqlite3.connect(self.journal) as db:
+            db.execute("INSERT INTO cycles VALUES('c2','complete',99,100,'cfg2',NULL,99,?)", (json.dumps(newer),))
+            db.execute("INSERT INTO items VALUES('u5','c2','{}','indexed',NULL,NULL,NULL,NULL,99)")
+        before = self.journal.read_bytes()
+        lane = coverage(self.app)['lanes'][1]
+        self.assertEqual(lane['cycle']['id'], 'c2')
+        self.assertEqual(lane['current_cycle_items'], 1)
+        whole = lane['extended_census']
+        self.assertEqual(whole['state'], 'complete')
+        self.assertEqual(whole['native_cycle']['id'], 'c1')
+        self.assertFalse(whole['is_latest_cycle'])
+        self.assertEqual(whole['initial_admitted'], 2)
+        self.assertEqual(whole['journal_members_matched'], 4)
+        self.assertEqual(self.journal.read_bytes(), before)
+    def test_mixed_census_owners_still_require_reconciliation(self):
+        self.extend()
+        with sqlite3.connect(self.journal) as db:
+            db.execute("INSERT INTO cycles VALUES('c2','complete',99,100,'cfg2',NULL,99,?)", (json.dumps(self.census),))
+            db.execute("UPDATE calls SET cycle='c2' WHERE id='whole-visible-20261029-1'")
+        self.assertEqual(coverage(self.app)['lanes'][1]['extended_census']['state'], 'needs_reconciliation')
     def test_missing_and_duplicate_membership_are_explicit(self):
         self.extend()
         self.write('whole-scope/frozen-identifiers.json', {'uuids': ['u1','u1','u3','u4'], 'at':40})

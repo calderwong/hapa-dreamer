@@ -797,3 +797,20 @@ open) and remains the next unfinished input even when it has saved output.
 human acceptance, exhaustive interpretation or native owner delivery. The view
 refreshes while open; acquisition, other author stages, wider Photos scope and
 protection remain separate. No additional queue or native data mirror is created.
+# November 15 — retain the census's actual owner
+
+The extended video census follows the owner recorded by its first accepted
+native page. Every later page, the original admission count and all frozen
+identities must match that same cycle. A newer finite acquisition no longer
+causes a valid older whole-census receipt to appear unreconciled.
+
+The API returns `native_cycle`, `is_latest_cycle` and `initial_admitted` inside
+`extended_census`; the UI labels historical membership separately from current
+cycle outcomes. Mixed owners, changed receipts and missing membership still
+require reconciliation. This reader does not change native controls or start work.
+
+The live retained October census verifies **27,537 identities in three pages**
+under `29d829050e0bdd5f8311641f5bb6e556`. The later cycle has one admitted item.
+Admission coverage is distinct from original preservation and complete semantic
+analysis. Ten focused coverage checks passed, including a later-cycle regression
+and rejection of mixed census owners; native readback matched all identities.
