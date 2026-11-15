@@ -21,7 +21,7 @@ launch or copying/reprocessing an accepted item. Full video processing is a
 multi-day workload: approximately 659 source hours remain at this checkpoint.
 This is real new execution and a scheduling repair, not full-dream completion.
 
-Current authored media reading remains 2,051 occurrences (2,048 ordinary plus
+Current authored media reading remains 2,179 occurrences (2,176 ordinary plus
 three resolved holds). Existing chat pagination/publication is complete for its
 known inventory; 85 clipped messages and 158 attachment placeholders remain
 content-recovery gaps. Complete all required outputs and destination readbacks,
@@ -59,12 +59,13 @@ running application retains advancing cursors and exact source editions.
 - Media acquisition reached **3,523 / 3,523** at the completed saved-queue boundary.
   All three original holds and the later publication failure are repaired.
   The wider still/video census remains a separate required coverage obligation.
-- **2,051 saved-text readings** are committed. Subject synthesis connects the
+- **2,179 saved-text readings** are committed. Subject synthesis connects the
   additional readings to the existing Library. Three notification reports are
   recovered in full; the retained Clouds Carry lyric also supplies context for
   an earlier poem interpretation. The complete indexed Asherah answer is also recovered
   and attached to its own Library entry; its bibliography is not independently
-  verified. 1,472 ordinary saved-photo readings remain. Original image/audio
+  verified. Two historical AI Video Deal Watch reports are also recovered in full,
+  with dated offers and no provider actions. 1,344 ordinary saved-photo readings remain. Original image/audio
   interpretation remains distinct.
 - **The Twin Lanterns** has a complete Card design, image prompt, saved queue and
   verified Avatar Builder origin. No artwork or fleet publication was performed.

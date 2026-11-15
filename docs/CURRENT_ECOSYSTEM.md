@@ -67,7 +67,7 @@ The same native video coordinator, PID 91318, moved from waiting for Photos to
 running four semantic lanes and committed additional source windows. No native
 relaunch or new GUI window was needed.
 
-**2,051 saved-text dispositions** are now accepted, ordinary 0–2047 plus three
+**2,179 saved-text dispositions** are now accepted, ordinary 0–2175 plus three
 recovered holds. New synthesis joins adjacent report pages, follows corrections,
 qualifies restoration versus usable capability, and connects another song title
 with native candidates. The next 128 readings distinguish satire from reporting,
@@ -77,7 +77,7 @@ inventory to 26 title groups; an initial mistaken existing-group assumption is
 corrected in the retained record history. Repeated third-party Cards remain linked occurrences.
 The later 128 readings add Italian agreement/shopping lessons, song-version and
 creation-date clues, and specific security/visualization research questions. Another
-1,472 ordinary saved-photo readings remain. No original image, audio or linked
+1,344 ordinary saved-photo readings remain. No original image, audio or linked
 external article was implicitly reviewed.
 
 Runtime `53656ba` additionally avoids rechecking the same cycle solely to assemble
@@ -401,3 +401,24 @@ visual samples, transcription, sound descriptions and summaries. Older partial
 indexing is not equivalent to this coverage; cross-recipe OCR reuse has not
 been established. The historical video backlog remains unfinished alongside
 the update dream, and its processing percentage is not overall dream progress.
+
+## November 15 — spatial search, timing and historical video-watch reports
+
+Another 128 saved-text readings are accepted. A spatial-search screenshot
+provides a concrete query-to-view design reference, without establishing Hapa
+compatibility or search accuracy. Neighboring player captures show Captain and
+Sailor at calculated 4:33/4:34 durations; the existing 273.52-second native
+candidate is compatible with that display uncertainty. The title inventory
+remains 26 groups, 19 candidate-matched groups and 33 native rows.
+
+Two complete AI Video Deal Watch reports, dated October 25 and 26, were read
+and attached to the Library from the existing Turn archive. They distinguish
+voice, conversation, rendering and stream-editing components. Their offers and
+provider claims are historical, not newly verified recommendations. The October
+21 notification is not falsely matched to these later reports. The source
+watch's pause was preserved; no account, redemption or media job was started.
+
+The engineering, music and reading Chapters and their Book/Volume include these
+connections. Original image/audio interpretation and 1,344 ordinary saved-photo
+readings remain unfinished, alongside missing chat content and continuing video
+analysis. Current output reconciliation does not establish full source coverage.
