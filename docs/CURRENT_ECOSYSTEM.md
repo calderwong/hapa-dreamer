@@ -8,8 +8,8 @@ copied, played, modified or merged. These are title/duration candidates, not
 confirmed recording identities or ownership determinations. The source contains
 multiple versions of some songs; absence here does not prove absence elsewhere.
 
-Twenty-four complete Calder-labeled title groups have been identified in the reviewed media.
-Seventeen have title candidates (28 rows); seven have no exact-name row.
+Twenty-five complete Calder-labeled title groups have been identified in the reviewed media.
+Eighteen have title candidates (32 rows); seven have no exact-name row.
 Straight/curly apostrophes are treated as display variants for title grouping.
 Five newly connected titles are Heróyam Sláva, Emma’s Update, Sea Lion’s Breath,
 Whatever It Is and on your left tonight. These are not audio-identity proofs.
@@ -40,12 +40,12 @@ footer. Earlier editions retain that error and this correction.
 | From the Calder to the Sea | No exact title row in the inspected registry | Recover the source export/native track identity; do not create a substitute recording. |
 | Captain and Sailor | `71dc2eec-daf1-4f05-be46-7b6ec32c14a2` (273.52 s) | Player total 4:34 supports this title candidate; audio not compared. |
 | In the Shift | `b34d6a09-8a69-4525-886f-2a1ae0e6d784` (146.76 s) | IMG_9960 shows Published and 2:26; retain the platform label without inferring recording identity or rights. |
-
 | Heróyam Sláva | Four rows: `060ed20b-aa4a-4fc5-9229-a8e7ef6afdc2` (203 s), `17a10007-7ad4-421d-91e0-a74e837d3604` (206 s), `60845030-afbb-452a-a09e-1db92c334bab` (223.32 s), `b49ea4e2-67dc-4c71-8095-185cff908f7e` (221 s) | The 3:43 display points toward the 223.32 s version; keep all candidates. |
 | Emma’s Update | `804c1216-d884-4aa7-aa73-13a5393d25e7` (103.56 s) | The source shelf shows 1:43; native title uses a straight apostrophe. |
 | Sea Lion’s Breath | `a3952912-85ec-483b-88c4-d6fa9f255a31` (142.12 s) | Shelf shows 2:22; native title uses a straight apostrophe. |
 | Whatever It Is | `77fbe70d-e1cd-4af0-9c95-b6d5becc8526` (176.32 s) | Shelf shows 2:56. |
 | on your left tonight | `4049f3ce-068f-46f4-8561-3946af6ad49a` (246.04 s) | Shelf shows 4:06. |
+| For the Throat | `0f46355c-2ced-4c73-9a61-36b418e777d8` (194 s); `3f9a3fd5-1536-4c39-a0fd-8379a236cc37` (195 s); `b038610e-9dce-4e4f-a9c7-d5b77af42ff6` (187 s); `253247b8-caac-4c26-9a9b-463b7ccf59ce` (182.76 s) | Adjacent 3:02/3:03 displays favor the 182.76 s candidate; no recording identity or protocol relationship is inferred. |
 
 This closes the previously unperformed title lookup, not the missing audio/source-identity work. The exact read-only candidate list is retained in the Dreamer working evidence.
 
@@ -56,7 +56,31 @@ Thirsty in the Dark 4:31 versus 4:32, and a truncated From the Calder t… row a
 4:56 versus an earlier complete title at 4:44. Preserve these values rather than
 silently merging records by title. Between an Ocea… remains an incomplete title.
 
-## November 15 — continued cultivation and narrative growth
+## November 15 — photo queue complete; interpretation continues
+
+The saved acquisition queue has committed **3,523 of 3,523 items**: all 3,520
+ordinary inputs and three recovered holds. No active child, remaining hold or
+execution error was present at readback. This completes the saved queue, not
+whole-library backup, original-pixel interpretation or the wider video workload.
+The same native video coordinator, PID 91318, moved from waiting for Photos to
+running four semantic lanes and committed additional source windows. No native
+relaunch or new GUI window was needed.
+
+**1,667 saved-text dispositions** are now accepted, ordinary 0–1663 plus three
+recovered holds. New synthesis joins adjacent report pages, follows corrections,
+qualifies restoration versus usable capability, and connects another song title
+with native candidates. Repeated third-party Cards remain linked occurrences.
+No original image, audio or linked external article was implicitly reviewed.
+
+Runtime `3e61ccf` fixes two observed execution defects: downstream context refreshes
+no longer invalidate unchanged author inputs, and the five-second SQL guard now
+applies per statement rather than expiring an entire connection during source
+checks. The native task, request identities and accepted outputs were retained.
+Eight affected agent/database checks passed; a separate private-diagnostic check
+proves exception text and request secrets are not persisted. The previously
+failing live submission and subsequent batches succeeded under the repaired guard.
+
+## Earlier November 15 checkpoint — narrative growth
 
 There are now **1,539 authored saved-text dispositions**: 1,536 ordinary inputs
 plus three recovered holds. Three subject Chapters are at revision 13, their
@@ -75,7 +99,7 @@ sources. Complete lineage counts now have paged links, and exports continue acro
 pages. The real Volume reports 171 pinned record editions; source occurrences and
 unique works remain separate. No old source or accepted reading was discarded.
 
-## November 15 — native continuation and recovered Avatar Watch
+## Earlier November 15 checkpoint — native continuation and recovered Avatar Watch
 
 - Dreamer narrative-growth source `c0a8dac` runs in the existing managed service. Native video
   continuation `ca1fc91` preserves the original frozen27,537-video cycle, its
