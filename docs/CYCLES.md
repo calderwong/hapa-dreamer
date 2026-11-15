@@ -835,3 +835,14 @@ new background watcher.
 This covers registered **local** exports/stores. It does not acquire remote-only
 ChatGPT messages or opaque/unavailable harness data, complete semantic cultivation,
 or declare a full dream finished. Those required gaps remain open.
+
+
+### November15 — reuse unchanged state within an advance
+
+A live single-synopsis reconciliation exceeded its execution window because the
+advance traversed the growing cycle twice without an intervening change. Advance
+now checks that state once; it checks again when automatic attention reconciliation
+actually changes the state. Every new request still checks current permissions.
+Execution limits, commit reserve and atomic rollback are unchanged. Eight cycle
+checks cover changed-state rechecking, access changes on the next request, replay,
+interruption, pause and commit-reserve rollback. Existing agent checks remain valid.

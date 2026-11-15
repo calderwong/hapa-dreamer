@@ -316,6 +316,9 @@ def advance(app, payload, key, _db=None):
             db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',('accepted',encoded(result),now(),rid,auto['id']))
             app.store.event(db,'cycle.attention_reconciled',{'run_id':rid,'step':8,'fingerprint':receipt['fingerprint'],'changes':receipt['changes']},key+':attention')
             us=units(db,rid)
+            # Recheck only when reconciliation changed the state inspected above.
+            # Otherwise the same transaction already checked this exact state.
+            permission(app, db, m, us)
         candidates = [u for u in us if (u['status'] == 'pending' or requested is not None and u['status'] == 'held' and u['result'].get('owner_progress')) and (requested is None or int(u['stage']) == requested)]
         chosen = None
         for u in candidates:
@@ -323,7 +326,6 @@ def advance(app, payload, key, _db=None):
             if dependencies_ready(plan, us):chosen = u;break
         if chosen is None:raise Refusal('no_eligible_stage', 'No pending stage is ready. Inspect dependencies and held native actions.')
         n = int(chosen['stage']);plan = next(p for p in m['stages'] if p['step'] == n)
-        permission(app, db, m, us)
         from .agent_work import context as author_context
         m = author_context(m, chosen)
         if plan['action'] in {'execute','capture_current'}:

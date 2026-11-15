@@ -122,4 +122,21 @@ class CycleTests(unittest.TestCase):
         handoff=cycle.advance(self.app,{'run_id':rid,'step':6},'old-exact-handoff')
         self.assertEqual(self.app.record(handoff['outputs'][0]['id'])['body']['outputs'][0]['revision'],1)
 
+    def test_advance_reuses_checked_state_but_new_request_checks_access(self):
+        rid=self.prepare([{'step':9,'action':'author'},{'step':6,'action':'context'}])
+        with patch.object(cycle,'permission',wraps=cycle.permission) as checked:
+            result=cycle.advance(self.app,{'run_id':rid,'step':9,'records':[self.narrative],
+                'finish_stage':False,'remaining_work':'More source reading remains.'},'initial-author-check')
+            # The first advance also changes pending attention reconciliation.
+            self.assertEqual(checked.call_count,2)
+        payload={'run_id':rid,'step':9,'outputs':result['outputs'],
+                 'finish_stage':False,'remaining_work':'More source reading remains.'}
+        with patch.object(cycle,'permission',wraps=cycle.permission) as checked:
+            cycle.advance(self.app,payload,'same-state-check-once')
+            self.assertEqual(checked.call_count,1)
+        with self.app.store.connect(write=True) as db:
+            db.execute('UPDATE evidence SET restricted=1 WHERE id=?',(self.ev,))
+        with self.assertRaises(Refusal):
+            cycle.advance(self.app,payload,'new-request-checks-restriction')
+
 if __name__=='__main__':unittest.main()
