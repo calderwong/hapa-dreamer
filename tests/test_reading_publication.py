@@ -1,4 +1,4 @@
-import json,os,sys,unittest
+import json,os,sys,unittest,sqlite3
 from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -35,7 +35,22 @@ class PublicationTests(unittest.TestCase):
             u=ce.unit(db,rid);u['receipt']['publication']={'source_watermark':3}
             db.execute('UPDATE units SET result=? WHERE run_id=?',(encoded(u),rid))
             db.execute('INSERT OR IGNORE INTO sources VALUES(?,?,?,?,?,?)',('fixture','document','available','v1',now(),encoded({})))
+        with sqlite3.connect(self.database) as db:
+            db.execute('CREATE TABLE IF NOT EXISTS corpus_messages(row_id INTEGER PRIMARY KEY)')
         return rid
+
+    def test_inbox_only_delta_advances_publication_without_reimport(self):
+        capture=self.captured()
+        with self.reading_child():self.worker.publish({'run_id':capture},'inbox-before')
+        self.finish()
+        with sqlite3.connect(self.database) as db:
+            db.execute('INSERT INTO corpus_messages VALUES(18)')
+        with self.reading_child():result=self.worker.publish({'run_id':capture},'inbox-after')
+        self.assertEqual(result['target_watermark'],18)
+        self.finish()
+        self.assertEqual(self.app.run(capture)['units'][0]['result']['reading']['state'],'observed')
+        with self.assertRaisesRegex(Refusal,'already has'):
+            self.worker.publish({'run_id':capture},'inbox-unchanged')
 
     def reading_child(self,**options):
         def launch(argv,**kw):

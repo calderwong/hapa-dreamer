@@ -356,3 +356,11 @@ as the stage/action number. A rejected capture action cannot collide with a
 later publication action; interrupted pending requests retain their original
 keys. Focused capture/coordinator checks cover process cleanup, exact replay,
 watermark readback, code-update reuse and changed-database rejection.
+
+### Inbox-only reading updates — November 14 continuation
+
+An explicit reading publication now freezes the current native corpus watermark
+as well as the capture/source-refresh receipts. Saved connector imports arriving
+after the source sweep therefore produce a new reading edition without recapturing
+old conversations. Later arrivals remain the next delta. Five focused publication
+checks passed, including an inbox-only change and unchanged-target refusal.

@@ -69,7 +69,12 @@ def start(execution,p,key):
                 raise Refusal('capture_incomplete','Complete and read back capture before publishing its reading edition.')
             target=(receipt.get('publication') or (receipt.get('reading_publication') or {}).get('receipt') or {}).get('source_watermark')
             if type(target) is not int:raise Refusal('capture_watermark_missing','The capture has no saved publication watermark.')
-            target=max(target,source_watermark(u))
+            # Explicit publication covers already committed inbox imports too,
+            # including arrivals after the last source-refresh receipt. Freeze
+            # this high-water mark once; later arrivals belong to the next delta.
+            with readonly(owner['database']) as native:
+                current=native.execute('SELECT COALESCE(MAX(row_id),0) FROM corpus_messages').fetchone()[0]
+            target=max(target,source_watermark(u),current)
             previous=u.get('reading') or {}
             if previous.get('state') in {'starting','running','awaiting_receipt'}:raise Refusal('reading_reconcile_required','Read back the previous publication before another attempt.')
             if previous.get('state')=='observed':
