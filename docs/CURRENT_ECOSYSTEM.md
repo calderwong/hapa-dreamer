@@ -67,7 +67,7 @@ The same native video coordinator, PID 91318, moved from waiting for Photos to
 running four semantic lanes and committed additional source windows. No native
 relaunch or new GUI window was needed.
 
-**2,179 saved-text dispositions** are now accepted, ordinary 0–2175 plus three
+**2,307 saved-text dispositions** are now accepted, ordinary 0–2303 plus three
 recovered holds. New synthesis joins adjacent report pages, follows corrections,
 qualifies restoration versus usable capability, and connects another song title
 with native candidates. The next 128 readings distinguish satire from reporting,
@@ -77,8 +77,9 @@ inventory to 26 title groups; an initial mistaken existing-group assumption is
 corrected in the retained record history. Repeated third-party Cards remain linked occurrences.
 The later 128 readings add Italian agreement/shopping lessons, song-version and
 creation-date clues, and specific security/visualization research questions. Another
-1,344 ordinary saved-photo readings remain. No original image, audio or linked
-external article was implicitly reviewed.
+1,216 ordinary saved-photo readings remain. One named Spring Queen original was
+inspected directly in the later Harbor pass below; other images, audio and linked
+external articles were not implicitly reviewed.
 
 Runtime `53656ba` additionally avoids rechecking the same cycle solely to assemble
 an agent packet within one operation. Every new request still checks current
@@ -419,6 +420,33 @@ provider claims are historical, not newly verified recommendations. The October
 watch's pause was preserved; no account, redemption or media job was started.
 
 The engineering, music and reading Chapters and their Book/Volume include these
-connections. Original image/audio interpretation and 1,344 ordinary saved-photo
-readings remain unfinished, alongside missing chat content and continuing video
-analysis. Current output reconciliation does not establish full source coverage.
+connections. At that preceding checkpoint, 1,344 ordinary saved-photo readings
+remained; the following Harbor checkpoint supersedes that count. Original-media
+interpretation, missing chat content and continuing video analysis remain open.
+Current output reconciliation does not establish full source coverage.
+
+
+## November 15 — recovered Harbor proposal and continued media reading
+
+The Library now retains 2,307 saved-text readings, leaving 1,216 ordinary saved-photo
+items. The October 16 Harbor notification led back to Calder’s complete 474-character
+prompt and a 13,802-character assistant response, both explicitly untruncated.
+The new entry, `narrative:recovered-harbor-shop-202610`, explains Plato’s Prawn Shop,
+a two-dimensional So-Crates shopkeeper, allegories as merchandise and the proposed
+continuity of a role across changing embodiments. It distinguishes Calder’s wording
+from assistant elaboration and does not claim an implemented shop or casting deal.
+
+One Spring Queen original was viewed directly on the existing external store.
+Its cat-and-throne scene, sunflower, crescent and burgundy/gold/purple hierarchy
+now have a concrete visual description. Other original-media understanding remains
+open. Music counts stay at 26 title groups, 19 candidate-matched groups and 33 rows;
+adjacent West Beach captures add timing context without inventing another song.
+
+Video reuse inspection confirmed that the source files match the running owner’s
+configuration pins. The deeper recipe reuses accepted intervals and its own saved
+frame/speech checkpoints. New frame processing decodes and performs OCR without
+looking up older-recipe OCR; the older video-current-native-v1 path explicitly
+recorded speech and scene description as not run. The amount of overlapping OCR
+and avoidable processing cost has not been measured. This is a concrete efficiency
+gap, not evidence that all deeper analysis is duplicate work. No worker restart
+or configuration change was made for this inspection.
