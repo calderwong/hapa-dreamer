@@ -364,16 +364,26 @@ def export(app,payload):
             ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone());app.check_evidence(ev)
             citations.append({k:ev[k] for k in ['id','source_id','native_id','revision','locator','truth','source_time','observed_at']})
         review_history=[r for r in reviews(db) if (r['record']['id'],r['record']['revision']) in included]
-    prose=['Hapa Narrative — private selected editions', 'Local narrative curation does not establish factual verification, canon or native publication.']
-    for r in records:
-        b=r['body'];prose.extend(['\n'+r['title'],r['kind'].replace('_',' ')+' · edition '+str(r['revision'])+' · '+b.get('layer','synthesis / collection')])
-        if b.get('text'):prose.append(b['text'])
-        prose.append('Compression fidelity: '+r['fidelity']['state']+' (separate from local acceptance).')
-        for key in COMMON+ENTRY:
-            if b.get(key):prose.append(key.replace('_',' ').capitalize()+': '+b[key])
-        if b.get('period'):prose.append('Chronology: '+encoded(b['period']))
-        prose.append('Exact citations: '+', '.join(r['source_refs']))
-    return bounded({'schema':'hapa.dreamer.narrative-export.v1','privacy_scope':scope,'selected':selected_refs,
-                    'after':after,'next_cursor':next_cursor,'page_complete':next_cursor is None,
-                    'records':records,'citations':citations,'reviews':review_history,'readable_text':'\n\n'.join(prose),'manifest_digest':digest([records,citations,review_history]),
-                    'scope':'Authorized selected narrative and citation manifests only; no raw source/media, public publication or independent backup.'})
+    # Budget the complete response, including citation locators and readable
+    # prose, not just raw record bodies. Repacking uses already-read data only.
+    for _ in range(max(1,len(records))):
+        refs={ref for r in records for ref in r['source_refs']}
+        pairs={(r['id'],r['revision']) for r in records}
+        page_citations=[c for c in citations if c['id'] in refs]
+        page_reviews=[r for r in review_history if (r['record']['id'],r['record']['revision']) in pairs]
+        prose=['Hapa Narrative — private selected editions', 'Local narrative curation does not establish factual verification, canon or native publication.']
+        for r in records:
+            b=r['body'];prose.extend(['\n'+r['title'],r['kind'].replace('_',' ')+' · edition '+str(r['revision'])+' · '+b.get('layer','synthesis / collection')])
+            if b.get('text'):prose.append(b['text'])
+            prose.append('Compression fidelity: '+r['fidelity']['state']+' (separate from local acceptance).')
+            for key in COMMON+ENTRY:
+                if b.get(key):prose.append(key.replace('_',' ').capitalize()+': '+b[key])
+            if b.get('period'):prose.append('Chronology: '+encoded(b['period']))
+            prose.append('Exact citations: '+', '.join(r['source_refs']))
+        result={'schema':'hapa.dreamer.narrative-export.v1','privacy_scope':scope,'selected':selected_refs,
+                'after':after,'next_cursor':next_cursor,'page_complete':next_cursor is None,
+                'records':records,'citations':page_citations,'reviews':page_reviews,'readable_text':'\n\n'.join(prose),'manifest_digest':digest([records,page_citations,page_reviews]),
+                'scope':'Authorized selected narrative and citation manifests only; no raw source/media, public publication or independent backup.'}
+        if len(encoded(result).encode())<=240*1024:return result
+        if len(records)<=1:return bounded(result)
+        records.pop();next_cursor=after+len(records)

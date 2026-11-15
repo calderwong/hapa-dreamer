@@ -12,6 +12,25 @@ class NarrativeGrowthTests(unittest.TestCase):
     payload=NarrativeTests.payload
     save=NarrativeTests.save
 
+    def test_export_pages_budget_actual_citation_locators_without_losing_tail(self):
+        children=[]
+        for i in range(3):
+            with self.app.store.connect(write=True) as db:
+                ev=dict(db.execute('SELECT * FROM evidence WHERE id=?',(self.ref,)).fetchone())
+                loc=json.loads(ev['locator']);loc['fixture_padding']='x'*90000
+                ev.update(id='ev:large-locator-'+str(i),locator=json.dumps(loc))
+                db.execute('INSERT INTO evidence('+','.join(ev)+') VALUES('+','.join('?' for _ in ev)+')',list(ev.values()))
+            payload=self.payload();payload['source_refs']=[ev['id']]
+            children.append(self.app.save_record(payload,'locator-entry-'+str(i)))
+        root=self.save('chapter',key='locator-chapter',members=[{'id':r['id'],'revision':1} for r in children])
+        refs=[{'id':root['id'],'revision':1}];cursor=0;found=[];pages=0
+        while cursor is not None:
+            result=n.export(self.app,{'privacy_scope':'local-private','records':refs,'after':cursor})
+            self.assertLessEqual(len(n.encoded(result).encode()),240*1024)
+            found.extend(r['id'] for r in result['records']);cursor=result['next_cursor'];pages+=1
+        self.assertGreater(pages,1)
+        self.assertEqual(found,[root['id']]+[r['id'] for r in children])
+
     def test_complete_large_collection_pages_without_loss_or_duplicates(self):
         children=[self.save(key='growth-entry-'+str(i)) for i in range(270)]
         chapter=self.save('chapter',key='growth-chapter',members=[{'id':r['id'],'revision':1} for r in children])
