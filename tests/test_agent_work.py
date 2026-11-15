@@ -44,6 +44,20 @@ class AgentWorkTests(unittest.TestCase):
         with self.assertRaises(Refusal) as e:agent_work.submit(self.app,{**p,'summary':'done','result':{'records':[self.narrative]}},'agent-stale-submit')
         self.assertEqual(e.exception.code,'agent_inputs_changed')
 
+    def test_downstream_context_refresh_does_not_invalidate_claim(self):
+        rid=self.prepare([{'step':9,'action':'author'},{'step':6,'action':'context'}])
+        cycle.advance(self.app,{'run_id':rid,'step':8},'context-test-upstream-ready')
+        claim=agent_work.claim(self.app,{'run_id':rid,'step':9,'worker':'fixture-agent'},'context-test-claim')
+        p={'run_id':rid,'step':9,'worker':'fixture-agent','claim_id':claim['claim_id'],'input_digest':claim['input_digest']}
+        # The real driver can save partial context while Narrative stays open.
+        cycle.advance(self.app,{'run_id':rid,'step':6},'context-during-authorship')
+        pack=agent_work.read(self.app,rid,9)
+        self.assertEqual(pack['input_digest'],p['input_digest'])
+        self.assertIn(6,[x['step'] for x in pack['prior_results']])
+        result=agent_work.submit(self.app,{**p,'summary':'Saved despite a downstream context refresh.',
+            'result':{'records':[self.narrative]}},'agent-context-independent-submit')
+        self.assertEqual(result['agent_state'],'submitted')
+
 
 class AgentBatchTests(unittest.TestCase):
     setUp=CycleTests.setUp

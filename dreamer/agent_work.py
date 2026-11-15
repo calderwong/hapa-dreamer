@@ -169,7 +169,13 @@ def packet(app,db,p):
     phase=u['result'].get('narrative_phase')
     # The work identity changes with its input scope, upstream outputs and phase,
     # not with a worker's notes or claim timestamps.
-    basis={'cycle':r['id'],'manifest':digest(m),'plan':plan,'prior':prior,'phase':phase,
+    # Downstream dashboard/context refreshes describe this work; they are not
+    # inputs to it. Keep them visible in the packet without invalidating a claim
+    # whenever the driver refreshes that description. Use execution order (not
+    # numeric step order: context is step 6 and media is step 7).
+    earlier=set(cycle.ORDER[:cycle.ORDER.index(plan['step'])])
+    upstream=[x for x in prior if x['step'] in earlier]
+    basis={'cycle':r['id'],'manifest':digest(m),'plan':plan,'prior':upstream,'phase':phase,
            'batches':u['result'].get('completed_batches',[])}
     fields=['narrative_proposals'] if phase=='awaiting_proposals' else {'author':['records'],'mine':['mining'],'lore_cards':['bundle']}[plan['action']]
     work=u['result'].get('agent_work')

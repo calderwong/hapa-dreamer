@@ -1,5 +1,20 @@
 # Finite dreaming cycles
 
+## November 15 — stable authoring during downstream refresh
+
+Agent claims bind their admitted source batch, original manifest, phase,
+completed author batches and accepted **earlier** stages in execution order.
+Later dashboard/context results remain visible in the pickup but do not change
+its input identity. This fixes a live failure where refreshing partial context
+(step 6, last in execution order) invalidated a Narrative claim (step 9).
+Actual upstream changes, source permissions, stop controls and revision conflicts
+still require reconciliation. No stale claim is automatically replayed.
+
+Six focused agent-work checks cover real context creation during a claim,
+upstream invalidation, atomic/replayed submission, stop/release and input paging.
+The rejected live submission saved no record; its explicit recovery retained
+the already accepted batch and reused the same source material.
+
 Version 1 · local composition and exact owner-outcome linkage implemented.
 Native operations keep their separate execution contracts; autonomous model
 work remains incomplete. This connects existing domain services in one saved run.
