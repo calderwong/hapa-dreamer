@@ -1,5 +1,22 @@
 # Native media discovery and cultivation
 
+## Full video task continuation — November 15
+
+The retained 27,537-video census now resolves against its actual owning cycle,
+even when a later finite acquisition exists. Media also distinguishes the explicit
+continuing video task from historical processing windows: current saved heartbeat,
+worker actions/waits, processed source hours, frozen scope and isolated failures.
+A stale or exited continuation remains visible; a current pause is never hidden.
+
+The native owner committed eight new windows / 16 source minutes, then received a
+sequencing correction after colliding with the photo worker's shared lock. It now
+waits for the exact Dreamer photo backlog before continuing video analysis in the
+same process. No repeat startup schedule or new Terminal window is used. Earlier
+failed video attempts, source dates and deadlines remain historical data.
+See Raw Library's `docs/VIDEO_TASK_CONTINUATION_20261115.md` for execution, resource
+limits, the multi-day workload estimate and remaining source exclusions. Full
+coverage, cultivation and a successful full/delta dream remain unfinished.
+
 ## Whole unfinished acquisition journal — November 8
 
 In a connected dream, after the current metadata job is complete and released,

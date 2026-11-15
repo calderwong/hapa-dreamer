@@ -279,6 +279,15 @@ async function loadMediaCoverage(container){
  try{const result=await api('/v1/dreamer/media/coverage');state.className='muted';state.textContent='Saved owner records checked '+date(result.observed_at)+'. '+result.scope;
   for(const lane of result.lanes){const p=panel(lane.lane==='stills'?'Photos · original stills':'Videos · original movies');p.append(badge(lane.state));
    if(lane.state==='unavailable'){p.append(el('p','feedback error',lane.reason),jsonDetails('Unavailable source reason',lane));section.append(p);continue;}
+   const task=lane.continuation;
+   if(task){
+    p.append(el('h3','','Continuing the saved video library'),el('p','prose',task.frozen_items.toLocaleString()+' videos in this task · '+task.state.replaceAll('_',' ')),el('p','muted',task.scope),el('p','muted','Last owner heartbeat '+date(task.heartbeat)+'. '+(task.observation_current?'Recent saved observation.':'Observation is stale or the owner has exited.')));
+    if(task.dependency_wait)p.append(el('p','attention',task.dependency_wait));
+    p.append(el('p','prose','Completed analysis is reused. '+task.isolated_failed_items+' reviewed video failures remain isolated; other videos can use those worker slots.'));
+    const rows=Object.entries(lane.progress.lanes||{}).map(([name,work])=>[name.replace('index','Analysis '),work.waiting||work.kind||'Unknown',work.uid||'—']);
+    if(rows.length)p.append(dataTable(['Worker','Current work / wait','Video identity'],rows));
+    p.append(el('p','muted','The task has no automatic expiry. Each processing unit and execution start remains bounded; pause and stop controls still apply.'),jsonDetails('Continuation scope, allocation and historical deadline',task));
+   }
    const c=lane.initial_census,suffix=lane.lane==='stills'?'photos':'videos',whole=lane.extended_census;
    p.append(el('h3','','Initial frozen census'),el('p','prose',c['visible_'+suffix].toLocaleString()+' visible identities · '+c['admitted_'+suffix].toLocaleString()+' admitted additions · '+c['unadmitted_'+suffix].toLocaleString()+' additions left outside that selection'),el('p','muted','Frozen '+date(c.frozen_at)+'. '+c.count_basis));
    if(lane.lane==='stills')p.append(el('p','muted',(c.legacy_verified_visible??'Unknown')+' previously verified visible · '+(c.legacy_unverified_visible??'Unknown')+' previously unverified visible. These are historical census categories, not this cycle’s new index results.'));

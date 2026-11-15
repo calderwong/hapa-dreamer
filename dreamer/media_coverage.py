@@ -2,6 +2,7 @@
 import hashlib
 import json
 import sqlite3
+import time
 from pathlib import Path
 from .media_delivery import configuration, controls
 from .sources import readonly
@@ -146,19 +147,38 @@ def lane_coverage(app, lane):
         ('controls', 'control.json'), ('status', 'status.json'), ('permission', 'access.json'),
         ('recovery', 'evidence-recovery.json'), ('archive_inventory', 'archive-inventory.json')]}
     status = receipts['status'].get('data', {})
+    continuation = None
+    task = status.get('task_continuation')
+    if lane == 'video' and isinstance(task, dict) and task.get('schema') == 'hapa.video-task-continuation.v1' and task.get('cycle') == status.get('owning_cycle'):
+        with readonly(path) as db:
+            owning = db.execute('SELECT config_sha,deadline FROM cycles WHERE id=?', (task['cycle'],)).fetchone()
+            members = db.execute('SELECT count(*) FROM items WHERE cycle=?', (task['cycle'],)).fetchone()[0]
+        if owning and dict(owning) == task.get('original') and members == task.get('frozen_membership', {}).get('count'):
+            heartbeat = status.get('coordinator', {}).get('heartbeat')
+            age = max(0, time.time()-heartbeat) if isinstance(heartbeat, (int,float)) else None
+            continuation = {'cycle': task['cycle'], 'state': status.get('state'), 'error': status.get('error'),
+                'task_expires': task.get('task_expires'), 'original_deadline': owning['deadline'],
+                'frozen_items': members, 'heartbeat': heartbeat, 'observation_age_seconds': age,
+                'observation_current': age is not None and age < 120 and not status.get('coordinator', {}).get('finished'),
+                'isolated_failed_items': len(task.get('isolated_holds', {})),
+                'forecast': task.get('forecast'), 'allocation': task.get('allocation'), 'dependency_wait': status.get('dependency_wait'),
+                'scope': 'Explicit continuation of the frozen video inventory. Earlier deadlines, failed calls and saved analysis remain in history; excluded and newer items remain separate.'}
     # Do not attach an old status body to a newer native cycle.
-    if status.get('cycle', {}).get('id') != cycle['id']:
+    if not continuation and status.get('cycle', {}).get('id') != cycle['id']:
         receipts['status'].pop('data', None)
         receipts['status'].update(state='needs_reconciliation', reason='Saved status belongs to a different or unknown native cycle.')
         status = {}
     controls_data = receipts['controls'].get('data', {})
     holds = []
-    if cycle['deadline_expired']: holds.append({'code': 'deadline_expired', 'reason': 'Unfinished media work is still open. The previous processing window ended; completed backups and analysis are retained. Review the remaining items and owner controls before continuing processing.'})
+    if cycle['deadline_expired'] and not continuation: holds.append({'code': 'deadline_expired', 'reason': 'Unfinished media work is still open. The previous processing window ended; completed backups and analysis are retained. Review the remaining items and owner controls before continuing processing.'})
     for key in ['pause', 'index_paused', 'stop_now']:
         if controls_data.get(key) is True: holds.append({'code': key, 'reason': 'Native ' + key.replace('_', ' ') + ' is set.'})
-    if cycle['error']: holds.append({'code': 'native_cycle_hold', 'reason': cycle['error']})
+    if continuation and continuation['error']: holds.append({'code': 'native_task_hold', 'reason': continuation['error']})
+    elif cycle['error'] and not continuation: holds.append({'code': 'native_cycle_hold', 'reason': cycle['error']})
+    if continuation and not continuation['observation_current']: holds.append({'code':'continuation_observation_not_current','reason':'The saved continuation heartbeat is old or the owner has exited; inspect the existing service before continuing.'})
     if receipts['controls']['state'] != 'observed': holds.append({'code': 'controls_unknown', 'reason': 'Current owner controls could not be read.'})
-    return {'lane': lane, 'state': 'held' if holds else cycle['state'], 'owner': OWNER,
+    return {'lane': lane, 'state': 'held' if holds else continuation['state'] if continuation else cycle['state'], 'owner': OWNER,
+            'continuation': continuation,
             'route': {'journal': str(path), 'journal_identity': binding['identity'],
                       'status': str(folder / 'status.json'), 'control': str(folder / 'control.json'),
                       'permission_receipt': str(folder / 'access.json'),

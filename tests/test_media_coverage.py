@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import sqlite3
+import time
 import unittest
 from unittest.mock import patch
 import test_media_delivery as fixtures
@@ -90,6 +91,26 @@ class CoverageTests(unittest.TestCase):
             db.execute("INSERT INTO cycles VALUES('c2','complete',99,100,'cfg2',NULL,99,?)", (json.dumps(self.census),))
             db.execute("UPDATE calls SET cycle='c2' WHERE id='whole-visible-20261029-1'")
         self.assertEqual(coverage(self.app)['lanes'][1]['extended_census']['state'], 'needs_reconciliation')
+    def test_explicit_continuation_keeps_old_cycle_history_and_current_controls(self):
+        with sqlite3.connect(self.journal) as db:
+            row=db.execute("SELECT config_sha,deadline FROM cycles WHERE id='c1'").fetchone()
+        self.write('control.json', {'pause':False,'index_paused':False})
+        status={'cycle':{'id':'some-later-cycle'},'owning_cycle':'c1','state':'running','error':None,
+                'coordinator':{'heartbeat':time.time()},'semantic_progress':{'assets':4,'planned_us':100,'processed_us':20},
+                'task_continuation':{'schema':'hapa.video-task-continuation.v1','cycle':'c1',
+                    'original':{'config_sha':row[0],'deadline':row[1]},'task_expires':False,
+                    'frozen_membership':{'count':4},'isolated_holds':{}}}
+        self.write('status.json',status)
+        lane=coverage(self.app)['lanes'][1]
+        self.assertEqual(lane['state'],'running')
+        self.assertTrue(lane['cycle']['deadline_expired'])
+        self.assertFalse(lane['continuation']['task_expires'])
+        self.assertEqual(lane['progress']['semantic_progress']['processed_us'],20)
+        self.write('control.json',{'pause':True})
+        self.assertIn('pause',[x['code'] for x in coverage(self.app)['lanes'][1]['holds']])
+        self.write('control.json',{'pause':False})
+        status['coordinator']['heartbeat']=1;self.write('status.json',status)
+        self.assertIn('continuation_observation_not_current',[x['code'] for x in coverage(self.app)['lanes'][1]['holds']])
     def test_missing_and_duplicate_membership_are_explicit(self):
         self.extend()
         self.write('whole-scope/frozen-identifiers.json', {'uuids': ['u1','u1','u3','u4'], 'at':40})

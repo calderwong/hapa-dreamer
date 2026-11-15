@@ -4,6 +4,29 @@ Calder's current objective is a working full dream, then draining its implementa
 board to completion. This supersedes UI-first build order, not requirements 0–11.
 The native `hapa-app-hapa-dreamer` board remains the task authority.
 
+## November 15 execution correction
+
+The historical video queue had stopped at its original deadline; its installed
+launcher continued attempting startup every minute without progress. That loop
+is removed. An explicit continuation reuses the frozen 27,537-video inventory,
+retains original deadlines/configuration/failures, and keeps resource limits and
+bounded starts. Eight new windows / 960 source seconds committed before a clean
+drain and sequencing amendment. Four exact failed assets stay quarantined while
+other videos can use their worker slots.
+
+Photo and video work share the heavy-processing lock. The native coordinator now
+waits on Dreamer's exact existing photo backlog, then continues in the same
+process. The photo request that collided was resumed without resetting its failed
+launch or copying/reprocessing an accepted item. Full video processing is a
+multi-day workload: approximately 659 source hours remain at this checkpoint.
+This is real new execution and a scheduling repair, not full-dream completion.
+
+Current authored media reading remains 1,155 occurrences (1,152 ordinary plus
+three resolved holds). Existing chat pagination/publication is complete for its
+known inventory; 85 clipped messages and 158 attachment placeholders remain
+content-recovery gaps. Complete all required outputs and destination readbacks,
+then run the incremental follow-up before closing DRM-29 or the full-scope parent.
+
 ## What the user must be able to do
 
 Start or continue one dream in the existing app. Dreamer discovers changes across
