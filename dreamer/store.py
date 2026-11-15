@@ -87,8 +87,14 @@ class Store:
                 db.execute('PRAGMA max_page_count=' + str(MAX_DATABASE_BYTES // page_size))
         else:
             db.execute('PRAGMA query_only=ON')
-        deadline = time.monotonic() + 5
-        db.set_progress_handler(lambda: int(time.monotonic() > deadline), 5000)
+        # Bound each SQL statement, not the connection's age. A connection may
+        # legitimately survive source/permission checks between short queries.
+        # Cycle execution retains its separate overall lease/commit reserve.
+        deadline = [time.monotonic() + 5]
+        def statement_started(_statement):
+            deadline[0] = time.monotonic() + 5
+        db.set_trace_callback(statement_started)
+        db.set_progress_handler(lambda: int(time.monotonic() > deadline[0]), 5000)
         try:
             yield db
         finally:
@@ -177,6 +183,8 @@ class Store:
                 db.rollback()
                 if getattr(exc, 'sqlite_errorcode', None) == getattr(sqlite3, 'SQLITE_FULL', 13) or 'database or disk is full' in str(exc):
                     raise Refusal('storage_held', 'This operation exceeds its admitted database allocation; accepted records are unchanged.') from exc
+                if getattr(exc, 'sqlite_errorcode', None) == sqlite3.SQLITE_INTERRUPT:
+                    raise Refusal('query_budget_exceeded', 'A database statement exceeded its execution budget; this transaction was rolled back and earlier accepted work is retained.') from exc
                 raise
             except BaseException:
                 db.rollback()

@@ -35,3 +35,19 @@ recent completion, with hash-pinned paged access to the entire retained history.
 New completion events store the appended completion, not another copy of every
 prior completion. Old event hashes and request receipts remain unchanged. Restart
 reuses SQLite transactions and saved request keys; it does not create a new store.
+
+## SQL execution budgets — November 15
+
+Each database statement retains a five-second execution guard. Time spent on
+source checks or other Python work between statements no longer expires a later
+fast query. The earlier connection-lifetime timer caused `SQLITE_INTERRUPT`
+during real cultivation permission checks; the private request diagnostic
+identified the exact stack. Cycle leases and commit reserves remain separate.
+A timed-out mutation rolls back and returns `query_budget_exceeded`, preserving
+prior accepted records. Two focused checks prove long inter-query gaps are
+allowed and genuinely over-budget SQL still interrupts and rolls back.
+
+Unexpected request failures retain one private `last-request-error.json` with
+exception type, SQLite code and at most sixteen filename/line/function frames.
+It contains no exception message, request body, credential, query string or local
+variable values. The file replaces its previous diagnostic instead of growing.
