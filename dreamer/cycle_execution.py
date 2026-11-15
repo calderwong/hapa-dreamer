@@ -15,7 +15,7 @@ OWNER = 'cycle.execution.owner'
 
 
 def freeze(app, db, step, request):
-    if not isinstance(request, dict) or set(request) - {'run_id', 'preview_id', 'seconds','publish_reading','continue_round'}:
+    if not isinstance(request, dict) or set(request) - {'run_id', 'preview_id', 'seconds','publish_reading','refresh_sources','continue_round'}:
         raise Refusal('invalid_execution', 'Choose an exact capture preview/run or media request.', 400)
     if step == 0:
         if 'continue_round' in request:raise Refusal('invalid_execution','Media population continuation belongs to step 7.',400)
@@ -37,7 +37,8 @@ def freeze(app, db, step, request):
     if kind == 'capture_preview' and r['status'] != 'preview_observed':
         raise Refusal('capture_preview_required', 'Choose a successfully observed capture preview.')
     if type(request.get('continue_round',False)) is not bool:raise Refusal('invalid_execution','Choose whether to continue the saved population.',400)
-    frozen = {'publish_reading':request.get('publish_reading',False),'request': {k:v for k,v in request.items() if k not in {'publish_reading','continue_round'}}, 'input_id': rid, 'input_kind': kind,
+    if type(request.get('refresh_sources',False)) is not bool:raise Refusal('invalid_execution','Choose whether to refresh registered sources.',400)
+    frozen = {'refresh_sources':request.get('refresh_sources',False),'publish_reading':request.get('publish_reading',False),'request': {k:v for k,v in request.items() if k not in {'publish_reading','refresh_sources','continue_round'}}, 'input_id': rid, 'input_kind': kind,
               'input_digest': digest(r['manifest'])}
     if request.get('continue_round'):
         from .cycle_media import freeze as freeze_population
@@ -47,14 +48,15 @@ def freeze(app, db, step, request):
 
 def freeze_current(app, request):
     from . import capture_plan
-    if not isinstance(request,dict) or set(request)-{'source','seconds','publish_reading'}:
+    if not isinstance(request,dict) or set(request)-{'source','seconds','publish_reading','refresh_sources'}:
         raise Refusal('invalid_execution','Choose a registered capture source and execution window.',400)
     source=request.get('source','turns-ledger');seconds=request.get('seconds',600)
     if not isinstance(source,str) or type(seconds) is not int or not 30<=seconds<=1800:
         raise Refusal('invalid_execution','Choose a registered source and 30–1800 second execution window.',400)
     if type(request.get('publish_reading',True)) is not bool:raise Refusal('invalid_execution','Choose whether to publish the reading edition.',400)
+    if type(request.get('refresh_sources',True)) is not bool:raise Refusal('invalid_execution','Choose whether to refresh registered sources.',400)
     owner=capture_plan.configuration(app,source)
-    return {'source':source,'seconds':seconds,'owner_digest':digest(owner),'publish_reading':request.get('publish_reading',True)}
+    return {'source':source,'seconds':seconds,'owner_digest':digest(owner),'refresh_sources':request.get('refresh_sources',True),'publish_reading':request.get('publish_reading',True)}
 
 
 def check_input(db, plan):
@@ -222,7 +224,7 @@ class Coordinator:
             return {'state':'capture_planned','step':0,'preview_id':preview['run_id'],
                     'inventory':preview['manifest']['inventory']}
         with self.app.store.connect() as db:
-            execution=freeze(self.app,db,0,{'preview_id':preview_id,'seconds':config['seconds'],'publish_reading':config.get('publish_reading',False)})
+            execution=freeze(self.app,db,0,{'preview_id':preview_id,'seconds':config['seconds'],'publish_reading':config.get('publish_reading',False),'refresh_sources':config.get('refresh_sources',False)})
         return self.native(run,{**plan,'execution':execution},unit)
 
     def save_native(self, rid, uid, changes, event_key, accepted=False):
@@ -257,7 +259,7 @@ class Coordinator:
                             'capture_issues':receipt.get('issues',[])}
                         self.save_native(rid,unit['id'],changes,'cycle-capture-gaps:'+digest([rid,unit['id'],changes]))
                         return {'state':'held','step':0,**changes}
-                owner = cycle_owners.capture_with_reading(self.app, db, {'id': child_id}) if plan['step']==0 and plan['execution'].get('publish_reading') else cycle_owners.outcome(self.app, db, {'id': child_id})
+                owner = cycle_owners.capture_with_reading(self.app, db, {'id': child_id},plan['execution'].get('refresh_sources',False)) if plan['step']==0 and plan['execution'].get('publish_reading') else cycle_owners.outcome(self.app, db, {'id': child_id})
                 if owner['satisfied'] and not plan['execution'].get('media_population') and not result.get('media_backlog'):
                     changes = {'child_id': child_id, 'outputs': [owner['run']], 'owner_progress': owner,
                                'pending_execution': None, 'reason': owner['reason'],
@@ -275,12 +277,17 @@ class Coordinator:
                     if self.capture.context['run_id'] != child_id:
                         raise Refusal('capture_active', 'Another capture owns the native execution handle.')
                     return {'state': 'waiting_for_owner', 'child_id': child_id, 'reason': 'The same capture is still running; no new process was started.'}
-                reading=None;captured=False
+                reading=None;sources=None;captured=False
                 if child:
                     from .capture_execution import unit as capture_unit
                     with self.app.store.connect() as db:
-                        reading=capture_unit(db,child_id).get('reading');captured=cycle_owners.outcome(self.app,db,{'id':child_id})['satisfied']
-                if child and plan['execution'].get('publish_reading') and captured:
+                        sources=capture_unit(db,child_id).get('source_refresh');reading=capture_unit(db,child_id).get('reading');captured=cycle_owners.outcome(self.app,db,{'id':child_id})['satisfied']
+                if child and plan['execution'].get('refresh_sources') and captured and not (sources and sources.get('state')=='observed' and (sources.get('receipt') or {}).get('status')=='complete'):
+                    if sources and sources.get('reason') in {'operator_stopped','cycle_paused','cycle_cancelled'}:
+                        return {'state':'held','child_id':child_id,'reason':'Source refresh was explicitly stopped; its completed checkpoints are preserved.'}
+                    operation='sources_reconcile' if sources and sources['state'] in {'starting','running','awaiting_receipt'} else 'sources_refresh'
+                    args={'run_id':child_id}
+                elif child and plan['execution'].get('publish_reading') and captured:
                     if reading and reading.get('reason') in {'operator_stopped','cycle_paused','cycle_cancelled'}:
                         return {'state':'held','child_id':child_id,'reason':'Reading publication was explicitly stopped; its saved capture is retained.'}
                     operation='reading_reconcile' if reading and reading['state'] in {'starting','running','awaiting_receipt'} else 'reading_publish'
@@ -331,6 +338,10 @@ class Coordinator:
                 response = self.capture.start(args, owner_key)
             elif operation == 'capture_reconcile':
                 response = self.capture.reconcile(args, owner_key)
+            elif operation == 'sources_refresh':
+                response = self.capture.refresh_sources(args, owner_key)
+            elif operation == 'sources_reconcile':
+                response = self.capture.sources_reconcile(args, owner_key)
             elif operation == 'reading_publish':
                 response = self.capture.publish(args, owner_key)
             elif operation == 'reading_reconcile':
@@ -371,7 +382,7 @@ class Coordinator:
             if not any(x['id']==first for x in outputs):outputs.insert(0,{'type':'run','id':first,'kind':'media_ingest','manifest_digest':plan['execution']['input_digest']})
         self.save_native(rid, unit['id'], {**backlog_changes, 'child_id': child_id, 'outputs': outputs, 'pending_execution': None,
                          'execution_actions': result.get('execution_actions', 0) + 1, 'execution_error': None,
-                         'launched_by_cycle': result.get('launched_by_cycle',False) or operation in {'capture_start','reading_publish'} or operation=='media_advance' and args.get('action')=='dispatch',
+                         'launched_by_cycle': result.get('launched_by_cycle',False) or operation in {'capture_start','reading_publish','sources_refresh'} or operation=='media_advance' and args.get('action')=='dispatch',
                          'origin': 'executed_owner', 'reason': 'Native action ' + operation + ' returned ' + response['state'] + '. Readback must satisfy the stage before it completes.'}, owner_key + ':result')
         return {'state': 'waiting_for_owner', 'child_id': child_id, 'operation': operation,
                 'owner_action': args.get('action'), 'owner_state': response['state']}

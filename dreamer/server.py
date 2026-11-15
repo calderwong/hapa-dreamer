@@ -398,6 +398,10 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/capture/publish':
                     if self.server.execution.child:raise Refusal('execution_active','Finish the current artwork execution before publication.')
                     result=self.server.capture_execution.publish(body,key)
+                elif path=='/v1/dreamer/capture/sources':
+                    if self.server.execution.child:raise Refusal('execution_active','Finish the existing native work before source refresh.')
+                    result=self.server.capture_execution.refresh_sources(body,key)
+                elif path=='/v1/dreamer/capture/sources-reconcile':result=self.server.capture_execution.sources_reconcile(body,key)
                 elif path=='/v1/dreamer/capture/publication-reconcile':result=self.server.capture_execution.publication_reconcile(body,key)
                 elif path=='/v1/dreamer/capture/stop':result=self.server.capture_execution.stop(body,key)
                 elif path=='/v1/dreamer/capture/reconcile':result=self.server.capture_execution.reconcile(body,key)

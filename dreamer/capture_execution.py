@@ -128,6 +128,14 @@ class Execution(OwnedExecution):
         from .reading_publication import reconcile
         return reconcile(self,p,key)
 
+    def refresh_sources(self,p,key):
+        from .source_refresh import start
+        return start(self,p,key)
+
+    def sources_reconcile(self,p,key):
+        from .source_refresh import reconcile
+        return reconcile(self,p,key)
+
     def _message(self,msg):
         if not isinstance(msg,dict):raise ValueError('invalid_capture_message')
         if msg.get('type')=='failure':
@@ -136,6 +144,9 @@ class Execution(OwnedExecution):
             self.failure=code
         elif self.context.get('phase')=='reading' and msg.get('type')=='reading_result':
             if self.result or not isinstance(msg.get('receipt'),dict):raise ValueError('invalid_reading_receipt')
+            self.result=msg['receipt']
+        elif self.context.get('phase')=='sources' and msg.get('type')=='source_refresh_result':
+            if self.result or not isinstance(msg.get('receipt'),dict):raise ValueError('invalid_source_refresh_receipt')
             self.result=msg['receipt']
         elif msg.get('type')=='admitted':
             scope=msg.get('scope',{});m=self.context['manifest']
@@ -155,6 +166,9 @@ class Execution(OwnedExecution):
         else:raise ValueError('invalid_capture_message')
 
     def _change(self,state,extra=None):
+        if self.context.get('phase')=='sources':
+            from .source_refresh import change
+            return change(self,state,extra or {})
         if self.context.get('phase')=='reading':
             from .reading_publication import change
             return change(self,state,extra or {})

@@ -776,3 +776,35 @@ without refetching, repeating research, or creating a replacement citation.
 Focused validation covers citation → author claim → saved Narrative, withdrawal
 of source access, mismatched owner refusal, and existing incremental input/history
 behavior. This integration repair does not complete whole-source Dream acceptance.
+
+
+## Registered local chat refresh — November14
+
+A new current-capture cycle with reading publication now refreshes all registered
+local chat sources on the **same capture execution handle** before publishing.
+The capture detail exposes each source's outcome and continuation/stop/readback.
+API: POST `/v1/dreamer/capture/sources` with `run_id` and optional `seconds`;
+POST `/capture/sources-reconcile` reads a lost terminal acknowledgement without
+repeating work. CLI: `capture-sources` / `capture-sources-reconcile` use the
+existing foreground server. Explicit capture requests can set `refresh_sources`.
+Existing frozen manifests and Codex capture receipts are preserved.
+
+The Ledger owns import, deduplication and checkpoints. One native refresh request
+retains exact source registration/decision identities; continuation skips sources
+already captured. Each source gets a bounded share of the execution window so a
+large Codex tail cannot starve later sources. Errors remain source-specific. Two
+windows with no committed progress stop continuation until the cause changes.
+Execution windows do not expire the user's task. A new delta uses a new capture.
+
+The worker has no children, network, GUI or scheduler. The existing parent owns
+its pipes, inherited lifetime lock, deadline, stop and reaping. SQL connections
+receive a page ceiling and a parent/deadline progress guard. Shared native storage
+includes main state and Bionic snapshot state:128GiB whole owner,12GiB growth for
+this saved refresh,4GiB main-DB growth and3GiB reserved for bounded snapshot/journal
+work. The first budget persists across continuation; no per-attempt reset or media
+copy is introduced. The periodic size check is within the finite worker, not a
+new background watcher.
+
+This covers registered **local** exports/stores. It does not acquire remote-only
+ChatGPT messages or opaque/unavailable harness data, complete semantic cultivation,
+or declare a full dream finished. Those required gaps remain open.

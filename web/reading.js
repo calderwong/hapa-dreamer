@@ -172,6 +172,15 @@ function captureExecutionNodes(run){
   }
   rows.push(section);
  }
+ const sources=u.source_refresh||{},sr=sources.receipt||{},sourcePanel=panel('Registered chat sources');
+ sourcePanel.append(el('p','prose','Refresh every registered local source through its existing importer: Codex, ChatGPT exports, Pi, Bionic, Hermes, Grok and Windsurf. Finished source checkpoints are reused on continuation. Remote-only chats still need their acquisition route.'),badge(sources.state||'Not run'));
+ const list=el('div','collection');for(const item of sr.sources||[]){const row=el('div','card-foot');row.append(el('strong','',item.source_id.replace('source:','')),el('span','',item.status.replaceAll('_',' ')),el('p','muted',item.error_code|| (item.reused?'Reused completed source checkpoint':'')));list.append(row);}sourcePanel.append(list);
+ if(Number.isInteger(sr.added_messages))sourcePanel.append(readout('New messages in this execution window',sr.added_messages.toLocaleString()));
+ if(sources.reason)sourcePanel.append(el('p','attention',sources.reason));
+ if(['starting','running'].includes(sources.state))sourcePanel.append(button('Stop source refresh',()=>captureAction('stop',{run_id:run.id}),true));
+ if(['starting','running','awaiting_receipt'].includes(sources.state))sourcePanel.append(button('Read back source refresh after worker exit',()=>captureAction('sources-reconcile',{run_id:run.id}),true));
+ else if(sr.status!=='complete')sourcePanel.append(button('Refresh registered sources',()=>captureAction('sources',{run_id:run.id,seconds:900})));
+ rows.push(sourcePanel);
  rows.push(jsonDetails('Capture allocation and exact native receipt',u));return rows;
 }
 async function loadCaptureExecution(container){
