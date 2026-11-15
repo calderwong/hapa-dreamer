@@ -8,8 +8,8 @@ copied, played, modified or merged. These are title/duration candidates, not
 confirmed recording identities or ownership determinations. The source contains
 multiple versions of some songs; absence here does not prove absence elsewhere.
 
-Twenty-five complete Calder-labeled title groups have been identified in the reviewed media.
-Eighteen have title candidates (32 rows); seven have no exact-name row.
+Twenty-six complete Calder-labeled title groups have been identified in the reviewed media.
+Nineteen have title candidates (33 rows); seven have no exact-name row.
 Straight/curly apostrophes are treated as display variants for title grouping.
 Five newly connected titles are Heróyam Sláva, Emma’s Update, Sea Lion’s Breath,
 Whatever It Is and on your left tonight. These are not audio-identity proofs.
@@ -45,6 +45,7 @@ footer. Earlier editions retain that error and this correction.
 | Sea Lion’s Breath | `a3952912-85ec-483b-88c4-d6fa9f255a31` (142.12 s) | Shelf shows 2:22; native title uses a straight apostrophe. |
 | Whatever It Is | `77fbe70d-e1cd-4af0-9c95-b6d5becc8526` (176.32 s) | Shelf shows 2:56. |
 | on your left tonight | `4049f3ce-068f-46f4-8561-3946af6ad49a` (246.04 s) | Shelf shows 4:06. |
+| Foreign Hawties | `8530e289-42ee-4a95-93ee-c6d2206ce672` (195.4 s) | IMG_1579 displays 0:02 plus 3:14; a compatible duration clue, not audio identity. Newly added title group. |
 | For the Throat | `0f46355c-2ced-4c73-9a61-36b418e777d8` (194 s); `3f9a3fd5-1536-4c39-a0fd-8379a236cc37` (195 s); `b038610e-9dce-4e4f-a9c7-d5b77af42ff6` (187 s); `253247b8-caac-4c26-9a9b-463b7ccf59ce` (182.76 s) | Adjacent 3:02/3:03 displays favor the 182.76 s candidate; no recording identity or protocol relationship is inferred. |
 
 This closes the previously unperformed title lookup, not the missing audio/source-identity work. The exact read-only candidate list is retained in the Dreamer working evidence.
@@ -66,13 +67,26 @@ The same native video coordinator, PID 91318, moved from waiting for Photos to
 running four semantic lanes and committed additional source windows. No native
 relaunch or new GUI window was needed.
 
-**1,667 saved-text dispositions** are now accepted, ordinary 0–1663 plus three
+**1,923 saved-text dispositions** are now accepted, ordinary 0–1919 plus three
 recovered holds. New synthesis joins adjacent report pages, follows corrections,
 qualifies restoration versus usable capability, and connects another song title
-with native candidates. Repeated third-party Cards remain linked occurrences.
-No original image, audio or linked external article was implicitly reviewed.
+with native candidates. The next 128 readings distinguish satire from reporting,
+join conflicting system-control explanations and retain repeated Photos identities
+without counting independent corroboration. Foreign Hawties raises the reviewed
+inventory to 26 title groups; an initial mistaken existing-group assumption is
+corrected in the retained record history. Repeated third-party Cards remain linked occurrences.
+The later128readings add Italian agreement/shopping lessons, song-version and
+creation-date clues, and specific security/visualization research questions. Another
+1,600ordinary saved-photo readings remain. No original image, audio or linked
+external article was implicitly reviewed.
 
-Runtime `3e61ccf` fixes two observed execution defects: downstream context refreshes
+Runtime `53656ba` additionally avoids rechecking the same cycle solely to assemble
+an agent packet within one operation. Every new request still checks current
+access. Seven focused agent checks passed and live batches succeeded. Four-batch
+response spans fell from about 80–89 seconds to 60 seconds in this continuation;
+this is a local observation, not a controlled general benchmark.
+
+The preceding `3e61ccf` fixes two observed execution defects: downstream context refreshes
 no longer invalidate unchanged author inputs, and the five-second SQL guard now
 applies per statement rather than expiring an entire connection during source
 checks. The native task, request identities and accepted outputs were retained.
