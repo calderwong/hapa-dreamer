@@ -1,5 +1,17 @@
 # Finite dreaming cycles
 
+## November 15 — reuse checked state while assembling agent packets
+
+Agent claim, checkpoint, input admission and submission previously loaded and
+checked the entire cycle, then repeated that traversal solely to assemble the
+packet in the same operation. They now pass the just-checked state into packet
+assembly. Nothing is cached across requests, transactions or mutations; the next
+operation still checks current source access, stops and upstream revisions.
+Submission's domain commit retains its own validation. This reduces redundant
+work as the retained history grows without skipping older source restrictions.
+Seven focused agent tests cover replay, rollback, pauses, upstream changes,
+downstream refresh, paged history and renewed access checks on the next request.
+
 ## November 15 — stable authoring during downstream refresh
 
 Agent claims bind their admitted source batch, original manifest, phase,

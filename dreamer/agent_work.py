@@ -34,7 +34,7 @@ def inputs(app, p, key, _db=None):
         raise Refusal('invalid_agent_inputs', 'Attach 1–64 distinct saved citations and up to16 exact goals per reading batch.', 400)
     def save(db):
         r,us,plan,u=load(app,db,p)
-        if plan['action'] != 'author' or not packet(app,db,p)['ready']:
+        if plan['action'] != 'author' or not packet(app,db,p,_loaded=(r,us,plan,u))['ready']:
             raise Refusal('agent_inputs_not_ready', 'Attach fresh inputs to a ready, unfinished author stage.')
         if u['result'].get('agent_work',{}).get('state')=='claimed':
             raise Refusal('agent_work_owned', 'Release the existing claim before changing its reading inputs.')
@@ -96,7 +96,7 @@ def media_inputs(app, p, key):
         for prior in u['result'].get('input_batches', []):
             if prior.get('media_batch') == identity:
                 existing = True
-        if not existing and (plan['action'] != 'author' or not packet(app,db,p)['ready'] or u['result'].get('agent_work',{}).get('state') == 'claimed'):
+        if not existing and (plan['action'] != 'author' or not packet(app,db,p,_loaded=(r,us,plan,u))['ready'] or u['result'].get('agent_work',{}).get('state') == 'claimed'):
             raise Refusal('agent_inputs_not_ready', 'Attach media to a ready author stage with no active claim.')
     if existing:
         def select(db):
@@ -159,8 +159,12 @@ def load(app,db,p):
     return run,us,plan,u
 
 
-def packet(app,db,p):
-    r,us,plan,u=load(app,db,p);m=context(r['manifest'],u);evidence=[]
+def packet(app,db,p,*,_loaded=None):
+    # Internal callers have just loaded and permission-checked this exact state
+    # on the same connection. Reuse it only while assembling this packet; never
+    # retain a permission result across requests, transactions or mutations.
+    r,us,plan,u=load(app,db,p) if _loaded is None else _loaded
+    m=context(r['manifest'],u);evidence=[]
     for eid in m['source_refs']:
         ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(eid,)).fetchone())
         evidence.append({k:ev[k] for k in ('id','source_id','native_id','revision','kind','title','source_time','truth')})
@@ -227,7 +231,7 @@ def save_unit(db,rid,u):
 def claim(app,p,key):
     worker=required_text(p,'worker',200)
     def take(db):
-        r,us,plan,u=load(app,db,p);pack=packet(app,db,p)
+        r,us,plan,u=load(app,db,p);pack=packet(app,db,p,_loaded=(r,us,plan,u))
         if not pack['ready']:raise Refusal('agent_work_not_ready','Resolve the stage dependencies or cycle stop before pickup.')
         old=u['result'].get('agent_work')
         if old and old['state']=='claimed':
@@ -251,7 +255,7 @@ def update(app,p,key,action):
             work.update(state='released',reason=required_text(p,'reason',2000),updated_at=now())
             save_unit(db,r['id'],u);result={'ok':True,'state':'released','claim_id':work['id']}
         else:
-            pack=packet(app,db,p)
+            pack=packet(app,db,p,_loaded=(r,us,plan,u))
             if not pack['ready']:raise Refusal('agent_work_not_ready','The cycle is stopped or the stage cannot accept work.')
             if p.get('input_digest')!=work['input_digest'] or pack['input_digest']!=work['input_digest']:
                 raise Refusal('agent_inputs_changed','Inspect changed inputs and explicitly release/reclaim before submission.')

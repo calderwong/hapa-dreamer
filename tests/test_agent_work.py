@@ -44,6 +44,23 @@ class AgentWorkTests(unittest.TestCase):
         with self.assertRaises(Refusal) as e:agent_work.submit(self.app,{**p,'summary':'done','result':{'records':[self.narrative]}},'agent-stale-submit')
         self.assertEqual(e.exception.code,'agent_inputs_changed')
 
+    def test_packet_reuses_check_within_operation_but_next_request_checks_again(self):
+        rid=self.prepare([{'step':9,'action':'author'}])
+        query={'run_id':rid,'step':9,'worker':'fixture-agent'}
+        with patch.object(cycle,'permission',wraps=cycle.permission) as checks:
+            claim=agent_work.claim(self.app,query,'one-check-claim')
+            self.assertEqual(checks.call_count,1)
+        payload={**query,'claim_id':claim['claim_id'],'input_digest':claim['input_digest'],
+                 'summary':'Reading complete; writing the result.'}
+        with patch.object(cycle,'permission',wraps=cycle.permission) as checks:
+            agent_work.checkpoint(self.app,payload,'one-check-checkpoint')
+            self.assertEqual(checks.call_count,1)
+        # Nothing is cached across requests, including native access changes.
+        with patch.object(cycle,'permission',side_effect=Refusal('restricted','Changed owner access.')):
+            with self.assertRaises(Refusal) as error:
+                agent_work.checkpoint(self.app,payload,'changed-owner-access')
+            self.assertEqual(error.exception.code,'restricted')
+
     def test_downstream_context_refresh_does_not_invalidate_claim(self):
         rid=self.prepare([{'step':9,'action':'author'},{'step':6,'action':'context'}])
         cycle.advance(self.app,{'run_id':rid,'step':8},'context-test-upstream-ready')
