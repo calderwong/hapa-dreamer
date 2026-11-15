@@ -1,5 +1,51 @@
 # Hapa now — selected ecosystem assessment
 
+## November 14 continuation — current execution and content
+
+Observed November 15 UTC / November 14 Pacific. This supersedes the older
+Dreamer execution counts below, not their dated repository findings. Source:
+existing cycle `cycle:986a9cbe0237c384cf6dbddb`, its owner receipts and the
+native Dreamer board. This is an attributed execution assessment, not a fleet
+runtime certification or a claim that the full MVP is complete.
+
+- All seven registered local chat source groups completed through one native
+  refresh, adding 37,662 messages. The repaired routes include Hermes binary
+  metadata and Codex append-only growth during capture.
+- Connected ChatGPT inventory contains 655 active chats. 299 unchanged chats
+  reuse their retained export; 260 changed chats have complete pagination and
+  96 remain. The connector has again returned a rate limit, without a reset time.
+  Pagination does not imply complete long messages or attachment contents.
+- Reading edition `reading:f794f76817e3ee2890753a39c7a87941` is verified at
+  corpus watermark 252,711: 7,255 conversations, 272,574 selected placements,
+  17,259 provisional Turns and 20,733 segments. This is one selected reading
+  edition, not raw unique-message inventory, today's activity, or all ChatGPT.
+  Later retained inbox pages are the next delta; older editions remain saved.
+- The ordinary committed media cursor is 1,288, plus three originally
+  held identities now resolved, within the saved 3,523-item target. Acquisition
+  continues from that cursor. The wider 311,048-still / 27,538-video census is
+  separate and has not been declared fully processed.
+- There are 515 saved-text media dispositions: 512 ordinary occurrences and
+  three recovered holds. Three existing thematic Chapters are edition 5;
+  their Book and Volume are edition 8. They connect memory compression,
+  language practice, repeated listening, report lineage and human context.
+  Fifteen candidate song-title labels remain distinct from verified recordings.
+- IMG_1333's publication failure was repaired using the identical retained
+  external original, asset and Photos edition. Seven successful peers and the
+  failed attempt were preserved. The retained PNG matches the original manifest;
+  the exact stat-field change that triggered the historical failure was not
+  logged. The qualified publisher now rechecks exact bytes on ctime-only changes.
+- Dreamer 08e417b is running under one managed service, with the existing driver
+  resumed. No Terminal or browser windows were created. Explicit publication
+  now includes inbox-only imports without recapturing accepted source work.
+
+The next useful work is the remaining source acquisition and cultivation,
+followed by exact destination readback and final context. The local-source
+refresh and repaired media batch are completed components. They do not close
+whole-source coverage, all twelve stages or the full/delta MVP acceptance.
+The existing Waystation Keeper/Measurewright Cards remain useful; this update
+creates no duplicate Card merely to count another output. Artwork, fleet
+publication and independent media protection retain their separate states.
+
 Observed November 5, 2026 Pacific. Author: Codex /root, Dreamer build chat
 01a1a7e5-adcb-7a70-adca-47684a4f1583. This is an attributed assessment of selected
 sources and retained acceptance receipts, not a fresh fleet health probe or
