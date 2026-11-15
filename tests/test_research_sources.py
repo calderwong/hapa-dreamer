@@ -44,6 +44,38 @@ class ExternalResearchTests(unittest.TestCase):
             with self.assertRaises(Refusal):research.cite(self.app,{**p,'citation':{**p['citation'],'content':'Later content.'}},'after-expiry')
         self.assertEqual(before,self.app.store.verify_history());self.assertEqual(Dreamer(self.data).evidence_detail(saved['id'])['excerpt'],p['citation']['content'])
         self.assertEqual(self.app.run(c['run_id'])['research_telemetry']['charged_seconds'],300)
+
+    def test_retained_research_flows_into_authoring_without_native_registration(self):
+        from dreamer import cycle,agent_work
+        c=self.start();saved=research.cite(self.app,self.citation(c),'author-citation')
+        rid=cycle.prepare(self.app,{'purpose':'Use recovered research in a chapter',
+            'sources':['source'],'source_refs':[self.ref],
+            'stages':[{'step':9,'action':'author'}]},'research-author-cycle')['run_id']
+        selection={'run_id':rid,'step':9,'source_refs':[saved['id']],
+            'reason':'Synthesize retained research.','scope':'Exact saved observation; no new network work.'}
+        batch=agent_work.inputs(self.app,selection,'research-author-input')
+        self.assertEqual(batch['batch']['sources'][0]['kind'],'external_research')
+        claim=agent_work.claim(self.app,{'run_id':rid,'step':9,'worker':'Fixture author'},'research-author-claim')
+        result=agent_work.submit(self.app,{'run_id':rid,'step':9,'worker':'Fixture author',
+            'claim_id':claim['claim_id'],'input_digest':claim['input_digest'],
+            'summary':'Research is readable in Narrative.','result':{'records':[{
+                'kind':'narrative_entry','title':'A bounded input','source_refs':[saved['id']],
+                'body':{'text':'The retained specification describes a bounded input.','layer':'interpretive'}}],
+                'finish_stage':False,'finish_input':True,'remaining_work':'Other sources remain.'}},'research-author-submit')
+        self.assertEqual(self.app.record(result['outputs'][0]['id'])['source_refs'],[saved['id']])
+        with self.app.store.connect(write=True) as db:
+            db.execute('UPDATE evidence SET restricted=1 WHERE id=?',(saved['id'],))
+        with self.assertRaises(Refusal):agent_work.read(self.app,rid,9)
+
+    def test_research_authoring_refuses_mismatched_owner(self):
+        from dreamer import cycle,agent_work
+        c=self.start();saved=research.cite(self.app,self.citation(c),'wrong-owner-citation')
+        rid=cycle.prepare(self.app,{'purpose':'Research reuse','sources':['source'],
+            'source_refs':[self.ref],'stages':[{'step':9,'action':'author'}]},'wrong-owner-cycle')['run_id']
+        with self.app.store.connect(write=True) as db:
+            db.execute('UPDATE evidence SET source_id=? WHERE id=?',('external:wrong-owner',saved['id']))
+        with self.assertRaises(Refusal):agent_work.inputs(self.app,{'run_id':rid,'step':9,
+            'source_refs':[saved['id']],'reason':'Reuse','scope':'Saved evidence'},'wrong-owner-input')
     def test_revision_and_retraction_preserve_exact_prior_observation(self):
         c=self.start();p=self.citation(c);a=research.cite(self.app,p,'original');p['citation'].update(availability='retracted',content_kind='metadata_only',content='The publisher marks this specification retracted.')
         b=research.cite(self.app,p,'retracted');self.assertNotEqual(a['id'],b['id']);self.assertEqual(self.app.evidence_detail(a['id'])['locator']['availability'],'available')

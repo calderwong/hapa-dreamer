@@ -42,8 +42,18 @@ def inputs(app, p, key, _db=None):
         for ref in refs:
             ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone());app.check_evidence(ev)
             sid=ev['source_id']
-            if sid not in app.sources.config:raise Refusal('source_unavailable','The cited source is no longer registered.')
             source=unpack(db.execute('SELECT * FROM sources WHERE id=?',(sid,)).fetchone())
+            if ev['kind']=='external_research':
+                # Research retains its own immutable observations, rather than
+                # adding a fetchable URL to the registered native source routes.
+                from . import research, research_sources
+                owner=research.load(db,ev['locator'].get('research_run'))
+                if (not source or source['kind']!=research_sources.KIND or
+                        sid!='external:'+owner['id'] or
+                        not research_sources.admitted(ev,owner['manifest'])):
+                    raise Refusal('source_unavailable','The retained citation does not match its research owner.')
+            elif sid not in app.sources.config:
+                raise Refusal('source_unavailable','The cited source is no longer registered.')
             if not source:raise Refusal('source_unavailable','Refresh the registered source before attaching its evidence.')
             sources[sid]={k:source[k] for k in ('id','kind','status','watermark','observed_at')}
         pinned=[cycle.record_ref(app,db,g,{'goal'}) for g in goals]

@@ -762,3 +762,17 @@ verified retained-byte hashes. Missing/changed data refuses without a download
 fallback. This is not a new PhotoKit byte export; normal revision requests still
 recheck exported bytes. The reviewed repair has its own request/attempt receipt
 and never resets the failed historical worker.
+
+## Research citations in subsequent authoring — November 14
+
+An author stage can attach retained `external_research` evidence from Dreamer's
+research collector through the existing `agent-work/inputs` operation. The input
+is bound to its saved research owner, frozen brief and source policy; it is not
+registered as a new native reader or live URL. Source restrictions still apply,
+and the packet carries the exact saved observation and expansion route. This
+repairs the demonstrated research → Chapter handoff failure (`source_unavailable`)
+without refetching, repeating research, or creating a replacement citation.
+
+Focused validation covers citation → author claim → saved Narrative, withdrawal
+of source access, mismatched owner refusal, and existing incremental input/history
+behavior. This integration repair does not complete whole-source Dream acceptance.
