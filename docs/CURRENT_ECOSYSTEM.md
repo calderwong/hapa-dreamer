@@ -67,7 +67,7 @@ The same native video coordinator, PID 91318, moved from waiting for Photos to
 running four semantic lanes and committed additional source windows. No native
 relaunch or new GUI window was needed.
 
-**2,307 saved-text dispositions** are now accepted, ordinary 0–2303 plus three
+**2,435 saved-text dispositions** are now accepted, ordinary 0–2431 plus three
 recovered holds. New synthesis joins adjacent report pages, follows corrections,
 qualifies restoration versus usable capability, and connects another song title
 with native candidates. The next 128 readings distinguish satire from reporting,
@@ -77,7 +77,7 @@ inventory to 26 title groups; an initial mistaken existing-group assumption is
 corrected in the retained record history. Repeated third-party Cards remain linked occurrences.
 The later 128 readings add Italian agreement/shopping lessons, song-version and
 creation-date clues, and specific security/visualization research questions. Another
-1,216 ordinary saved-photo readings remain. One named Spring Queen original was
+1,088 ordinary saved-photo readings remain. One named Spring Queen original was
 inspected directly in the later Harbor pass below; other images, audio and linked
 external articles were not implicitly reviewed.
 
@@ -450,3 +450,39 @@ recorded speech and scene description as not run. The amount of overlapping OCR
 and avoidable processing cost has not been measured. This is a concrete efficiency
 gap, not evidence that all deeper analysis is duplicate work. No worker restart
 or configuration change was made for this inspection.
+
+## November 15 — useful outcomes and precise history
+
+The Library now has **2,435 authored saved-text readings**: 2,432 ordinary
+occurrences plus three recovered holds. **1,088 ordinary readings remain**.
+The next 128 readings are integrated into the existing engineering, music and
+reading Chapters and their Book/Volume. They connect outcome-based delegation
+with a useful searchable catalog, distinguish timestamp precision from causal
+explanation, and separate song creation labels from listening dates. Repeated
+song shelves add occurrence history without increasing the existing 26-title,
+19-matched-group, 33-native-candidate inventory.
+
+The October 21 Image Prompting Watch correction remains unrecovered in the
+searched Ledger. Later reports under the same title begin November 3; they were
+located, not substituted for the missing October source. A historical quotation
+dated 2006 and a visible unsent reply also preserve event date and publication
+state rather than silently taking the 2026 screenshot date as their meaning.
+Original-image/audio interpretation, missing chat content and full/delta dream
+acceptance remain unfinished.
+
+Video efficiency evidence is now more specific. Four recent retained two-minute
+units contained 20 sampled frames each. OCR took approximately 11.2–12.0% of
+their recorded analysis-session time; separate transcription/source verification
+is outside that denominator. None of those four current asset identities had
+another analysis recipe recorded. This small observational sample does not
+establish corpus-wide reuse, content duplication under other identities, or a
+predicted speedup. It does not justify interrupting the productive worker to add
+an unproven cache. Cross-recipe OCR reuse remains a concrete possible improvement
+where exact source/frame/transform correspondence can be established.
+
+The same native video process (PID91318) was verified alive without restart.
+At the dated checkpoint, saved semantic coverage was 913,728,997,315 microseconds
+(about 254 source hours) across 8,058 planned assets. The 502-hour current plan
+is not the full roughly 901-hour historical inventory. The historical owner’s
+old deadline record and the newer one-video acquisition record are retained;
+neither replaces the continuing worker’s running state. Accepted work is reused.
