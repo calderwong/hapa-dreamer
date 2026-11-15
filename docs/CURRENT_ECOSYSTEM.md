@@ -67,7 +67,7 @@ The same native video coordinator, PID 91318, moved from waiting for Photos to
 running four semantic lanes and committed additional source windows. No native
 relaunch or new GUI window was needed.
 
-**1,923 saved-text dispositions** are now accepted, ordinary 0–1919 plus three
+**2,051 saved-text dispositions** are now accepted, ordinary 0–2047 plus three
 recovered holds. New synthesis joins adjacent report pages, follows corrections,
 qualifies restoration versus usable capability, and connects another song title
 with native candidates. The next 128 readings distinguish satire from reporting,
@@ -75,9 +75,9 @@ join conflicting system-control explanations and retain repeated Photos identiti
 without counting independent corroboration. Foreign Hawties raises the reviewed
 inventory to 26 title groups; an initial mistaken existing-group assumption is
 corrected in the retained record history. Repeated third-party Cards remain linked occurrences.
-The later128readings add Italian agreement/shopping lessons, song-version and
+The later 128 readings add Italian agreement/shopping lessons, song-version and
 creation-date clues, and specific security/visualization research questions. Another
-1,600ordinary saved-photo readings remain. No original image, audio or linked
+1,472 ordinary saved-photo readings remain. No original image, audio or linked
 external article was implicitly reviewed.
 
 Runtime `53656ba` additionally avoids rechecking the same cycle solely to assemble
@@ -382,3 +382,22 @@ The browser route for recovering clipped ChatGPT endings is currently unavailabl
 the existing source tab is listed, but browser control cannot attach to it. No
 new tab/window or repeated download was launched. The 85 clipped bodies and 158
 attachment placeholders remain open; the completed 655-chat pagination is reused.
+
+## November 15 — recover the substance behind a notification
+
+Another 128 saved-text readings are accepted. The Asherah notification resolves
+to its indexed human question and complete 17,744-character assistant answer.
+A new Library entry attaches the question and both exact answer passages. The
+account distinguishes evidence chronology, story sequence, damaged transitions
+and competing interpretations. Its unresolved bibliography remains visible; this
+is recovered conversation content, not independent historical verification.
+The Veinmasked Armada notification remains an unresolved artifact lead; its
+claimed 204 Cards are not counted as recovered Cards. The music inventory stays
+at 26 title groups, 19 candidate-matched groups and 33 native candidate records.
+
+Video indexing has distinct layers. Existing originals and accepted intervals
+are reused. The continuing October 29 deep-analysis recipe adds six-second
+visual samples, transcription, sound descriptions and summaries. Older partial
+indexing is not equivalent to this coverage; cross-recipe OCR reuse has not
+been established. The historical video backlog remains unfinished alongside
+the update dream, and its processing percentage is not overall dream progress.
