@@ -23,6 +23,11 @@ async function loadCaptureStatus(container){
   else p.append(el('p','muted','Reading-publication receipt: not recorded by this historical capture. This does not establish current reading freshness.'));
   if(r.recovery)p.append(captureRecoveryPanel(r.recovery,r.source_id));
   for(const source of refresh.sources||[])p.append(el('p','',source.source_id+' · '+source.status+(source.error_code?' · '+source.error_code:'')));
+  if(r.chatgpt_connector){const c=r.chatgpt_connector,i=c.import||{},g=el('div','grid');
+   p.append(el('h3','','Connected ChatGPT history'));
+   for(const [label,value] of [['Known conversations',c.known_threads],['Unchanged conversations reused',c.unchanged_threads],['Changed conversations captured',c.captured_threads],['Still awaiting capture',c.pending_threads],['Clipped messages still needing full text',Math.max(0,(i.clipped_messages||0)-(i.clipped_recovered_from_existing||0))],['Attachment placeholders, contents not captured',i.attachment_placeholders]])g.append(readout(label,Number.isInteger(value)?value.toLocaleString():'Unknown'));
+   p.append(g,badge(c.acquisition_state.replaceAll('_',' ')),el('p','muted',c.scope+' Checked '+date(c.observed_at)));
+  }
   if(r.unavailable_tables.length)p.append(el('p','', 'Unavailable telemetry: '+r.unavailable_tables.join(', ')));
   p.append(el('p','muted','Opening this view reads saved receipts. Preview new scope explicitly checks the native planner; it does not start capture.'),jsonDetails('Exact capture receipts and coverage',r));
   await loadCapturePreview(p);

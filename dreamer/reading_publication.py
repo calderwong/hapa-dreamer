@@ -6,6 +6,12 @@ from .sources import readonly
 from .store import Refusal,digest,encoded,now
 
 
+def source_watermark(unit):
+    receipt=(unit.get('source_refresh') or {}).get('receipt') or {}
+    value=receipt.get('source_watermark',(receipt.get('text_weights') or {}).get('message_watermark',0))
+    return value if type(value) is int and value>=0 else 0
+
+
 def native_receipt(m, publication):
     """Read the exact native publication journal and verify its retained edition."""
     with readonly(m['owner']['database']) as db:
@@ -63,9 +69,15 @@ def start(execution,p,key):
                 raise Refusal('capture_incomplete','Complete and read back capture before publishing its reading edition.')
             target=(receipt.get('publication') or (receipt.get('reading_publication') or {}).get('receipt') or {}).get('source_watermark')
             if type(target) is not int:raise Refusal('capture_watermark_missing','The capture has no saved publication watermark.')
+            target=max(target,source_watermark(u))
             previous=u.get('reading') or {}
             if previous.get('state') in {'starting','running','awaiting_receipt'}:raise Refusal('reading_reconcile_required','Read back the previous publication before another attempt.')
-            if previous.get('state')=='observed':raise Refusal('reading_complete','This capture already has a verified reading publication.')
+            if previous.get('state')=='observed':
+                if (previous.get('receipt') or {}).get('source_watermark',0)>=target:
+                    raise Refusal('reading_complete','This capture already has a verified reading publication.')
+                # A later source refresh is new work. Prior editions and their
+                # attempt history remain in the append-only publication events.
+                previous={}
             if previous.get('attempts',0)>=2:raise Refusal('reading_retry_limit','Two publication attempts did not finish; correct the cause before more execution.')
             publication={'key':key,'state':'starting','target_watermark':target,'owner':owner,
                 'native_key':previous.get('native_key') or 'dreamer-reading:'+digest([rid,target]),

@@ -47,6 +47,19 @@ def native_read(m,app=None):
             'reading_publication':{'seq':publication['seq'],'kind':publication['kind'],'recorded_at':publication['recorded_at'],'receipt':json.loads(publication['payload_json'])} if publication else None}
 
 class Execution(OwnedExecution):
+    def _cleanup(self):
+        # Capture, source refresh and reading publication workers create no
+        # children. Reap an exited worker directly; signaling its vanished
+        # process group can fail under host permissions and lose its receipt.
+        child=self.child
+        if child and child.poll() is not None:
+            child.wait()
+            for stream in (child.stdin,child.stdout,child.stderr):
+                if stream:stream.close()
+            self.child=None
+            return
+        super()._cleanup()
+
     # Reuse bounded pipe polling, signal escalation and child reaping. No second
     # scheduler/thread/store is introduced; native bulk owns data and cursors.
     def _lock(self):

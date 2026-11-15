@@ -12,6 +12,22 @@ class PublicationTests(unittest.TestCase):
     spawn=fixture.CaptureExecutionTests.spawn
     finish=fixture.CaptureExecutionTests.finish
 
+    def test_later_source_refresh_requires_new_reading_target(self):
+        capture=self.captured()
+        with self.reading_child():self.worker.publish({'run_id':capture},'first-reading')
+        self.finish()
+        old=self.app.run(capture)['units'][0]['result']['reading']['native_key']
+        with self.app.store.connect(write=True) as db:
+            u=ce.unit(db,capture);u['source_refresh']={'state':'observed','receipt':{'status':'complete','text_weights':{'message_watermark':9}}}
+            db.execute('UPDATE units SET result=? WHERE run_id=?',(encoded(u),capture))
+        with self.reading_child():result=self.worker.publish({'run_id':capture},'updated-reading')
+        self.assertEqual(result['target_watermark'],9)
+        self.finish()
+        current=self.app.run(capture)['units'][0]['result']['reading']
+        self.assertNotEqual(current['native_key'],old)
+        self.assertEqual(current['target_watermark'],9)
+        self.assertEqual(current['state'],'observed')
+
     def captured(self):
         with self.spawn():result=self.worker.start(self.p,'publication-capture')
         self.finish();rid=result['run_id']

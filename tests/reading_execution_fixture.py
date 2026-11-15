@@ -4,7 +4,7 @@ p=json.loads(sys.argv[1])
 if p.get('stall'):
     time.sleep(10)
 else:
-    receipt={'ok':True,'mode':'apply','edition':'reading:fixture','source_watermark':p['target_watermark'],
+    receipt={'ok':True,'mode':'apply','edition':'reading:fixture-'+str(p['target_watermark']),'source_watermark':p['target_watermark'],
         'manifest_sha':'a'*64,'turns':2,'segments':1,'messages':3,'conversations':1,
         'dreamer_publication':p['native_key'],'capture_run':p['native_run']}
     with sqlite3.connect(p['owner']['database']) as db:

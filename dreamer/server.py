@@ -97,9 +97,11 @@ class Server(HTTPServer):
         self.authority='127.0.0.1:'+str(self.server_address[1])
         self.origin='http://'+self.authority
     def service_actions(self):
+        from .background_budget import budget
         self.execution.poll()
         self.capture_execution.poll()
-        try:self.node_observer.poll()
+        try:
+            with budget():self.node_observer.poll()
         except Exception as exc:
             self.node_observer.last_error=str(exc)[:500]
             self.node_observer.next_poll=time.monotonic()+300
@@ -107,16 +109,17 @@ class Server(HTTPServer):
         if not select.select([self.socket],[],[],0)[0]:
             self.cycle_driver.poll()
             try:
-                self.metrics_observer.poll()
-                card_library.poll(self.app)
+                with budget():self.metrics_observer.poll()
+                with budget():card_library.poll(self.app)
             except Exception as exc:
                 self.metrics_observer.last_error=str(exc)[:1000]
                 self.metrics_observer.next_poll=time.monotonic()+300
     def server_close(self):
         try:
-            self.execution.close()
-            self.capture_execution.close()
-            self.node_observer.close()
+            try:self.execution.close()
+            finally:
+                try:self.capture_execution.close()
+                finally:self.node_observer.close()
         finally:super().server_close()
     def get_request(self):
         sock,addr=super().get_request();sock.settimeout(5);return sock,addr

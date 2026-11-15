@@ -34,7 +34,7 @@ def main():
         if time.monotonic()-last[0]>=15:
             last[:]=[time.monotonic(),size()]
         if last[1]+limits['reserve']>ceiling:raise ValueError('refresh_storage_budget_exhausted')
-        return min(limits['database_start']+limits['database_growth'],database.stat().st_size()+ceiling-last[1]-limits['reserve'])
+        return min(limits['database_start']+limits['database_growth'],database.stat().st_size+ceiling-last[1]-limits['reserve'])
     budget()
     if not prior:refresh.record(state,native,'storage_admitted',limits)
     with core.guarded_writes(state,budget,guard):

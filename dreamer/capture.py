@@ -99,6 +99,9 @@ def status(sources,source='turns-ledger'):
     with readonly(cfg['path']) as db:
         db.execute('BEGIN')
         result=inspect(db)
+    connector=Path(cfg['path']).parent/'connector-inbox/chatgpt/status.json'
+    if connector.is_file() and connector.resolve()==connector and connector.stat().st_size<=65536:
+        result['chatgpt_connector']=payload(connector.read_text())
     return bounded({'contract':'hapa.dreamer.capture-status.v1','source_id':source,
                     'source_instance':{'owner':cfg.get('owner','unknown'),'database_path':str(Path(cfg['path']).resolve())},
                     'observed_at':now(),'recovery':recovery_status(cfg),**result},128*1024)

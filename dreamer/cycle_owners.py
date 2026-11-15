@@ -148,11 +148,11 @@ def outcome(app, db, ref):
 def capture_with_reading(app,db,ref,refresh_sources=False):
     base=outcome(app,db,ref)
     from .capture_execution import load,unit
-    from .reading_publication import native_receipt
+    from .reading_publication import native_receipt,source_watermark
     publication=unit(db,ref['id']).get('reading') or {}
     saved=native_receipt(load(db,ref['id']),publication) if publication else None
     base.update(criterion='frozen_capture_and_reading_edition',reading=publication,
-        satisfied=base['satisfied'] and publication.get('state')=='observed' and bool(saved))
+        satisfied=base['satisfied'] and publication.get('state')=='observed' and bool(saved) and saved.get('source_watermark',0)>=source_watermark(unit(db,ref['id'])))
     base['reason']='Capture indexed and its native reading edition verified; semantic mining remains separate.' if base['satisfied'] else 'Capture and native reading publication must both reach their saved targets.'
     phase=unit(db,ref['id']).get('source_refresh')
     if refresh_sources or phase:
