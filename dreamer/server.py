@@ -487,7 +487,18 @@ class Handler(BaseHTTPRequestHandler):
         except Refusal as e:self.respond(e.status,{'ok':False,'error':e.code,'message':e.message,'pre_dispatch_auth_rejection':e.code=='auth_required'})
         except (ValueError,TypeError,KeyError):self.respond(400,{'ok':False,'error':'invalid_input','message':'Check the request fields and bounds.'})
         except (BrokenPipeError,ConnectionResetError,TimeoutError):pass
-        except Exception:self.respond(503,{'ok':False,'error':'operation_unavailable','message':'Operation unavailable; retain the last good view and inspect the native owner.'})
+        except Exception as exc:
+            # Keep one bounded private diagnostic, without request bodies,
+            # credentials, exception text or local variable values.
+            import traceback
+            try:
+                frames=traceback.extract_tb(exc.__traceback__)[-16:]
+                report={'type':type(exc).__name__,'sqlite_error':getattr(exc,'sqlite_errorname',None),
+                        'frames':[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in frames]}
+                target=self.server.app.store.root/'last-request-error.json'
+                target.write_text(json.dumps(report));target.chmod(0o600)
+            except Exception:pass
+            self.respond(503,{'ok':False,'error':'operation_unavailable','message':'Operation unavailable; retain the last good view and inspect the native owner.'})
 
 
 def serve(data,port):
