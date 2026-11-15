@@ -344,7 +344,15 @@ def advance(app, payload, key, _db=None):
             if not isinstance(records, list) or not 1 <= len(records) <= 8:raise Refusal('stage_input_required', 'Submit 1–8 authored records through this stage; no model was dispatched.', 400)
             for i, record in enumerate(records):
                 if not isinstance(record, dict) or record.get('kind') not in KINDS[n]:raise Refusal('invalid_output_kind', 'Record kind does not belong to this stage.', 400)
-                if not set(record.get('source_refs', [])) <= set(m['source_refs']):raise Refusal('evidence_outside_scope', 'New authored citations must come from the frozen cycle evidence.', 400)
+                admitted=set(m['source_refs'])
+                # An amendment retains its own exact prior citations without
+                # reattaching the entire history as a new reading batch.
+                if record.get('id') and type(record.get('expected_revision')) is int and record['expected_revision']>0:
+                    prior=db.execute('SELECT source_refs,kind FROM records WHERE id=? AND revision=?',(record['id'],record['expected_revision'])).fetchone()
+                    if prior and prior['kind']==record['kind']:
+                        app.permitted_record(db,record['id'],record['expected_revision'])
+                        admitted.update(json.loads(prior['source_refs']))
+                if not set(record.get('source_refs', [])) <= admitted:raise Refusal('evidence_outside_scope', 'New authored citations must come from the current cycle input; retained citations must belong to this exact preceding edition.', 400)
                 batch_number=len(chosen['result'].get('completed_batches',[]))
                 result = app.save_record(record, rid+':'+chosen['id']+':record:'+str(i)+((':batch:'+str(batch_number)) if batch_number else ''), _db=db)
                 out.append(record_ref(app, db, result, KINDS[n]))

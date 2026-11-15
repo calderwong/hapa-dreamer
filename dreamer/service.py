@@ -356,7 +356,8 @@ class Dreamer:
         # A cycle report aggregates many admitted batches. Keep their complete
         # evidence links; the single authored-batch ceiling is not a cycle cap.
         ref_limit=1024 if kind=='context' and body.get('schema') in {'hapa.dreamer.cycle-context.v1','hapa.dreamer.cycle-context-part.v1'} else 64
-        if not isinstance(refs,list) or len(refs)>ref_limit or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most '+str(ref_limit)+' exact evidence IDs.',400)
+        narrative_collection=kind in {'chapter','book','volume'} and body.get('schema')=='hapa.dreamer.narrative.v1'
+        if not isinstance(refs,list) or (not narrative_collection and len(refs)>ref_limit) or any(not isinstance(x,str) for x in refs):raise Refusal('invalid_sources','Use at most '+str(ref_limit)+' exact evidence IDs per new input.',400)
         if _db is None and (kind in {'card_candidate','card_comparison_review'} or body.get('schema')=='hapa.dreamer.native-card-design.v1' or body.get('native_projection')):
             raise Refusal('native_review_route','Use the native Card review route to retain exact provenance.',400)
         rid=payload.get('id') or 'record:'+digest([key,kind])[:24]
@@ -373,6 +374,9 @@ class Dreamer:
                 if old['kind']!=kind:raise Refusal('record_kind_changed','A record identity cannot change its kind.',400)
                 if kind=='truth_review' and any(json.loads(old['body']).get(k)!=body.get(k) for k in ['entity_id','evidence_id','dimension']):
                     raise Refusal('review_target_changed','A review edition retains its exact target; create a separate review for another target.',400)
+            if narrative_collection:
+                retained=set(json.loads(old['source_refs'])) if head else set()
+                if len(set(refs)-retained)>64:raise Refusal('invalid_sources','A narrative amendment may add at most64 new exact citations; retained citations do not consume this batch allowance.',400)
             if head and json.loads(old['body']).get('mining_review'):
                 prior_body = json.loads(old['body'])
                 for field in ['mining_review', 'mining_concepts']:
@@ -431,7 +435,7 @@ class Dreamer:
                     required_text(body,'actor',200)
                 member_kind={'chapter':'narrative_entry','book':'chapter','volume':'book','card_set':'card_design'}[kind]
                 members=body.get('members')
-                if not isinstance(members,list) or not members or len(members)>128:raise Refusal('invalid_members','Choose 1–128 pinned members.',400)
+                if not isinstance(members,list) or not members or (not narrative_collection and len(members)>128):raise Refusal('invalid_members','Choose pinned members; Card sets support1–128.',400)
                 seen=set()
                 for member in members:
                     if not isinstance(member,dict):raise Refusal('invalid_members','Members require ID and exact revision.',400)
@@ -469,6 +473,8 @@ class Dreamer:
                 mining_ref = record_ref(self, db, body['mining_review'], {'finding'})
                 targets = body.get('targets', [])
                 body['targets'] = [t for t in targets if t.get('id') != mining_ref['id']] + [{**mining_ref, 'kind':'record'}]
+            if narrative_collection and len(encoded({'body':body,'source_refs':refs}).encode())>128*1024:
+                raise Refusal('narrative_edition_size','This edition exceeds128 KiB. Organize its complete content into linked Chapters/Books; prior editions remain intact.',413)
             revision=(head[0] if head else 0)+1;at=now();dh=digest({'kind':kind,'title':title,'body':body,'source_refs':refs})
             db.execute('INSERT INTO records VALUES(?,?,?,?,?,?,?,?)',(rid,revision,kind,title,encoded(body),encoded(refs),at,dh))
             db.execute('INSERT OR REPLACE INTO heads VALUES(?,?)',(rid,revision))

@@ -42,6 +42,7 @@ def main():
     p=sub.add_parser('narrative');p.add_argument('--kind',default='');p.add_argument('--layer',default='');p.add_argument('--after',type=int,default=0);p.add_argument('--watermark')
     sub.add_parser('current-synopsis')
     p=sub.add_parser('narrative-detail');p.add_argument('id');p.add_argument('--revision',type=int)
+    p=sub.add_parser('narrative-coverage');p.add_argument('id');p.add_argument('--revision',type=int,required=True);p.add_argument('--after',type=int,default=0);p.add_argument('--limit',type=int,default=40)
     p=sub.add_parser('narrative-changes');p.add_argument('--after',type=int,default=0)
     for name in ['narrative-review','narrative-export','narrative-fidelity']:
         p=sub.add_parser(name);p.add_argument('file');p.add_argument('--request-key',required=name!='narrative-export');p.add_argument('--dry-run',action='store_true')
@@ -183,6 +184,7 @@ def main():
             if cmd=='narrative':result=narrative.catalog(app,args.kind,args.layer,args.after,watermark=args.watermark)
             elif cmd=='current-synopsis':result=narrative.current(app)
             elif cmd=='narrative-detail':result=narrative.detail(app,args.id,args.revision)
+            elif cmd=='narrative-coverage':result=narrative.coverage_page(app,args.id,args.revision,args.after,args.limit)
             elif cmd=='narrative-changes':result=narrative.changes(app,args.after)
             else:
                 p=Path(args.file)

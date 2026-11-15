@@ -286,3 +286,30 @@ not reported as a fresh test run. Exact record, source and receipt hashes plus
 live proof are in parent outputs/hapa-dreamer/current-ecosystem-{acceptance,live}.json.
 This advances maintained content and selected navigation; it does not complete
 the six full dashboard journeys or waive the remaining board dependencies.
+# Growing narrative editions — November 15
+
+Amendments can retain their own exact preceding edition's citations without
+reattaching historical sources as a new agent input. Only newly introduced
+citations must be in the current cycle/input batch. Current source permissions,
+the expected revision, and append-only edition history still apply.
+
+Typed Chapters/Books/Volumes admit up to64 **new** citations per amendment.
+Their total membership is bounded by a128KiB serialized edition rather than
+the former128-member count. Larger content should be organized into linked
+Chapters/Books; no source or member is silently discarded.
+
+Narrative detail reports complete union counts and the first40 coverage items.
+**Read more source links** continues the same pinned edition. API
+`GET /v1/dreamer/narrative/coverage?id=ID&revision=N&after=CURSOR&limit=40`
+and CLI `narrative-coverage ID --revision N --after CURSOR` expose the same pages.
+Direct contents remain navigable independently of the coverage page. The former
+256-edition coverage cutoff is removed; the shared permission traversal's1024
+edition safety boundary remains. This covers the current frozen media narrative,
+not an unlimited single-volume graph.
+
+Private export now returns `after` and `next_cursor`. Continue with the same
+exact selected editions and the returned cursor. Each page contains up to32
+editions with a96KiB target (one edition may be up to128KiB); citations and reviews
+belong to that page. **Read next export page** exposes continuation in the UI.
+The final page has a null cursor. A page is never described as the whole export.
+Access is rechecked on every page, including restrictions in descendants.

@@ -267,6 +267,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/v1/dreamer/narrative':result=narrative.catalog(app,param('kind'),param('layer'),int(param('after','0')),int(param('limit','30')),param('watermark') or None)
                 elif path=='/v1/dreamer/narrative/current':result=narrative.current(app)
                 elif path=='/v1/dreamer/narrative/detail':result=narrative.detail(app,param('id'),int(param('revision')) if param('revision') else None)
+                elif path=='/v1/dreamer/narrative/coverage':result=narrative.coverage_page(app,param('id'),int(param('revision','0')),int(param('after','0')),int(param('limit','40')))
                 elif path=='/v1/dreamer/narrative/changes':result=narrative.changes(app,int(param('after','0')))
                 elif path=='/v1/dreamer/discovery':result=discovery.search(app,{k:param(k) for k in discovery.FIELDS if k in q},int(param('after','0')),int(param('limit','30')),param('watermark') or None)
                 elif path=='/v1/dreamer/discovery/native':result=native_discovery.search(app,param('source'),param('q'),param('after'),param('watermark') or None,int(param('limit','12')),param('media_kind'),param('mode','exact'),param('level','topics'),{k:param(k) for k in discovery.NATIVE_FILTER_FIELDS if k in q})

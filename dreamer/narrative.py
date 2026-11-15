@@ -171,25 +171,43 @@ def review(app,payload,key):
     return app.store.mutation(key,payload,commit)
 
 
-def coverage(app,db,root):
+def coverage(app,db,root,after=None,limit=40):
+    # The shared permission traversal validates the whole pinned graph once.
+    # The response page is not the population being counted.
+    app.permitted_record(db,root['id'],root['revision'])
     todo=[root];seen=set();refs=set();members=[]
     while todo:
         r=todo.pop();pair=(r['id'],r['revision'])
         if pair in seen:continue
-        if len(seen)>=256:raise Refusal('narrative_membership_limit','This narrative traversal exceeds256 editions.',413)
-        seen.add(pair);app.permitted_record(db,*pair);refs.update(r['source_refs'])
+        seen.add(pair);refs.update(r['source_refs'])
+        if pair!=(root['id'],root['revision']):members.append({k:r[k] for k in ['id','revision','kind','title','digest']})
         for m in r['body'].get('members',[]):
             child=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(m['id'],m['revision'])).fetchone())
             if not child:raise Refusal('missing_member','A pinned narrative member is missing.',404)
-            todo.append(child);members.append({k:child[k] for k in ['id','revision','kind','title','digest']})
+            todo.append(child)
     origins=set();sources=set();citations=[]
     for ref in refs:
         ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone());app.check_evidence(ev)
         origins.add((ev['source_id'],ev['native_id']));sources.add(ev['source_id'])
         citations.append({k:ev[k] for k in ['id','title','source_id','native_id','revision','kind']})
-    return {'unique_record_editions':len(seen),'unique_evidence_ids':len(refs),'unique_native_identities':len(origins),
-            'source_ids':sorted(sources),'evidence_ids':sorted(refs),'citations':sorted(citations,key=lambda c:c['id']),'members':members,
+    citations.sort(key=lambda c:c['id'])
+    result={'unique_record_editions':len(seen),'unique_evidence_ids':len(refs),'unique_native_identities':len(origins),
+            'source_ids':sorted(sources),'evidence_ids':sorted(refs),'citations':citations,'members':members,
             'count_rule':'Union of pinned membership and exact citations. Native identity is source ID plus native ID. Different interpretations may share underlying origins; these counts are not independent evidence or full-corpus coverage.'}
+    if after is not None:
+        if type(after) is not int or after<0 or type(limit) is not int or not 1<=limit<=40:raise Refusal('narrative_query','Invalid coverage page.',400)
+        result.update(members=members[after:after+limit],citations=citations[after:after+limit],evidence_ids=sorted(refs)[after:after+limit],
+                      after=after,next_cursor=after+limit if after+limit<max(len(members),len(refs)) else None,
+                      record={k:root[k] for k in ['id','revision','digest']})
+    return result
+
+
+def coverage_page(app,record_id,revision,after=0,limit=40):
+    if type(revision) is not int or revision<1:raise Refusal('exact_edition_required','Coverage pages require an exact edition.',400)
+    with app.store.connect() as db:
+        root=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',(record_id,revision)).fetchone())
+        if not root or root['kind'] not in KINDS:raise Refusal('not_narrative','Choose a narrative edition.',404)
+        return bounded(coverage(app,db,root,after,limit))
 
 
 def fidelity_state(db,record_id,revision,details=False):
@@ -249,7 +267,8 @@ def detail(app,record_id,revision=None):
         history=reviews(db);row['curation']=disposition(history,row['id'],row['revision'])
         row['fidelity']=fidelity_state(db,row['id'],row['revision'],details=True)
         row['current_synopsis_selection']=selected(db,history)
-        row['coverage']=coverage(app,db,row)
+        row['coverage']=coverage(app,db,row,0)
+        row['direct_members']=[dict(db.execute('SELECT id,revision,title,kind FROM records WHERE id=? AND revision=?',(m['id'],m['revision'])).fetchone()) for m in row['body'].get('members',[])]
         # Exact references, not title matches or inferred causal relationships.
         backlinks=[]
         for raw in db.execute("SELECT r.id,r.revision,r.title,r.kind,r.body,r.source_refs FROM records r JOIN heads h ON h.id=r.id AND h.revision=r.revision WHERE instr(r.body,?)>0 ORDER BY r.at DESC LIMIT 101",(record_id,)):
@@ -316,8 +335,14 @@ def export(app,payload):
     selected_refs=payload.get('records');scope=payload.get('privacy_scope')
     if scope!='local-private' or not isinstance(selected_refs,list) or not 1<=len(selected_refs)<=16:
         raise Refusal('narrative_export_scope','Choose1–16 exact editions for local-private export.',400)
-    records=[];evidence=set();seen=set();todo=list(reversed(selected_refs));size=0
+    after=payload.get('after',0);limit=payload.get('limit',32)
+    if type(after) is not int or after<0 or type(limit) is not int or not 1<=limit<=32:raise Refusal('narrative_query','Invalid export page.',400)
+    records=[];evidence=set();seen=set();included=set();todo=list(reversed(selected_refs));size=0;next_cursor=None
     with app.store.connect() as db:
+        for ref in selected_refs:
+            if not isinstance(ref,dict) or not isinstance(ref.get('id'),str) or type(ref.get('revision')) is not int or ref['revision']<1:
+                raise Refusal('invalid_export_reference','Use exact record IDs and positive revisions.',400)
+            app.permitted_record(db,ref['id'],ref['revision'])
         while todo:
             ref=todo.pop()
             if not isinstance(ref,dict):raise Refusal('invalid_export_reference','Use exact record references.',400)
@@ -325,17 +350,20 @@ def export(app,payload):
                 raise Refusal('invalid_export_reference','Use exact record IDs and positive revisions.',400)
             pair=(ref.get('id'),ref.get('revision'))
             if pair in seen:continue
-            if type(pair[1]) is not int or len(seen)>=256:raise Refusal('narrative_export_limit','Use exact editions and at most256 nested members.',413)
             r=unpack(db.execute('SELECT * FROM records WHERE id=? AND revision=?',pair).fetchone())
             if not r or r['kind'] not in KINDS:raise Refusal('not_narrative','A selected narrative edition is unavailable.',404)
-            app.permitted_record(db,*pair);r['fidelity']=fidelity_state(db,*pair,details=True);seen.add(pair);size+=len(encoded(r).encode())
-            if size>96*1024:raise Refusal('narrative_export_limit','Selected narrative exceeds96 KiB; export a smaller selection.',413)
-            records.append(r);evidence.update(r['source_refs']);todo.extend(reversed(r['body'].get('members',[])))
+            if len(seen)>=after:
+                r['fidelity']=fidelity_state(db,*pair,details=True);record_bytes=len(encoded(r).encode())
+                if records and (len(records)>=limit or size+record_bytes>96*1024):
+                    next_cursor=len(seen);break
+                if record_bytes>128*1024:raise Refusal('narrative_export_limit','One edition exceeds128 KiB; split its content into linked editions.',413)
+                records.append(r);included.add(pair);size+=record_bytes;evidence.update(r['source_refs'])
+            seen.add(pair);todo.extend(reversed(r['body'].get('members',[])))
         citations=[]
         for ref in sorted(evidence):
             ev=unpack(db.execute('SELECT * FROM evidence WHERE id=?',(ref,)).fetchone());app.check_evidence(ev)
             citations.append({k:ev[k] for k in ['id','source_id','native_id','revision','locator','truth','source_time','observed_at']})
-        review_history=[r for r in reviews(db) if (r['record']['id'],r['record']['revision']) in seen]
+        review_history=[r for r in reviews(db) if (r['record']['id'],r['record']['revision']) in included]
     prose=['Hapa Narrative — private selected editions', 'Local narrative curation does not establish factual verification, canon or native publication.']
     for r in records:
         b=r['body'];prose.extend(['\n'+r['title'],r['kind'].replace('_',' ')+' · edition '+str(r['revision'])+' · '+b.get('layer','synthesis / collection')])
@@ -346,5 +374,6 @@ def export(app,payload):
         if b.get('period'):prose.append('Chronology: '+encoded(b['period']))
         prose.append('Exact citations: '+', '.join(r['source_refs']))
     return bounded({'schema':'hapa.dreamer.narrative-export.v1','privacy_scope':scope,'selected':selected_refs,
+                    'after':after,'next_cursor':next_cursor,'page_complete':next_cursor is None,
                     'records':records,'citations':citations,'reviews':review_history,'readable_text':'\n\n'.join(prose),'manifest_digest':digest([records,citations,review_history]),
                     'scope':'Authorized selected narrative and citation manifests only; no raw source/media, public publication or independent backup.'})
