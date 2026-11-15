@@ -8,9 +8,11 @@ copied, played, modified or merged. These are title/duration candidates, not
 confirmed recording identities or ownership determinations. The source contains
 multiple versions of some songs; absence here does not prove absence elsewhere.
 
-Eighteen complete Calder-labeled title groups have been identified in the reviewed media.
-Eleven have exact-name registry candidates (19 rows); seven have no exact-name row.
-Captain and Sailor is the latest exact-name candidate; these are not audio-identity proofs.
+Twenty-four complete Calder-labeled title groups have been identified in the reviewed media.
+Seventeen have title candidates (28 rows); seven have no exact-name row.
+Straight/curly apostrophes are treated as display variants for title grouping.
+Five newly connected titles are Heróyam Sláva, Emma’s Update, Sea Lion’s Breath,
+Whatever It Is and on your left tonight. These are not audio-identity proofs.
 The photographed `West Beach 0110` and `West Beach` labels remain a possible
 version/alias distinction, not an extra confirmed work. STUDIO labels remain
 version clues. The earlier fifteen-label statement missed Ruff Waters after its
@@ -37,8 +39,74 @@ footer. Earlier editions retain that error and this correction.
 | Orange | `eac2ee5f-65f6-4805-8f93-72d7f419419a` (248.2 s) | Compare source-native identity and duration; keep versions separate. |
 | From the Calder to the Sea | No exact title row in the inspected registry | Recover the source export/native track identity; do not create a substitute recording. |
 | Captain and Sailor | `71dc2eec-daf1-4f05-be46-7b6ec32c14a2` (273.52 s) | Player total 4:34 supports this title candidate; audio not compared. |
+| In the Shift | `b34d6a09-8a69-4525-886f-2a1ae0e6d784` (146.76 s) | IMG_9960 shows Published and 2:26; retain the platform label without inferring recording identity or rights. |
+
+| Heróyam Sláva | Four rows: `060ed20b-aa4a-4fc5-9229-a8e7ef6afdc2` (203 s), `17a10007-7ad4-421d-91e0-a74e837d3604` (206 s), `60845030-afbb-452a-a09e-1db92c334bab` (223.32 s), `b49ea4e2-67dc-4c71-8095-185cff908f7e` (221 s) | The 3:43 display points toward the 223.32 s version; keep all candidates. |
+| Emma’s Update | `804c1216-d884-4aa7-aa73-13a5393d25e7` (103.56 s) | The source shelf shows 1:43; native title uses a straight apostrophe. |
+| Sea Lion’s Breath | `a3952912-85ec-483b-88c4-d6fa9f255a31` (142.12 s) | Shelf shows 2:22; native title uses a straight apostrophe. |
+| Whatever It Is | `77fbe70d-e1cd-4af0-9c95-b6d5becc8526` (176.32 s) | Shelf shows 2:56. |
+| on your left tonight | `4049f3ce-068f-46f4-8561-3946af6ad49a` (246.04 s) | Shelf shows 4:06. |
 
 This closes the previously unperformed title lookup, not the missing audio/source-identity work. The exact read-only candidate list is retained in the Dreamer working evidence.
+
+IMG_2181 shows **Echoes from the Other Eras: 189 songs, 737m10s**. This is one
+dated collection's display, not a Hapa-wide unique-song census. IMG_2916 supplies
+version/duration differences: Write Home 4:46 versus a 4:47 player display,
+Thirsty in the Dark 4:31 versus 4:32, and a truncated From the Calder t… row at
+4:56 versus an earlier complete title at 4:44. Preserve these values rather than
+silently merging records by title. Between an Ocea… remains an incomplete title.
+
+## November 15 — continued cultivation and narrative growth
+
+There are now **1,539 authored saved-text dispositions**: 1,536 ordinary inputs
+plus three recovered holds. Three subject Chapters are at revision 13, their
+Book and Volume at revision 16. This is actual saved reading and synthesis,
+not a claim that the original pixels or audio were reviewed.
+
+The new content connects a reported GPULend failure and narrower compute-sharing
+proposals, later restoration reporting and acknowledged corrections, French
+vocabulary for unfamiliar surroundings/reunion, and existing Card references.
+Five more complete music-title groups have native candidates as listed above.
+The October 19 Loom notification's claimed saved artifacts were not recovered
+by an exact phrase search; it remains a specific recovery lead.
+
+Growing amendments retain their own earlier citations while admitting new batch
+sources. Complete lineage counts now have paged links, and exports continue across
+pages. The real Volume reports 171 pinned record editions; source occurrences and
+unique works remain separate. No old source or accepted reading was discarded.
+
+## November 15 — native continuation and recovered Avatar Watch
+
+- Dreamer narrative-growth source `c0a8dac` runs in the existing managed service. Native video
+  continuation `ca1fc91` preserves the original frozen27,537-video cycle, its
+  accepted results and four quarantined failures. Eight new windows added960
+  seconds of analyzed source time, reaching870,529,082,156µs. It now waits in the
+  same process for the exact Photos backlog; no new window or per-item launcher.
+- The former60-second launch interval was removed. The installed login job has
+  no automatic retry interval or KeepAlive. Two of three explicitly bounded task
+  starts are consumed across preserved manifest revisions. Do not reset that
+  history or repeatedly relaunch a held worker.
+- Photos reached ordinary cursor 3,496 of 3,520 pending inputs, plus3 recovered
+  holds, at this dated observation. No execution error was recorded. This is a
+  pending-input backlog, distinct from the whole311,048-entry census.
+- The complete October15 Avatar Watch report is attached to the Library as
+  `ev:9afb2814354f6a18bb7849b3ec25805f`. Its concrete layer-extraction, headless
+  rigging and illustrated-expression proposals replace the bare notification.
+  The [PSD2Live release](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.5.0)
+  and [Mesh Avatar release](https://github.com/shinshin86/mesh-avatar-studio/releases/tag/mesh-avatar@0.2.0)
+  support the specific upstream feature claims; no local runtime trial occurred.
+  Dossier `record:461184a52ea9e987bc1fc66d` was acknowledged by Second Brain as
+  `article:2782850b2fe23d53`. The narrow source-recovery gap is resolved.
+- The October22 Image Prompting Watch report was not found in the captured
+  corpus. Later November reports cannot substitute for that dated source.
+- Two IMG_9819 entries have different Photos UUIDs but the same filename, capture
+  time and extracted text. Preserve their occurrence identities; this is not two
+  independent sources. Byte equality has not been established by this reading.
+
+Full source recovery, remaining media cultivation and native video processing
+remain unfinished. Approximately659sourcehours of the frozen video workload
+remain; earlier measured throughput implies multiple days, not an immediate
+completion. No full-dream or subsequent incremental-dream acceptance is claimed.
 
 ## November 15 continuation — current execution and content
 
