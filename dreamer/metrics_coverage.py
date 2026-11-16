@@ -238,13 +238,59 @@ def documents(app):
     return rows
 
 
+def dream_progress(app, previous=None):
+    """Reuse the existing exact acquisition-to-authorship reconciliation.
+
+    This is one explicitly named population and one output stage, never a
+    percentage of the entire Photos library or a count of generated artifacts.
+    Unchanged immutable input/output receipts reuse their prior measurement.
+    """
+    with app.store.connect() as db:
+        selected=db.execute("""SELECT r.id,r.purpose,r.updated_at,s.updated_at source_updated,
+            a.updated_at author_updated FROM runs r
+            JOIN units s ON s.run_id=r.id AND s.stage='7'
+            JOIN units a ON a.run_id=r.id AND a.stage='9'
+            WHERE json_extract(r.manifest,'$.kind')='dream_cycle'
+              AND json_extract(s.result,'$.media_backlog.id') IS NOT NULL
+            ORDER BY r.updated_at DESC LIMIT 1""").fetchone()
+    if not selected:return {'state':'unmeasured','reason':'No dream with an explicit indexed-media population is available.'}
+    fingerprint=[selected[k] for k in ('id','updated_at','source_updated','author_updated')]
+    if previous and previous.get('fingerprint')==fingerprint and not previous.get('error'):
+        return {**previous,'checked_at':now()}
+    from .cultivation_coverage import read
+    try:
+        native=read(app,selected['id'],step=9,limit=1)
+        c=native['counts'];known=c['target_items'];indexed=c['indexed_items'];dreamed=c['authored_items']
+        if not 0<=dreamed<=indexed<=known:raise ValueError('Dream coverage does not reconcile within the selected population.')
+        samples=native['items'][0]['outputs'][:3] if native['items'] else []
+        with app.store.connect() as db:
+            for output in samples:
+                title=db.execute('SELECT title FROM records WHERE id=? AND revision=?',(output['id'],output['revision'])).fetchone()
+                output['title']=title[0] if title else output['kind']
+        return {'state':'measured','fingerprint':fingerprint,'run_id':selected['id'],
+            'purpose':selected['purpose'],'population':native['population'],'step':9,
+            'stage':'Narrative & Lore','known':known,'indexed':indexed,'dreamed':dreamed,
+            'index_gap':known-indexed,'dream_gap':indexed-dreamed,'unit':'media inputs',
+            'source_updated':selected['source_updated'],'author_updated':selected['author_updated'],
+            'measured_at':now(),'checked_at':now(),'scope':native['scope'],'meaning':native['meaning'],
+            'outputs':samples,'next_action':native['next_action']}
+    except (OSError,ValueError,KeyError,TypeError,sqlite3.Error,Refusal) as exc:
+        if previous and previous.get('run_id')==selected['id']:
+            return {**previous,'error':str(exc)[:400],'checked_at':now()}
+        return {'state':'unmeasured','run_id':selected['id'],'error':str(exc)[:400],
+                'reason':'The latest dream population could not be reconciled; no zero or completed value inferred.'}
+
+
 def collect(app):
-    previous={}
+    previous={};prior_snapshot={}
     with app.store.connect() as db:
         old=db.execute("SELECT data FROM metric_current WHERE name='coverage'").fetchone()
-        if old and old[0]:previous=json.loads(zlib.decompress(old[0])).get('owner_rows',{})
-    owners={};issues=[]
-    for name,reader in [('media',media),('photos',lambda a:photos(a,'stills')),('videos',lambda a:photos(a,'video')),('ledger',ledger),('brain',brain),('documents',documents)]:
+        if old and old[0]:
+            prior_snapshot=json.loads(zlib.decompress(old[0]));previous=prior_snapshot.get('owner_rows',{})
+    dream_phase=bool(prior_snapshot.get('dream_pending'))
+    owners=dict(previous) if dream_phase else {};issues=list(prior_snapshot.get('coverage',{}).get('issues',[])) if dream_phase else []
+    readers=[] if dream_phase else [('media',media),('photos',lambda a:photos(a,'stills')),('videos',lambda a:photos(a,'video')),('ledger',ledger),('brain',brain),('documents',documents)]
+    for name,reader in readers:
         try:owners[name]=reader(app)
         except (OSError,ValueError,KeyError,TypeError,sqlite3.Error,RuntimeError,Refusal) as exc:
             error=str(exc)[:400];issues.append({'source':name,'reason':error})
@@ -255,8 +301,14 @@ def collect(app):
     rows=[r for group in owners.values() for r in group]
     measured=sum(r['gap'] is not None and not r.get('error') for r in rows)
     unknown=sum(r['gap'] is None or bool(r.get('error')) for r in rows)
+    # Separate source enumeration and permission-checked dream reconciliation
+    # into two existing observer units. Both retain progress within its 5s budget.
+    progress=dream_progress(app,prior_snapshot.get('dream_progress')) if dream_phase else prior_snapshot.get('dream_progress',{'state':'pending','reason':'Source inventory measured; matching indexed inputs to dream outputs next.'})
+    history_rows=list(rows)
+    if progress.get('state')=='measured':
+        history_rows.append({'id':'dream:'+progress['population'],'name':'Narrative & Lore · selected media population',**{k:progress[k] for k in ('known','indexed','dreamed','index_gap','dream_gap')}})
     return result([metric('sources','Source comparisons',len(rows)),metric('measured','Measured comparisons',measured),
-        metric('unknown','Comparisons with unknown coverage',unknown)],rows,
-        coverage_rows=rows,owner_rows=owners,coverage={'issues':issues},definition_version='source-coverage-v1',
+        metric('unknown','Comparisons with unknown coverage',unknown)],history_rows,
+        _pending=not dream_phase,dream_pending=not dream_phase,dream_progress=progress,coverage_rows=rows,owner_rows=owners,coverage={'issues':issues},definition_version='source-coverage-v1',
         scope='Source inventory → exact known index membership → remaining gap. Sources overlap; counts with different units are never summed. Saved-work completion is not fresh source discovery.',
         columns=['name','known','indexed','gap','unit','source_at','discovery'])

@@ -56,6 +56,7 @@ class CoverageMetricsTests(unittest.TestCase):
         def snapshot(n):return [coverage.row('media:image','Images','Media','files',10,n)]
         with patch.object(coverage,'media',return_value=snapshot(6)),patch.object(coverage,'photos',return_value=[]),patch.object(coverage,'ledger',return_value=[]),patch.object(coverage,'brain',return_value=[]),patch.object(coverage,'documents',return_value=[]):
             metrics.collect(self.app,'coverage')
+            metrics.collect(self.app,'coverage')  # Finish dream phase before the next source check.
         with patch.object(coverage,'media',side_effect=OSError('offline')),patch.object(coverage,'photos',return_value=[]),patch.object(coverage,'ledger',return_value=[]),patch.object(coverage,'brain',return_value=[coverage.row('brain:a','Articles','Knowledge','records',2,2)]),patch.object(coverage,'documents',return_value=[]):
             metrics.collect(self.app,'coverage')
         g=metrics.get(self.app,'coverage')['groups'][0];rows=g['coverage_rows']
@@ -75,5 +76,42 @@ class CoverageMetricsTests(unittest.TestCase):
         (folder/'rollout-2.jsonl').write_text('two')
         self.assertEqual(len(coverage.local_files(folder,'**/rollout-*.jsonl')),2)
         with self.assertRaises(OSError):coverage.local_files(folder/'missing','**/*')
+
+    def test_observer_separates_source_reads_and_dream_reconciliation(self):
+        with patch.object(coverage,'media',return_value=[]),patch.object(coverage,'photos',return_value=[]),patch.object(coverage,'ledger',return_value=[]),patch.object(coverage,'brain',return_value=[]),patch.object(coverage,'documents',return_value=[]),patch.object(coverage,'dream_progress',return_value={'state':'unmeasured'}) as dream:
+            metrics.collect(self.app,'coverage');self.assertEqual(dream.call_count,0)
+            with patch.object(coverage,'media',side_effect=AssertionError('Do not re-read sources in dream phase')):
+                metrics.collect(self.app,'coverage')
+            self.assertEqual(dream.call_count,1)
+            g=metrics.get(self.app,'coverage')['groups'][0];self.assertFalse(g['dream_pending'])
+
+    def seed_dream(self):
+        with self.app.store.connect(write=True) as db:
+            db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,?)',('cycle:test','completed_for_scope','Test dream',json.dumps({'kind':'dream_cycle'}),'2026-11-15','2026-11-15',None))
+            for stage in ('7','9'):
+                db.execute('INSERT INTO units VALUES(?,?,?,?,?,?)',('cycle:test','unit:'+stage,stage,'complete',json.dumps({'media_backlog':{'id':'population'}}) if stage=='7' else '{}','2026-11-15'))
+    def dream_receipt(self):
+        return {'counts':{'target_items':12,'indexed_items':10,'authored_items':6},'population':'population',
+                'items':[],'scope':'Only this saved population','meaning':'Finished batch with outputs','next_action':'Continue remaining batches'}
+    def test_dreaming_gap_is_separate_from_indexing_gap_and_reuses_unchanged_receipts(self):
+        self.seed_dream()
+        with patch('dreamer.cultivation_coverage.read',return_value=self.dream_receipt()) as read:
+            first=coverage.dream_progress(self.app)
+            second=coverage.dream_progress(self.app,first)
+            self.assertEqual(read.call_count,1)
+        self.assertEqual((first['known'],first['indexed'],first['dreamed'],first['index_gap'],first['dream_gap']),(12,10,6,2,4))
+        self.assertEqual(second['scope'],'Only this saved population')
+        with self.app.store.connect(write=True) as db:db.execute("UPDATE units SET updated_at='2026-11-16' WHERE stage='9'")
+        updated=self.dream_receipt();updated['counts']['authored_items']=8
+        with patch('dreamer.cultivation_coverage.read',return_value=updated) as read:
+            third=coverage.dream_progress(self.app,first)
+        self.assertEqual(read.call_count,1);self.assertEqual(third['dream_gap'],2)
+    def test_dream_mismatch_does_not_become_complete_or_zero(self):
+        self.seed_dream();native=self.dream_receipt();native['counts']['authored_items']=15
+        with patch('dreamer.cultivation_coverage.read',return_value=native):r=coverage.dream_progress(self.app)
+        self.assertEqual(r['state'],'unmeasured');self.assertNotIn('dream_gap',r)
+    def test_no_dream_population_means_unknown_not_zero(self):
+        r=coverage.dream_progress(self.app)
+        self.assertEqual(r['state'],'unmeasured');self.assertNotIn('dreamed',r)
 
 if __name__=='__main__':unittest.main()

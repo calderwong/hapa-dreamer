@@ -63,7 +63,7 @@ def read(app, rid, step=9, offset=0, limit=40):
                       target_items=len(plan['eligible'])+len(plan['held']))
         active = (agent_work.active_input(unit) or {}).get('id')
         work = unit['result'].get('agent_work', {})
-        ready = agent_work.packet(app, db, {'run_id':rid,'step':step})['ready']
+        ready = agent_work.packet(app, db, {'run_id':rid,'step':step}, _loaded=(run,units,stage,unit))['ready']
         claimed = work.get('state') == 'claimed'
         return {'ok':True, 'run_id':rid, 'step':step, 'stage_name':stage['name'], 'checked_at':now(),
                 'population':ref['id'], 'counts':counts, 'items':page,

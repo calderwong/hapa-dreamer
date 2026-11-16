@@ -434,3 +434,34 @@ Headless rendered checks covered source filtering, explanations, successful manu
 refresh, browser errors, and desktop/narrow layout. Fresh whole-source discovery
 and complete identity reconciliation remain open; this view exposes that work and
 must not be cited as proof it has been performed.
+
+### Indexed is not dreamed — November 15 correction
+
+The initial coverage-first view omitted the second backlog. Overview now explains
+three stages and separates **Gap 1: source inputs not yet indexed** from **Gap 2:
+indexed inputs without finished dream work**. Full-source rows explicitly mark
+Dreamed and Gap 2 as unmeasured until their input identities/revisions are
+reconciled with finished output-producing work. Search membership or a reference
+in a Chapter cannot establish that completion.
+
+The first panel connects the most recently updated dream with a saved media
+acquisition population to the existing `cultivation_coverage.read` reconciliation
+for Narrative & Lore. Counts use that same input population throughout, not the
+number of artifacts produced. It links directly to the existing batch/input/output
+reader and named example outputs; that reader can also inspect History, Story,
+Research and Cards separately. Finishing Narrative does not establish finishing
+those other stages, full interpretation, human acceptance or whole-library coverage.
+
+The collector reuses unchanged source/author receipt revisions, remeasuring when
+those revisions change; aggregate observations remain in daily history. This adds
+no native execution, new polling process, copy or generation. The latest measured
+population at delivery was 3,523 inputs, 3,523 indexed/reused, 2,563 with linked
+finished narrative work: indexing gap 0; narrative gap 960. These are dated results,
+not hard-coded UI values or whole-ecosystem totals.
+
+To stay responsive, source measurement and dream reconciliation run as two
+persisted units of the existing observer, rather than both inside its five-second
+work allowance. The detailed reader now passes its already permission-checked
+state into packet assembly on the same connection; it no longer repeats the same
+full lineage check twice. Authorization checks remain in place. Eleven targeted
+coverage tests and four existing cultivation-coverage tests passed.
