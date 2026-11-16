@@ -19,7 +19,7 @@ from .store import Refusal, now, encoded
 ZONE=ZoneInfo('America/Los_Angeles')
 GROUPS={'turns':'Turns','chapters':'Chapters','volumes':'Volumes','nodes':'Nodes',
         'boards':'Boards','cards':'Cards & Avatars','brain':'Second Brain',
-        'wiki':'Wiki','protocols':'Protocols','documentation':'Documentation','dreaming':'Dreaming','coverage':'Source coverage'}
+        'wiki':'Wiki','protocols':'Protocols','documentation':'Documentation','dreaming':'Dreaming','coverage':'Source coverage','lifecycle':'Source lifecycle'}
 INTERVAL=300
 MAX_CACHE=24*1024*1024
 SCHEMA='''
@@ -292,6 +292,10 @@ def control(app,action,group=None):
 
 def coverage(app):
     from .metrics_coverage import collect as measure
+    return measure(app)
+
+def lifecycle(app):
+    from .metrics_lifecycle import collect as measure
     return measure(app)
 
 def collect(app,name):

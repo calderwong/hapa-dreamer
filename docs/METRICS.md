@@ -465,3 +465,57 @@ work allowance. The detailed reader now passes its already permission-checked
 state into packet assembly on the same connection; it no longer repeats the same
 full lineage check twice. Authorization checks remain in place. Eleven targeted
 coverage tests and four existing cultivation-coverage tests passed.
+
+
+### Four states and repeated uses — November 15, supersedes three-stage model
+
+The primary Overview now has four rows (Turns, Images, Videos, Notes) and four
+separate states: **Known / exists → Indexed → Analyzed / enriched → Dreamed**.
+Analysis is no longer merged into indexing or treated as equivalent to dreaming.
+The selected acquisition/Narrative comparison remains a secondary drilldown.
+
+Each state counts distinct source items within an explicitly named population.
+Indexed means registered with the native Hapa owner or Second Brain; text search,
+vector readiness and original-file availability remain separate source comparisons.
+Raw Library uses catalog file IDs, not Photos UUIDs. Turns use the latest Ledger
+reading edition, matched to older enrichment by complete ordered message membership.
+Notes currently covers Second Brain agent_notes; other note collections are an
+explicit discovery gap. A note's body is not evidence of later analysis of that note.
+Current media revisions need a saved analysis; partial video analyses do not establish
+whole-video coverage. Successful Turn enrichment includes provisional proposals.
+
+Dreamed counts distinct items linked to actual saved outputs in completed input
+submissions or accepted legacy stages across **all saved dream cycles**. Explicitly
+unfinished input submissions are excluded. Output editions/digests must exist.
+An original message establishes use of its parent Turn; it does not prove exhaustive
+interpretation of every response. Media edition references map through native resource
+membership to catalog IDs. Older unlinked work stays unresolved, never inferred absent.
+
+Reuse is separate: total item uses, items used more than once, uses beyond the first,
+and number of dream cycles. Duplicate references/output artifacts within one submission
+do not multiply uses. Repeated identical completion receipts are deduplicated. Individual
+source-item pages show each matched item's counts and its latest linked output; aggregate
+examples and existing cycle readers retain the wider work history. Unique counts and
+use counts have durable daily history. Source-item history for Turns uses a membership
+hash so a different Turn occupying the same ordinal cannot inherit its history.
+
+`metrics_lifecycle` uses three persisted phases of the existing observer: inventory,
+Turn analysis, and dream-use reconciliation. It adds no worker, GUI launch, pipeline
+execution or media copies. Native reads are read-only; persisted measurements contain
+aggregates and compact identity/link rows, under the existing 24 MiB metrics cache and
+12 MiB per-group limits. Refresh cadence remains five minutes, with the UI reading every
+15 seconds; manual coverage refresh includes lifecycle. Failures retain last-good data.
+
+Delivered live counts (dated observation, not hard-coded): Turns 16,939 known/indexed,
+6,791 with matching saved enrichment, 16 linked to 132 dream uses across 9 cycles;
+images 408,009 known/indexed, 402,228 analyzed, 2,469 linked to 3,614 uses across 4 cycles;
+videos 47,820 known/indexed, 8,106 analyzed, 2 linked to 24 uses across 6 cycles;
+98 registered notes, zero explicit subsequent-analysis or dream links found. That last
+zero is a link-query result, not proof of no work elsewhere. 4,744 older Turn analysis
+records do not match current complete message membership and remain separately visible.
+
+Validation: five focused identity/repetition/legacy/draft cases plus existing coverage
+and metrics tests (29 total) passed. Headless live UI verified the four rows, reuse totals,
+individual image-item reader, an actual linked output (11,356 characters), no browser
+errors, and 390px layout without page overflow. The current service uses the managed
+launcher; no Terminal windows or paused media workers were started.
