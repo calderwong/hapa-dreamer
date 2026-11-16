@@ -19,7 +19,7 @@ from .store import Refusal, now, encoded
 ZONE=ZoneInfo('America/Los_Angeles')
 GROUPS={'turns':'Turns','chapters':'Chapters','volumes':'Volumes','nodes':'Nodes',
         'boards':'Boards','cards':'Cards & Avatars','brain':'Second Brain',
-        'wiki':'Wiki','protocols':'Protocols','documentation':'Documentation','dreaming':'Dreaming'}
+        'wiki':'Wiki','protocols':'Protocols','documentation':'Documentation','dreaming':'Dreaming','coverage':'Source coverage'}
 INTERVAL=300
 MAX_CACHE=24*1024*1024
 SCHEMA='''
@@ -289,6 +289,10 @@ def control(app,action,group=None):
                     for item in state['items']:item['refresh_requested']=True
                     db.execute('UPDATE metric_scan SET body=? WHERE id=?',(encoded(state),key))
     return {'queued':True,'group':group or 'all','enabled':True}
+
+def coverage(app):
+    from .metrics_coverage import collect as measure
+    return measure(app)
 
 def collect(app,name):
     if name not in GROUPS:raise Refusal('unknown_metric','Unknown measurement group.',404)

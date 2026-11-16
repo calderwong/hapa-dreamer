@@ -383,3 +383,54 @@ and readable source articles. Registry membership remains the headline; story
 references and reports are explicitly separated from operating guidance. The
 existing observer updates the interpretation, counts and available sources.
 See [Protocol guide](PROTOCOL_GUIDE.md) for classification, limits and interfaces.
+
+## Coverage before totals — November 15
+
+Overview now begins with **what exists → what is indexed/represented → the gap**.
+The `coverage` measurement reads registered owner catalogs and native indexes,
+plus fresh metadata enumeration of registered local chat/export roots. It runs
+through the existing five-minute observer; the visible page refreshes every
+15 seconds. **Check coverage now** queues that same collector. It never captures
+chats, copies media, starts analysis, or resumes a paused owner.
+
+The comparison table includes source scope, units, source dates, processing-stage
+meaning, remaining work, drilldowns and daily observation history. Filters expose
+Chats, Media, Knowledge, History, and gaps/unknowns. Earlier inventory widgets and
+all existing tools remain below. Source dates and dashboard read times differ.
+
+Exact measured comparisons:
+
+- Raw Library file IDs against analyses for the same file revision, using EXISTS
+  so multiple recipes/intervals/retries count once. An analysis does not establish
+  exhaustive video coverage, unique Photos UUIDs or all search-index coverage.
+- Turn Ledger message row IDs against native FTS membership.
+- Captured message IDs against the latest reading edition's membership. Missing
+  membership can include intentional tool/system exclusions; it is not a count
+  of missing human Turns. The edition's own Turn count remains separately labeled.
+- Current Codex rollout sizes against projected chunk cursors. This is metadata
+  coverage, not fresh prefix hashing or detection of same-size rewrites.
+- Second Brain article, knowledge-item and chat-Turn IDs against their respective
+  FTS identities. Duplicate/orphan index rows cannot conceal missing source IDs.
+  Membership alone does not prove that indexed text matches the latest revision.
+
+Discovery still has explicit limits. The latest saved PhotoKit census is not a
+live Photos count, and selected queue completion cannot be subtracted from that
+census. Other local export roots are freshly enumerated, with new/changed-size
+files identified against the saved native coverage manifest; complete index
+correspondence remains unknown pending owner digest/snapshot reconciliation.
+Remote accounts/custom harnesses are not silently treated as empty. Agent notes,
+Wiki files and repository documents have known inventories but incomplete
+source-to-search mappings. Distinct files, messages, Turns, and overlapping stores
+are never summed into a misleading grand total.
+
+A failed owner read retains that owner's last-good rows with the failure and
+original read time; other owners can advance. Incomplete directory enumeration
+raises an explicit unknown instead of publishing a truncated total. No new worker,
+GUI launcher, retry loop or storage allocation was added. Aggregate rows/history
+use the existing 24 MiB metrics allowance; no source text/media is copied.
+
+Validation: seven focused coverage tests and thirteen existing metric tests passed.
+Headless rendered checks covered source filtering, explanations, successful manual
+refresh, browser errors, and desktop/narrow layout. Fresh whole-source discovery
+and complete identity reconciliation remain open; this view exposes that work and
+must not be cited as proof it has been performed.
