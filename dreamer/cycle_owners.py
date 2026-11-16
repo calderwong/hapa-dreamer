@@ -200,12 +200,12 @@ def stage_outcome(app, db, plan, unit):
     if plan['action'] in {'execute','capture_current'}:
         refs=unit['result'].get('outputs',[])
         if unit['result'].get('media_backlog'):
-            from .cycle_media_backlog import load
-            backlog=unit['result']['media_backlog'];load(app,db,backlog)
+            from .cycle_media_backlog import load, acquisition_complete
+            backlog=unit['result']['media_backlog'];frozen=load(app,db,backlog)
             child=backlog.get('active_child')
             value=outcome(app,db,{'id':child}) if child else {}
             return {**value,'criterion':'whole_unfinished_acquisition_journal',
-                    'satisfied':False,'selected':backlog['target'],'accepted':backlog['cursor']+len(backlog.get('held_resolutions',{})),
+                    'satisfied':acquisition_complete(db,backlog,frozen),'selected':backlog['target'],'accepted':backlog['cursor']+len(backlog.get('held_resolutions',{})),
                     'state':backlog['state'],'media_backlog':backlog,
                     'media_population':unit['result'].get('media_population'),
                     'reason':str(backlog['cursor']+len(backlog.get('held_resolutions',{})))+' identities indexed or reused from accepted results; '+str(backlog['held']-len(backlog.get('held_resolutions',{})))+' retained for owner review/reuse. Acquisition, wider source coverage and cultivation remain distinct.',

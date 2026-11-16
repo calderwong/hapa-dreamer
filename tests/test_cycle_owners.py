@@ -110,6 +110,9 @@ class ArtworkCycleTests(unittest.TestCase):
         self.assertEqual(snapshot,self.app.record(c['outputs'][0]['id'])['body'])
         with patch('dreamer.card_owner.invoke',side_effect=AssertionError('No native call')):
             result=cycle.advance(self.app,{'run_id':rid,'step':10},'record-complete-outcome')
+        self.assertEqual(result['state'],'running')
+        # A changed owner outcome invalidates the old partial handoff.
+        result=cycle.advance(self.app,{'run_id':rid,'step':6},'save-complete-context')
         self.assertEqual(result['state'],'completed_for_scope')
         self.assertEqual(before,len(self.app.queue()['items']))
         self.assertEqual(self.app.run(rid)['cycle_telemetry']['owner_outcomes_met'],1)

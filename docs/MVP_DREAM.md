@@ -21,7 +21,7 @@ launch or copying/reprocessing an accepted item. Full video processing is a
 multi-day workload: approximately 659 source hours remain at this checkpoint.
 This is real new execution and a scheduling repair, not full-dream completion.
 
-Current authored media reading remains 2,435 occurrences (2,432 ordinary plus
+Current authored media reading remains 2,563 occurrences (2,560 ordinary plus
 three resolved holds). Existing chat pagination/publication is complete for its
 known inventory; 85 clipped messages and 158 attachment placeholders remain
 content-recovery gaps. Complete all required outputs and destination readbacks,
@@ -59,7 +59,7 @@ running application retains advancing cursors and exact source editions.
 - Media acquisition reached **3,523 / 3,523** at the completed saved-queue boundary.
   All three original holds and the later publication failure are repaired.
   The wider still/video census remains a separate required coverage obligation.
-- **2,435 saved-text readings** are committed. Subject synthesis connects the
+- **2,563 saved-text readings** are committed. Subject synthesis connects the
   additional readings to the existing Library. Three notification reports are
   recovered in full; the retained Clouds Carry lyric also supplies context for
   an earlier poem interpretation. The complete indexed Asherah answer is also recovered
@@ -67,7 +67,9 @@ running application retains advancing cursors and exact source editions.
   verified. Two historical AI Video Deal Watch reports are also recovered in full,
   with dated offers and no provider actions. The full Harbor shop exchange now
   restores Calder’s specific proposal and the assistant’s interpretation; one
-  Spring Queen original has a direct visual reading. **1,088 ordinary saved-photo
+  Spring Queen original has a direct visual reading. The complete Catness Evergreen
+  poem request and interpretation are also recovered, with private decoding explicitly
+  qualified rather than promoted to biography. **960 ordinary saved-photo
   readings remain.** Original image/audio interpretation remains distinct.
 - **The Twin Lanterns** has a complete Card design, image prompt, saved queue and
   verified Avatar Builder origin. No artwork or fleet publication was performed.
@@ -186,3 +188,23 @@ action-time controls remain distinct reasons to ask; explain the exact reason.
 Do not claim persistence that the platform has not confirmed or weaken controls
 to suppress prompts. See Hapa Protocol Standards, **Durable task authorization —
 2026-11-08**. This adds no new approval gate or recurring audit.
+
+## November 15 — finish the update dream; skip video analysis
+
+Calder explicitly directed: skip video analysis for now and complete a successful
+dream. The native video control is now durably paused (`pause:true`, `stop_now:true`);
+accepted video results and cursors are retained. No restart is authorized by this
+completion. This supersedes earlier instructions in this document to keep that
+worker running.
+
+This run finishes its committed update across all twelve stages. Historical
+backfill remains separate: 960 saved-media readings, 85 clipped chat bodies and
+158 attachment contents are not claimed complete. Native photo acquisition has
+finished all 3,523 saved targets; the wider Photos census is a different population.
+
+A completion defect kept exhausted acquisition backlogs held forever, even with
+zero unresolved identities. Completion now requires contiguous accepted batch
+receipts, every held identity resolved, no active child, and the exact frozen
+identity count. Unresolved or missing receipts still hold; this change launches
+no worker and does not mark cultivation, video, or whole-library coverage done.
+The same saved run retains its prior output editions and failure history.

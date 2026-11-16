@@ -37,7 +37,7 @@ footer. Earlier editions retain that error and this correction.
 | Zerbini | `43b0882c-84f0-4682-9802-2125aed8f8b5` (235.201 s) | Compare source-native identity and duration; keep versions separate. |
 | Ruff Waters | No exact title row in the inspected registry | Recover the source export/native track identity; do not create a substitute recording. |
 | Orange | `eac2ee5f-65f6-4805-8f93-72d7f419419a` (248.2 s) | Compare source-native identity and duration; keep versions separate. |
-| From the Calder to the Sea | No exact title row in the inspected registry | Recover the source export/native track identity; do not create a substitute recording. |
+| From the Calder to the Sea | No exact title row in the inspected registry | Player IMG_0974 totals 4:44 while the retained shelf gives 4:56. Preserve the mismatch and recover exact track identity; neither a confirmed remix nor one-second rounding is established. |
 | Captain and Sailor | `71dc2eec-daf1-4f05-be46-7b6ec32c14a2` (273.52 s) | Player total 4:34 supports this title candidate; audio not compared. |
 | In the Shift | `b34d6a09-8a69-4525-886f-2a1ae0e6d784` (146.76 s) | IMG_9960 shows Published and 2:26; retain the platform label without inferring recording identity or rights. |
 | Heróyam Sláva | Four rows: `060ed20b-aa4a-4fc5-9229-a8e7ef6afdc2` (203 s), `17a10007-7ad4-421d-91e0-a74e837d3604` (206 s), `60845030-afbb-452a-a09e-1db92c334bab` (223.32 s), `b49ea4e2-67dc-4c71-8095-185cff908f7e` (221 s) | The 3:43 display points toward the 223.32 s version; keep all candidates. |
@@ -67,7 +67,7 @@ The same native video coordinator, PID 91318, moved from waiting for Photos to
 running four semantic lanes and committed additional source windows. No native
 relaunch or new GUI window was needed.
 
-**2,435 saved-text dispositions** are now accepted, ordinary 0–2431 plus three
+**2,563 saved-text dispositions** are now accepted, ordinary 0–2559 plus three
 recovered holds. New synthesis joins adjacent report pages, follows corrections,
 qualifies restoration versus usable capability, and connects another song title
 with native candidates. The next 128 readings distinguish satire from reporting,
@@ -77,7 +77,7 @@ inventory to 26 title groups; an initial mistaken existing-group assumption is
 corrected in the retained record history. Repeated third-party Cards remain linked occurrences.
 The later 128 readings add Italian agreement/shopping lessons, song-version and
 creation-date clues, and specific security/visualization research questions. Another
-1,088 ordinary saved-photo readings remain. One named Spring Queen original was
+960 ordinary saved-photo readings remain. One named Spring Queen original was
 inspected directly in the later Harbor pass below; other images, audio and linked
 external articles were not implicitly reviewed.
 
@@ -486,3 +486,57 @@ At the dated checkpoint, saved semantic coverage was 913,728,997,315 microsecond
 is not the full roughly 901-hour historical inventory. The historical owner’s
 old deadline record and the newer one-video acquisition record are retained;
 neither replaces the continuing worker’s running state. Accepted work is reused.
+
+## November 15 — the full poem behind a small screen
+
+Another 128 authored readings bring the saved-text ledger to **2,563 occurrences**,
+with **960 ordinary readings remaining**. The complete Translate The Poem exchange
+is recovered: a 1,706-character user request and an 11,005-character assistant
+response, both explicitly untruncated. The new Library entry
+`narrative:recovered-catness-poem-202610` attaches both complete sources and belongs
+to the three existing subject Chapters. Native message times are absent; the
+October19 screenshot date is not substituted for them.
+
+The entry explains the poem's supplied cultural keys, transformations of character
+references and possible reading of pacing and companionship. It preserves the
+historical assistant's interpretation while identifying where autobiography,
+private decoding and hidden-identity claims exceed the recovered prompt. This is
+substantive creative context, not a new biographical finding. The adjacent Loom
+notification about102prototypes and Wound-Taught Leviathan still has no matching
+artifact in the searched Ledger; no Cards were counted from that notification.
+
+Other new material establishes a draft-to-post sequence nine seconds apart,
+retains an explicit source retraction, and joins adjacent article fragments whose
+sequence affects meaning. Two IMG_0177 occurrences have the same filename/time/text
+but different Photos UUIDs and reading editions; they are not independent reporting,
+and their labels do not establish byte identity. The song inventory remains26title
+groups/19matchedgroups/33nativecandidates. From the Calder to the Sea now has an
+explicit4:44-versus4:56matching question; third-party music stays outside Calder's
+authored-song count. Chapters, Book and Volume incorporate these connections.
+
+The existing video worker was verified alive on the same PID91318, with no restart
+or attempt reset. Its dated status was running with no current error and
+920,444,185,897processed microseconds (about256source hours) across8,058planned
+assets. Historical quarantined failures remain retained. This is continuing deep
+analysis, not new full-library completion. Original-image/audio interpretation,
+missing chat contents, remaining cultivation and full/delta acceptance stay open.
+
+## November 15 — finish the update dream; skip video analysis
+
+Calder explicitly directed: skip video analysis for now and complete a successful
+dream. The native video control is now durably paused (`pause:true`, `stop_now:true`);
+accepted video results and cursors are retained. No restart is authorized by this
+completion. This supersedes earlier instructions in this document to keep that
+worker running.
+
+This run finishes its committed update across all twelve stages. Historical
+backfill remains separate: 960 saved-media readings, 85 clipped chat bodies and
+158 attachment contents are not claimed complete. Native photo acquisition has
+finished all 3,523 saved targets; the wider Photos census is a different population.
+
+A completion defect kept exhausted acquisition backlogs held forever, even with
+zero unresolved identities. Completion now requires contiguous accepted batch
+receipts, every held identity resolved, no active child, and the exact frozen
+identity count. Unresolved or missing receipts still hold; this change launches
+no worker and does not mark cultivation, video, or whole-library coverage done.
+The same saved run retains its prior output editions and failure history.

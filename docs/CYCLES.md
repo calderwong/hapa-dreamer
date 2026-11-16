@@ -846,3 +846,23 @@ actually changes the state. Every new request still checks current permissions.
 Execution limits, commit reserve and atomic rollback are unchanged. Eight cycle
 checks cover changed-state rechecking, access changes on the next request, replay,
 interruption, pause and commit-reserve rollback. Existing agent checks remain valid.
+
+## November 15 — finish the update dream; skip video analysis
+
+Calder explicitly directed: skip video analysis for now and complete a successful
+dream. The native video control is now durably paused (`pause:true`, `stop_now:true`);
+accepted video results and cursors are retained. No restart is authorized by this
+completion. This supersedes earlier instructions in this document to keep that
+worker running.
+
+This run finishes its committed update across all twelve stages. Historical
+backfill remains separate: 960 saved-media readings, 85 clipped chat bodies and
+158 attachment contents are not claimed complete. Native photo acquisition has
+finished all 3,523 saved targets; the wider Photos census is a different population.
+
+A completion defect kept exhausted acquisition backlogs held forever, even with
+zero unresolved identities. Completion now requires contiguous accepted batch
+receipts, every held identity resolved, no active child, and the exact frozen
+identity count. Unresolved or missing receipts still hold; this change launches
+no worker and does not mark cultivation, video, or whole-library coverage done.
+The same saved run retains its prior output editions and failure history.

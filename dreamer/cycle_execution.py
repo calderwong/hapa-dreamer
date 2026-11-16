@@ -135,7 +135,10 @@ class Coordinator:
                         if not child or not cycle_owners.outcome(self.app,db,{'id':child})['satisfied']:
                             waiting.append(p['step']); continue
                     if u['result'].get('media_backlog',{}).get('state')=='eligible_complete':
-                        waiting.append(p['step']); continue
+                        from .cycle_media_backlog import load, acquisition_complete
+                        backlog = u['result']['media_backlog']
+                        if not acquisition_complete(db, backlog, load(self.app, db, backlog)):
+                            waiting.append(p['step']); continue
                     if not u['result'].get('media_backlog') and p.get('execution',{}).get('media_population') and u['result'].get('media_population',{}).get('state')=='complete':
                         waiting.append(p['step']); continue
                     if p['action']=='dashboard' and u['status']=='held':
@@ -309,6 +312,13 @@ class Coordinator:
                 if result.get('media_backlog'):
                     from .cycle_media_backlog import next_action
                     next_ = next_action(self.app, run, unit)
+                    if next_.get('complete'):
+                        changes = {'reason': next_['reason'], 'media_backlog': next_['progress'],
+                                   'failure_scope': None, 'execution_blocked': False,
+                                   'execution_error': None, 'pending_execution': None}
+                        self.save_native(rid, unit['id'], changes,
+                                         'cycle-backlog-complete:'+digest([rid,changes]), True)
+                        return {'state': 'advanced', 'accepted_step': 7, 'child_id': child_id}
                     if not next_.get('operation'):
                         changes = {'reason': next_['reason'], 'media_backlog': next_.get('progress',result['media_backlog'])}
                         self.save_native(rid,unit['id'],changes,'cycle-backlog-held:'+digest([rid,unit['id'],changes]))

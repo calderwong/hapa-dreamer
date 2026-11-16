@@ -15,13 +15,13 @@ class BacklogTests(unittest.TestCase):
     setUp = fixtures.IngestTests.setUp
     native = fixtures.IngestTests.native
 
-    def setup_backlog(self):
+    def setup_backlog(self, held=True):
         source(self.app)
         with sqlite3.connect(self.journal) as db:
             db.executescript('CREATE TABLE calls(id PRIMARY KEY); DELETE FROM items;')
             for n in range(11):
                 db.execute('INSERT INTO items VALUES(?,?,?,?,?,?,?,?,?)', (f'pending-{n:02}', 'c1', '{}', 'pending', None, None, None, None, 3))
-            db.execute("INSERT INTO calls VALUES('pending-10-backup')")
+            if held: db.execute("INSERT INTO calls VALUES('pending-10-backup')")
         with sqlite3.connect(self.path) as db:
             if not db.execute("SELECT 1 FROM sqlite_master WHERE name='photos_backup_files'").fetchone():
                 db.execute('CREATE TABLE photos_backup_files(uuid TEXT)')
@@ -71,6 +71,29 @@ class BacklogTests(unittest.TestCase):
         self.assertEqual(self.journal.read_bytes(),self.before)
         self.assertNotEqual(next(u for u in self.app.run(self.rid)['units'] if u['stage']=='7')['status'],'accepted')
         self.assertEqual(self.proceed('backlog-held-no-repeat')['state'],'waiting_for_agent')
+
+    def test_finished_acquisition_completes_without_dispatch_or_full_library_claim(self):
+        self.setup_backlog(held=False)
+        for n in range(2):
+            child=self.proceed('complete-batch-'+str(n))['child_id']
+            self.complete(child,self.app.run(child)['manifest']['uuids'])
+            self.proceed('complete-checkpoint-'+str(n))
+        with patch.object(media_ingest,'prepare') as prepare, patch.object(media_ingest,'advance') as advance:
+            result=self.proceed('complete-frozen-acquisition')
+            self.assertEqual(result['accepted_step'],7)
+            prepare.assert_not_called();advance.assert_not_called()
+        run=self.app.run(self.rid);unit=next(u for u in run['units'] if u['stage']=='7')
+        self.assertEqual(unit['status'],'accepted')
+        self.assertEqual(unit['result']['media_backlog']['state'],'complete')
+        with self.app.store.connect() as db:
+            plan=next(p for p in run['manifest']['stages'] if p['step']==7)
+            outcome=cycle_owners.stage_outcome(self.app,db,plan,unit)
+            self.assertTrue(outcome['satisfied']);self.assertEqual(outcome['accepted'],11)
+            ref=unit['result']['media_backlog'];frozen=backlog.load(self.app,db,ref)
+            saved=backlog.committed_batches(db,ref,frozen)
+            with patch.object(backlog,'committed_batches',return_value=saved[1:]):
+                self.assertFalse(backlog.acquisition_complete(db,ref,frozen))
+        self.assertEqual(self.journal.read_bytes(),self.before)
 
     def test_reviewed_owner_change_only_between_completed_batches(self):
         self.owner['files'] = {'dreamer_ingest/revisions.py':'a'*64}

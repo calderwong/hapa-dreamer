@@ -180,6 +180,9 @@ def next_action(app, run, unit):
     ref = unit['result']['media_backlog']
     with app.store.connect() as db:
         plan = load(app, db, ref)
+        if acquisition_complete(db, ref, plan):
+            return {'complete': True, 'reason': 'All '+str(ref['target'])+' identities in this acquisition backlog are indexed or reused from accepted owner results. Historical video analysis and further cultivation are separate work.',
+                    'progress': {**ref, 'state': 'complete'}}
         if not ref.get('active_child') and digest(media_ingest.configuration(app, plan['lane'], 'revisions')) != ref.get('owner_digest', plan['owner_digest']):
             raise Refusal('backlog_owner_changed', 'Reconcile the acquisition owner revision before continuing.')
         if ref['cursor'] >= len(plan['eligible']):
@@ -242,6 +245,28 @@ def committed_batches(db, ref, plan):
     recovered=[{**entry,'start':len(plan['eligible'])+i,'end':len(plan['eligible'])+i+1,'reused_held':True}
                for i,(uid,_) in enumerate(plan['held']) if (entry:=ref.get('held_resolutions',{}).get(uid))]
     return regular+recovered
+
+
+def acquisition_complete(db, ref, plan):
+    """Use durable accepted checkpoints; never equate an exhausted cursor with success."""
+    eligible = len(plan['eligible'])
+    held = {uid for uid, _ in plan['held']}
+    if (ref.get('active_child') or ref.get('cursor') != eligible or
+            ref.get('target') != eligible+len(held) or
+            set(ref.get('held_resolutions', {})) != held):
+        return False
+    cursor = 0
+    for batch in committed_batches(db, ref, plan):
+        if not batch.get('child_id') or not batch.get('receipt_digest'):
+            return False
+        if batch.get('reused_held'):
+            if not batch.get('edition'):
+                return False
+            continue
+        if batch['start'] != cursor or batch['end'] != min(cursor+BATCH, eligible):
+            return False
+        cursor = batch['end']
+    return cursor == eligible
 
 
 def detail(app, rid, offset=0, limit=50):
