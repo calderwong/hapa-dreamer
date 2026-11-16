@@ -59,9 +59,12 @@ def turn_members(db, edition):
 def turns(app, rows):
     with dbread(path(app,'turns-ledger')) as db:
         e=db.execute('SELECT edition,created_at FROM reading_editions ORDER BY created_at DESC LIMIT 1').fetchone()
-        r=base('turns','Turns','Hapa Turns','Latest Ledger reading edition. A Turn groups its human input and associated response messages. Uncaptured chats and separate Second Brain Turn copies are not added to this total.')
+        r=base('turns','Turns','Hapa Turn records','Latest Ledger reading edition. A Turn groups its human input and associated response messages; separate conversation branches can repeat the same messages. Uncaptured chats and separate Second Brain Turn copies are not added to this total.')
         if not e:rows['turns']=r;return
-        current=turn_members(db,e[0]);signatures={v:k for k,v in current.items()}
+        current=turn_members(db,e[0]);signatures=defaultdict(set);by_message=defaultdict(set)
+        for ordinal,members in current.items():
+            signatures[members].add(ordinal)
+            for message in members:by_message[message].add(ordinal)
         r.update(known=len(current),indexed=len(current),edition=e[0],source_at=e[1])
         work=defaultdict(Counter)
         for pointer,count in db.execute('''SELECT w.pointer,count(*) FROM corpus_enrichment_results r
@@ -71,14 +74,40 @@ def turns(app, rows):
             try:
                 _,edition,number=pointer.split('/');work[edition][int(number.removeprefix('T'))]+=count
             except (ValueError,AttributeError):continue
-        counts=Counter();unmatched=0
+        counts=Counter();unmatched=0;matched_records=0;overlap=set();editions={e[0]:current}
         for edition,pointers in work.items():
-            old=current if edition==e[0] else turn_members(db,edition)
+            if edition not in editions:editions[edition]=turn_members(db,edition)
+            old=editions[edition]
             for ordinal,count in pointers.items():
-                target=signatures.get(old.get(ordinal))
-                if target is not None:counts[target]+=count
+                members=old.get(ordinal,());targets=signatures.get(members,set())
+                if targets:
+                    for target in targets:counts[target]+=count
+                    matched_records+=count
                 else:unmatched+=count
-        r.update(analyzed=len(counts),analysis_records=sum(counts.values()),unmatched_analysis_records=unmatched,
+                for message in members:overlap.update(by_message.get(message,()))
+        states=defaultdict(set)
+        for pointer,state in db.execute('SELECT DISTINCT pointer,state FROM corpus_enrichment_work'):
+            try:
+                _,edition,number=pointer.split('/')
+                if not number.startswith('T'):continue
+                if edition not in editions:editions[edition]=turn_members(db,edition)
+                members=editions[edition].get(int(number[1:]))
+                for target in signatures.get(members,()):states[target].add(state)
+            except (ValueError,AttributeError):continue
+        categories=Counter();source_gaps=Counter()
+        meta={x['kind_ordinal']:dict(x) for x in db.execute("SELECT kind_ordinal,source,source_time,title FROM reading_units WHERE edition=? AND kind='T'",(e[0],))}
+        for ordinal in set(current)-set(counts):
+            reason='changed_membership' if ordinal in overlap else 'quarantined' if 'quarantined' in states[ordinal] else 'pending' if 'pending' in states[ordinal] else 'other_work' if states[ordinal] else 'no_matching_work'
+            categories[reason]+=1;source_gaps[meta[ordinal]['source']]+=1
+        attempt=db.execute('SELECT recorded_at,elapsed_seconds,error_code FROM corpus_enrichment_results ORDER BY recorded_at DESC LIMIT 1').fetchone()
+        event=db.execute('SELECT kind,recorded_at FROM corpus_enrichment_events ORDER BY seq DESC LIMIT 1').fetchone()
+        success=db.execute("""SELECT max(r.recorded_at) FROM corpus_enrichment_results r JOIN corpus_enrichment_work w USING(run_id,ordinal)
+            WHERE r.error_code IS NULL AND r.output_json IS NOT NULL AND w.pointer LIKE '%/T%'""").fetchone()[0]
+        r.update(analyzed=len(counts),analysis_records=matched_records,unmatched_analysis_records=unmatched,
+                 distinct_message_sets=len(signatures),repeated_branch_projections=len(current)-len(signatures),
+                 analysis_gap_reasons=dict(categories),analysis_gap_sources=dict(source_gaps),
+                 analysis_process={'name':'Ledger Turn enrichment','last_attempt':dict(attempt) if attempt else None,'last_event':dict(event) if event else None,'last_success_at':success,
+                     'schedule':'Separate owner-run enrichment jobs; the dashboard observer does not dispatch them.','state':'Historical owner receipts; current worker liveness is not probed.'},
                  analysis_basis='Successful saved Turn enrichment, including provisional work. Older editions match only when the complete ordered message membership is identical. Unmatched older results are retained separately.',checked_at=now())
         rows['turns']={**rows.get('turns',{}),**{k:v for k,v in r.items() if v is not None and k!='examples'}}
 

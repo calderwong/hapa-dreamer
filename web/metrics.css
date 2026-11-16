@@ -52,3 +52,9 @@
 .lifecycle-scope{padding:14px;border-left:3px solid #f6c875;color:#d1dce7;line-height:1.65}.lifecycle-example{padding:14px 0;border-bottom:1px solid #36516b;display:flex;flex-wrap:wrap;gap:8px}.lifecycle-example p{flex-basis:100%}
 @media(max-width:1000px){.lifecycle-definitions,.lifecycle-gaps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.lifecycle-dashboard{padding:16px}.lifecycle-definitions,.lifecycle-gaps{grid-template-columns:1fr}.lifecycle-value strong{font-size:20px}.lifecycle-table table{min-width:640px}.lifecycle-reuse table{min-width:680px}}
+.refresh-processes,.turn-analysis-gap{margin:26px 0;padding:22px 0;border-top:1px solid #36516b;min-width:0}
+.refresh-processes h3,.turn-analysis-gap h3{font-size:22px;margin:8px 0 14px}
+.refresh-processes p,.turn-analysis-gap p{line-height:1.65;color:#c3ceda}
+.refresh-table{max-width:100%;overflow-x:auto}.refresh-table table{min-width:1050px}
+.refresh-table td{vertical-align:top;font-variant-numeric:tabular-nums}.refresh-table small{display:block;color:#bccbd9;font-size:12px;margin-top:5px;min-width:160px}
+.turn-analysis-gap{border-top-color:#c6a1ff}.turn-analysis-gap .attention{border-left:3px solid #f6c875;padding:10px 14px;background:#30291b;color:#f8dfa6}

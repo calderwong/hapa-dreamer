@@ -519,3 +519,44 @@ and metrics tests (29 total) passed. Headless live UI verified the four rows, re
 individual image-item reader, an actual linked output (11,356 characters), no browser
 errors, and 390px layout without page overflow. The current service uses the managed
 launcher; no Terminal windows or paused media workers were started.
+
+
+### Refresh process timings and Turn gap causes — November 15
+
+Overview now shows the processes that refresh the lifecycle counters: inventory /
+media analysis counts, Turn enrichment reconciliation, dream-use reconciliation,
+source/index comparisons, selected-dream batch comparisons, and the browser display.
+Rows expose cadence, last start, finish, measured duration, result and next eligible
+check. The service retains each phase's last success and the most recent 20 timing
+receipts per measurement group in bounded metadata. Timing begins with this change;
+older durations are not invented from observation timestamps. The same receipts are
+available from the existing metrics API and CLI. Failure receipts preserve the last
+successful measurement; a prior process's unclosed running receipt is shown interrupted.
+No new poller, scheduler or worker is introduced. Instrumentation wraps the existing
+observer and manual measurement route, and includes measurement-save duration.
+
+Source producers are distinct from observers. Turn diagnostics show the Ledger
+reading-edition date, last successful Turn enrichment, last owner attempt/duration,
+and last recorded worker event. These owner receipts do not prove present liveness.
+The browser separately measures its request start, finish and elapsed duration.
+Next eligible checks can wait behind other units; paused measurements have no promised
+next start. The display still reads saved data while measurement is paused.
+
+Corrected an analysis undercount: a one-value dictionary discarded matches when
+separate conversation branches shared the same ordered messages. The matcher now
+covers every corresponding current Turn record while counting each saved analysis
+result once. The current 16,939 Turn records represent 14,577 distinct ordered message
+sets (2,362 repeated branch projections). The analyzed counter is now 8,544 records,
+backed by 8,050 matched analysis results; the earlier 6,791 was an undercount.
+
+The 8,395-record gap is an exclusive partition, recomputed with measurements:
+6,035 no exactly matching enrichment job; 2,153 matching pending jobs without a
+successful result; 8 quarantined; 199 with older successful analysis sharing messages
+but changed complete membership. Gap by source and branch semantics are visible.
+The latest recorded enrichment worker event is worker_interrupted on September29,
+following a RemoteDisconnected attempt; the reading edition advanced to November15.
+Dashboard refresh does not run that enrichment worker or close its backlog.
+
+Validation:31 affected tests passed, including a repeated-branch fixture, exclusive
+gap categories, failed refresh timing and retained last success. Existing output-link
+and media pause evidence remains valid; this change starts no indexing or analysis.

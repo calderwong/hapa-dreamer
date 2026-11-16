@@ -156,7 +156,8 @@ def get(app,name=None,query='',after=0,limit=50):
                 data['source_history_metrics']=[['lines','Measured code lines','lines'],['words','Measured documentation words','words']]+([['done','Tasks marked Done'],['open','Open tasks']] if row['name']=='boards' else [])
                 data['source_history_title']='Measured inventory over time'
                 data['source_history_basis']='Latest observed totals for each Pacific day, using the same inventory definition. These are repository/work snapshots, not dates when code was written or tasks were completed. Source activity has its own tab. No earlier values are reconstructed.'
-            groups.append({'id':row['name'],'label':GROUPS[row['name']],'checked_at':row['checked_at'],'observed_at':row['good_at'],'next_check':datetime.fromtimestamp(row['next_at'],timezone.utc).isoformat(),'error':row['error'],'stale':not row['good_at'] or time.time()-datetime.fromisoformat(row['good_at']).timestamp()>INTERVAL*2,**data,'history':history})
+            from .metrics_refresh import read as refresh_receipt
+            groups.append({'id':row['name'],'label':GROUPS[row['name']],'checked_at':row['checked_at'],'observed_at':row['good_at'],'next_check':datetime.fromtimestamp(row['next_at'],timezone.utc).isoformat(),'error':row['error'],'stale':not row['good_at'] or time.time()-datetime.fromisoformat(row['good_at']).timestamp()>INTERVAL*2,**data,'history':history,'refresh_process':refresh_receipt(db,row['name'])})
     groups.sort(key=lambda g:list(GROUPS).index(g['id']))
     return {'enabled':enabled(app),'groups':groups,'timezone':str(ZONE),'refresh_seconds':INTERVAL,'server_time':now(),'history_basis':'Latest observation per local calendar day; source activity is a separate series. Missing days are not zero.'}
 
@@ -300,14 +301,21 @@ def lifecycle(app):
 
 def collect(app,name):
     if name not in GROUPS:raise Refusal('unknown_metric','Unknown measurement group.',404)
-    if name in ('nodes','wiki','protocols','documentation'):
-        from .metrics_files import collect as files
-        value=files(app,name)
-    else:value=globals()[name](app)
-    if name in ('turns','nodes','boards','documentation'):
-        legacy=legacy_history(app,name)
-        value.update(legacy)
-    save(app,name,value,pending=value.pop('_pending',False))
+    from .metrics_refresh import start,finish
+    receipt,started=start(app,name)
+    try:
+        if name in ('nodes','wiki','protocols','documentation'):
+            from .metrics_files import collect as files
+            value=files(app,name)
+        else:value=globals()[name](app)
+        if name in ('turns','nodes','boards','documentation'):
+            legacy=legacy_history(app,name)
+            value.update(legacy)
+        save(app,name,value,pending=value.pop('_pending',False))
+    except Exception as exc:
+        finish(app,name,receipt,started,error=exc)
+        raise
+    finish(app,name,receipt,started)
     return {'ok':True,'group':name,'observed_at':now()}
 
 class Observer:
