@@ -86,6 +86,9 @@ def pin(app,payload,key):
 
 def content_search(sources,query='',after=0,limit=20,group='turns'):
     """Search owner indexes, or continue a full-text message scan without a mirror."""
+    if group=='notes':
+        from .apple_notes import search
+        return search(sources,query,after,limit)
     if not isinstance(query,str) or len(query)>200 or type(after) is not int or after<0 or not 1<=limit<=40 or group not in {'turns','articles','documents','messages'}:raise Refusal('query_limit','Invalid content search.',400)
     _,p=configuration(sources)
     phrase='"'+query.replace('"','""')+'"'
@@ -115,6 +118,9 @@ def content_search(sources,query='',after=0,limit=20,group='turns'):
 
 
 def content_read(sources,group,identifier,offset=0):
+    if group=='notes':
+        from .apple_notes import read
+        return read(sources,identifier,offset)
     if type(offset) is not int or offset<0:raise Refusal('query_limit','Use a nonnegative reading position.',400)
     if group not in {'articles','documents'} or not isinstance(identifier,str) or len(identifier)>500:raise Refusal('invalid_record','Choose a knowledge article or document result.',400)
     _,p=configuration(sources)

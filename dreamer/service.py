@@ -140,7 +140,7 @@ class Dreamer:
             items=[];excluded=[];older=0;cursor=after;examined=0
             for row in rows[:500]:
                 cursor=row['rowid'];examined+=1
-                if row['id'] in current or row['kind'] in {'turn_message','library_volume','semantic_node','native_card','media_observation','media_edition','secondbrain_message','external_research'}:
+                if row['id'] in current or row['kind'] in {'turn_message','library_volume','semantic_node','native_card','media_observation','media_edition','secondbrain_message','apple_note','external_research'}:
                     try:self.check_evidence(unpack(row))
                     except (Refusal,OSError,ValueError,KeyError,TypeError) as exc:
                         from .visibility import reason
@@ -216,6 +216,9 @@ class Dreamer:
         return pin(self,payload,key)
 
     def pin_message(self,payload,key):
+        if payload.get('source_id')=='apple-notes':
+            from .apple_notes import pin
+            return pin(self,payload,key)
         source_id=required_text(payload,'source_id',160);native_id=required_text(payload,'native_id',200)
         from .reading import message as read_message
         from .sources import evidence

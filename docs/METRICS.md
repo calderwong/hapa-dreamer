@@ -583,3 +583,9 @@ Definition `four-state-source-items-v2-apple-notes` preserves earlier history an
 adds this collection to the measured inventory; the increase is not today's
 creation count. The same API/CLI metric payload feeds the dashboard. Measurement
 does not dispatch capture, resume workers or grant private-content access.
+
+The subsequent Notes reader integration now recognizes current-text citations in
+authored narrative/finding/research/history/chapter records, and Notes used in
+completed dream submissions. Counts are distinct native identities; repeated
+citations do not multiply them. They establish at least partial text analysis/use,
+not whole-Note attachment interpretation. Unlinked historical work stays unknown.

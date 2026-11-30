@@ -61,6 +61,13 @@ def expand(sources,ev,offset=0,limit=12000):
     cfg=sources.config.get(ev['source_id'])
     if not cfg:raise Refusal('source_unregistered','This source is no longer registered.',403)
     loc=ev['locator'];kind=cfg['kind']
+    if ev['kind']=='apple_note':
+        from .apple_notes import read
+        pinned=read(sources,ev['native_id'],loc['offset'],loc['limit'])
+        if pinned['path']!=loc['path'] or pinned['native_digest']!=loc['native_digest']:
+            raise Refusal('source_revision_changed','The original Note text changed; the saved passage remains available.')
+        current=read(sources,ev['native_id'],offset,limit)
+        return {**current,'evidence_id':ev['id'],'verification':'Current native plain text; no rich text or attachment analysis.'}
     if ev['kind']=='secondbrain_message':
         from .secondbrain_chats import message as native_message
         selector=loc['selector'];pinned=native_message(sources,ev['native_id'],selector['start'],selector['limit'])

@@ -301,3 +301,35 @@ character expansion→return restored the original control, and keyboard runtime
 review return preserved scroll2278. No review, source or owner job was created
 for these navigation checks. This closes the observed reading defects; complete
 six-journey release acceptance remains open.
+
+## Apple Notes into dream work — November 30
+
+The registered `apple-notes` source reads existing Second Brain pilot Notes in
+place. Overview's Notes collection offers **Browse indexed Apple Notes**; Search
+includes **Apple Notes**. Open the saved plain text, continue its reading pages,
+and choose **Use this passage in a dream** to retain the exact citation. Existing
+mining, Lore/Card and author-input controls then use that citation. No Notes
+capture, attachment export, inference or native write starts from these readers.
+
+UI/API/CLI share `content/search?group=notes`, `content/read?group=notes&id=…`,
+`content-search --group notes`, and `content-read notes ID --offset N`.
+`pin-message FILE --request-key KEY` / `evidence/pin` accepts `source_id:
+apple-notes`, `native_id`, `offset`, `limit` and the reader's `native_digest`.
+Pages contain up to12,000 characters, with continuation; search pages continue
+through the entire indexed collection. Native source IDs remain distinct from
+agent notes and from copied quotations or conversations inside a Note.
+
+Device/inode registration pins the owner database. A changed text hash, title or
+native modification time invalidates stale citation expansion; a new rich-text
+or attachment export does not invalidate unchanged plain text. Original pinned
+passages remain dated evidence. Locked source records refuse reading. Notes stay
+private and are not automatically published or attributed to the account holder.
+Only selected text citations enter Dreamer's existing admitted control store;
+there is no media mirror or new capture worker.
+
+Lifecycle measurements now recognize saved Notes synthesis and completed dream
+submissions by exact source identity. Current-text synthesis counts distinct Notes
+with a cited narrative/finding/research/history/chapter output; one passage can
+establish partial analysis, not complete interpretation of every attachment.
+Historical unlinked work remains unresolved, so reported analysis/use counts are
+lower bounds. Repeated use retains the existing per-submission counters.

@@ -122,7 +122,7 @@ async function loadLibrary(container){
  await Promise.all([update(),browse('volumes',false)]);
 }
 
-const humanSearchSources=[['ledger','Conversations · Turns Ledger','turns-ledger'],['turns','Conversations · Second Brain index'],['articles','Knowledge articles'],['documents','Document text'],['volumes','Library books','turns-library'],['media','Photos & video analysis','photos-catalog'],['saved','Dreamer stories, Cards & work'],['messages','Full captured message text']];
+const humanSearchSources=[['ledger','Conversations · Turns Ledger','turns-ledger'],['turns','Conversations · Second Brain index'],['articles','Knowledge articles'],['documents','Document text'],['notes','Apple Notes'],['volumes','Library books','turns-library'],['media','Photos & video analysis','photos-catalog'],['saved','Dreamer stories, Cards & work'],['messages','Full captured message text']];
 async function loadDiscovery(container,initial={}){
  container.append(intro('Search the things Hapa knows','One phrase searches conversations, knowledge articles, document text, Library books, media analysis and Dreamer outputs. Full-message search also checks text omitted from summaries.'));
  const form=el('form','human-search'),input=el('input');input.type='search';input.value=initial.q||'';input.placeholder='What do you want to find?';input.setAttribute('aria-label','Search all Hapa content');const submit=el('button','hapa-btn','Search everything');submit.type='submit';form.append(input,submit);const filters=fold('Choose sources'),checks={};for(const [key,title] of humanSearchSources){const l=el('label','check-row'),c=el('input');c.type='checkbox';c.checked=true;checks[key]=c;l.append(c,el('span','',title));filters.append(l);}const results=el('div'),scope=el('p','muted','Search uses the existing local owner stores. It does not capture new chats or download media.');container.append(form,filters,scope,results);let serial=0;
@@ -135,7 +135,30 @@ async function searchContentGroup(container,[key,title,source],query,current){
  await load();
 }
 function openSearchContent(key,item){if(key==='saved')return discoveryOpen(item);if(key==='ledger')return readNativeMessage(item.id);if(key==='volumes')return nativeVolume(item.id);if(key==='media')return openMediaObservation(item.id);if(key==='messages')return openSecondBrainMessage(item.id);if(key==='turns')return item.user_message_id?openSecondBrainMessage(item.user_message_id):showDetail(item.title,[readableText(item.excerpt)],'Captured turn');return readKnowledgeContent(key,item.id);}
-async function readKnowledgeContent(group,id,offset=0){showDetail('Opening source…',[el('p','loading','Reading the content…')],'Knowledge reader');try{const r=await api('/v1/dreamer/content/read?'+new URLSearchParams({group,id,offset}));showDetail(r.title,[readableText(r.text),...(offset?[button('Previous reading page',()=>readKnowledgeContent(group,id,Math.max(0,offset-60000)),true)]:[]),...(r.next_offset!==null?[button('Continue reading',()=>readKnowledgeContent(group,id,r.next_offset),true)]:[]),jsonDetails('Source identity',{group,id})],'Second Brain · '+(group==='articles'?'Knowledge article':'Document passage'));}catch(e){showDetail('Source unavailable',[empty('Could not read the content',e.message)]);}}
+async function readKnowledgeContent(group,id,offset=0){
+ showDetail('Opening source…',[el('p','loading','Reading the content…')],'Knowledge reader');
+ try{
+  const r=await api('/v1/dreamer/content/read?'+new URLSearchParams({group,id,offset})),step=r.limit||60000,nodes=[readableText(r.text)];
+  if(group==='notes')nodes.push(el('p','muted',r.scope),button('Use this passage in a dream',async()=>{
+   try{const saved=await api('/v1/dreamer/evidence/pin',{source_id:r.source_id,native_id:id,offset,limit:step,native_digest:r.native_digest});await evidenceDetail({id:saved.id});}
+   catch(e){showDetail('Could not attach this passage',[empty('The source was not attached',e.message)]);}
+  }));
+  if(offset)nodes.push(button('Previous reading page',()=>readKnowledgeContent(group,id,Math.max(0,offset-step)),true));
+  if(r.next_offset!==null)nodes.push(button('Continue reading',()=>readKnowledgeContent(group,id,r.next_offset),true));
+  nodes.push(jsonDetails('Source identity',{group,id,revision:r.revision,modified_at:r.modified_at}));
+  showDetail(r.title,nodes,'Second Brain · '+(group==='notes'?'Apple Note':group==='articles'?'Knowledge article':'Document passage'));
+ }catch(e){showDetail('Source unavailable',[empty('Could not read the content',e.message)]);}
+}
+async function browseAppleNotes(after=0){
+ showDetail('Apple Notes',[el('p','loading','Reading the indexed collection…')]);
+ try{const r=await api('/v1/dreamer/content/search?'+new URLSearchParams({group:'notes',after,limit:20}));
+  const nodes=[el('p','',r.total_known.toLocaleString()+' indexed Notes. Open a Note to read its saved text and connect it to dream work.'),dataTable(['Note','Read saved content'],r.items.map(n=>[n.title,button('Read Note',()=>readKnowledgeContent('notes',n.id),true)]))];
+  if(after)nodes.push(button('Previous Notes',()=>browseAppleNotes(Math.max(0,after-20)),true));
+  if(r.next_cursor!==null)nodes.push(button('More Notes',()=>browseAppleNotes(r.next_cursor),true));
+  showDetail('Apple Notes',nodes,'Native indexed sources');
+ }catch(e){showDetail('Notes unavailable',[empty('Could not read Notes',e.message)]);}
+}
+
 async function loadDiscussion(container){
  container.append(intro('Conversations & decisions','Read what was said, understand the discussion, and follow ideas into the work they inspired.'));
  const form=el('form','toolbar'),q=el('input'),family=el('select');q.type='search';q.placeholder='Find a conversation title';q.setAttribute('aria-label','Conversation title');family.setAttribute('aria-label','Conversation source');for(const [v,t] of [['','All captured platforms'],['chatgpt','ChatGPT'],['codex','Codex'],['hermes','Hermes'],['notebooklm','NotebookLM'],['antigravity','Antigravity'],['windsurf','Windsurf'],['grok','Grok'],['gemini','Gemini']]){const o=el('option','',t);o.value=v;family.append(o);}const submit=el('button','hapa-btn','Find conversations');submit.type='submit';form.append(q,family,submit);const list=el('div','conversation-list'),status=el('p','muted'),more=button('More conversations',()=>load(true),true);container.append(form,button('Search inside all messages',()=>{render('search');},true),status,list,more);let cursor='',busy=false;

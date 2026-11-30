@@ -193,6 +193,13 @@ def dreams(app, rows):
         notes={r[0] for r in db.execute('SELECT note_id FROM agent_notes')}
         for ref,(kind,loc) in evidence.items():
             if kind in ('agent_note','note') and loc.get('note_id') in notes:mapped[ref]=[('notes',loc['note_id'])]
+    if 'apple-notes' in app.sources.config:
+        from .apple_notes import configuration
+        with dbread(configuration(app.sources)) as db:
+            apple_ids={r[0] for r in db.execute('SELECT id FROM sources')}
+        for ref,(kind,loc) in evidence.items():
+            if kind=='apple_note' and loc.get('note_id') in apple_ids:
+                mapped[ref]=[('notes','apple:'+loc['note_id'])]
     for family in ('turns','image','video','notes'):
         family_events=[]
         for e in events:
@@ -202,7 +209,12 @@ def dreams(app, rows):
         r.update(usage_counts(family_events),dream_checked_at=now(),dream_partial=True)
         if family=='notes':
             for collection in r.get('note_collections',[]):
-                if collection['id']=='agent-notes':collection['dreamed']=r['dreamed']
+                ids={i for e in family_events for i in e['ids']}
+                apple=sum(i.startswith('apple:') for i in ids)
+                if collection['id']=='agent-notes':collection['dreamed']=len(ids)-apple
+                elif collection['id']=='apple-notes':
+                    collection['dreamed']=apple
+                    r['dream_unmeasured']=max(0,collection['known']-apple)
         r['dream_basis']='Unique registered items linked to saved outputs in completed Dreamer submissions across all saved cycles. A Turn counts when an original message from it was used. Multiple citations and outputs in one submission count as one use per item. Other tools and older unlinked work are not assumed absent.'
         item_events=defaultdict(list)
         for e in family_events:
