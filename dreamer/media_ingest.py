@@ -126,6 +126,10 @@ def latest(app):
 def prepare(app,p,key):
     purpose=required_text(p,'purpose',500);n=p.get('max_items');lane=p.get('lane','stills');duration=p.get('max_video_seconds',600);mode=p.get('mode','new');uuids=p.get('uuids')
     reuse=p.get('reuse_retained_originals',False)
+    backup_only=p.get('backup_only',False)
+    backup_first=p.get('backup_first',False)
+    if type(backup_first) is not bool or (backup_first and (lane!='stills' or mode!='new')):raise Refusal('media_backup_scope','Backup-first applies to new still-image acquisition.',400)
+    if type(backup_only) is not bool or (backup_only and (lane!='video' or mode!='new')):raise Refusal('media_backup_scope','Backup-only applies to new video acquisition.',400)
     if type(reuse) is not bool or (reuse and (mode!='revisions' or lane!='stills')):raise Refusal('media_repair_scope','Retained-original repair requires a selected still-image revision request.',400)
     if mode not in {'new','revisions','discovery'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
     if mode=='revisions':
@@ -133,7 +137,7 @@ def prepare(app,p,key):
         if not isinstance(uuids,list) or not 1<=len(uuids)<=8 or any(not isinstance(x,str) or not re.fullmatch(r'[A-Za-z0-9-]{1,100}',x) for x in uuids) or len(set(uuids))!=len(uuids):raise Refusal('media_revision_selection','Choose 1–8 distinct known Photos items.',400)
         n=len(uuids)
     if lane not in {'stills','video'}:raise Refusal('media_ingest_lane','Choose still images or videos.',400)
-    if type(n) is not int or not 1<=n<=(512 if mode=='discovery' else 8):raise Refusal('media_ingest_limit','Choose 1–512 metadata observations or 1–8 originals.',400)
+    if type(n) is not int or not 1<=n<=(10000 if backup_only or backup_first else 512 if mode=='discovery' else 8):raise Refusal('media_ingest_limit','Choose up to 10,000 backup-first stills or backup-only videos, 512 metadata observations or eight analyzed originals.',400)
     pages=p.get('max_pages');round_id=p.get('round_id')
     if pages is not None:
         if mode!='discovery' or type(pages) is not int or not 1<=pages<=128:
@@ -173,6 +177,12 @@ def prepare(app,p,key):
         folder.mkdir(parents=True,exist_ok=True,mode=0o700)
         packet={'request_id':native,'purpose':purpose,'max_items':n,'new_additions_only':True}
         if lane=='video' and mode=='new':packet['max_video_seconds']=duration;m['max_video_seconds']=duration
+        if backup_first:
+            packet['backup_first']=True;m['backup_first']=True
+            m['scope']='Back up all admitted new still originals before image analysis, reusing accepted originals and catalog results. Unadmitted and historical gaps remain visible.'
+        if backup_only:
+            packet['backup_only']=True;m['backup_only']=True
+            m['scope']='Incremental original video backup and catalog import. Deep video analysis explicitly deferred by the user; frame-only identification is separate.'
         if mode=='revisions':packet={'request_id':native,'purpose':purpose,'uuids':uuids}
         if reuse:packet['reuse_retained_originals']=True
         if mode=='discovery':packet={'request_id':native,'purpose':purpose,'page_size':n}

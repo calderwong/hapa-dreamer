@@ -831,3 +831,35 @@ under `29d829050e0bdd5f8311641f5bb6e556`. The later cycle has one admitted item.
 Admission coverage is distinct from original preservation and complete semantic
 analysis. Ten focused coverage checks passed, including a later-cycle regression
 and rejection of mixed census owners; native readback matched all identities.
+
+
+## November 30 — backup-first updates
+
+New still-image acquisition accepts `backup_first: true` with up to10,000
+newly discovered identities. The existing native owner protects and imports the
+whole admitted set before image analysis. The UI, `media-ingest-prepare` JSON CLI,
+and `/v1/dreamer/media/ingest/prepare` use the same field and validation.
+
+New video acquisition accepts `backup_only: true`; duration filtering does not
+exclude long videos in this mode. Deep analysis is explicitly deferred for every
+identity in that request's native cycle. Frame-only identification remains a
+separate pending operation and must not count as complete video analysis.
+
+The still owner now uses the existing PhotoKit authorization and registered
+library-anchor checks. This removes the old protected-preferences lookup, which
+could stall each new process. No OS permission setting is changed. External
+original placement, shared byte allocations, per-item commits, existing outputs,
+source-specific failure records and stop controls remain in force. Acquisition
+windows are execution bounds, not a claim that unfinished work is complete.
+
+Current backup-first work uses a48-hour acquisition lease within a seven-day
+execution allocation, with900seconds per original and three explicit starts.
+It uses the existing200GiB incremental-original pool and8GiB per-item limit;
+there is no local media mirror or automatic restart. All admitted identities
+must finish or retain their individual failed/pending state. Wider known-ID,
+revision, attachment and unavailable-source gaps remain part of full coverage.
+
+Changed-path validation: native-journal fixture verified all originals are backed
+up before indexing, accepted work is reused on replay, and historical rows remain
+unchanged. Three PhotoKit gate cases passed. Live discovery and backup commits
+are recorded in the current private handoff; they are not full-dream acceptance.
