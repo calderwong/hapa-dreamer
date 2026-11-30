@@ -560,3 +560,26 @@ Dashboard refresh does not run that enrichment worker or close its backlog.
 Validation:31 affected tests passed, including a repeated-branch fixture, exclusive
 gap categories, failed refresh timing and retained last success. Existing output-link
 and media pause evidence remains valid; this change starts no indexing or analysis.
+
+## Apple Notes source coverage — November 30
+
+The private metrics configuration can explicitly register `apple_notes` with its
+native database path and device/inode identity. The existing five-minute lifecycle
+observer reads only aggregate source, current-search and capture-run metadata.
+No note text, title, account identity, attachment URL or full run body enters the
+dashboard. Identity/schema/read failures retain the last good measurement.
+
+Notes now separates Second Brain agent notes from Apple Notes native source
+identities. Native indexing requires current title/text in the owner's full-text
+index, not merely a saved capture or historical revision. Rich-text and attachment
+preservation are shown separately from analysis. Analysis and dream-use matching
+for Apple Notes are unfinished: confirmed totals are lower bounds, unknown values
+remain unknown, and an unknown analysis gap is not presented as a zero or as an
+exact subtraction. Native capture records show start/end, remaining work and local
+versus external HTML exports; overlapping runs are never summed as unique Notes.
+These are recorded worker states, not independent process-liveness observations.
+
+Definition `four-state-source-items-v2-apple-notes` preserves earlier history and
+adds this collection to the measured inventory; the increase is not today's
+creation count. The same API/CLI metric payload feeds the dashboard. Measurement
+does not dispatch capture, resume workers or grant private-content access.

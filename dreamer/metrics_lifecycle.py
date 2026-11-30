@@ -44,6 +44,8 @@ def inventory(app, rows):
             JOIN agent_notes a ON a.target_id=n.note_id
             WHERE a.target_type IN ('agent_note','note')''').fetchone()
         r.update(analyzed=linked[0],analysis_records=linked[1],analysis_basis='Notes with an explicit subsequent note/enrichment targeting their note ID. The note body itself does not count as analysis of that note.',analysis_partial=True,checked_at=now())
+        from .metrics_notes import append_apple_notes
+        append_apple_notes(app,r)
         rows['notes']={**rows.get('notes',{}),**{k:v for k,v in r.items() if v is not None and k!='examples'}}
 
 
@@ -198,6 +200,9 @@ def dreams(app, rows):
             if ids:family_events.append({**e,'ids':ids})
         r=rows.setdefault(family,base(family,family,'items',''))
         r.update(usage_counts(family_events),dream_checked_at=now(),dream_partial=True)
+        if family=='notes':
+            for collection in r.get('note_collections',[]):
+                if collection['id']=='agent-notes':collection['dreamed']=r['dreamed']
         r['dream_basis']='Unique registered items linked to saved outputs in completed Dreamer submissions across all saved cycles. A Turn counts when an original message from it was used. Multiple citations and outputs in one submission count as one use per item. Other tools and older unlinked work are not assumed absent.'
         item_events=defaultdict(list)
         for e in family_events:
@@ -218,10 +223,10 @@ def collect(app):
     elif phase=='turns':turns(app,rows);next_phase='dreams'
     else:status,item_rows=dreams(app,rows);next_phase='inventory'
     for r in rows.values():
-        r['analysis_gap']=r['indexed']-r['analyzed'] if r.get('indexed') is not None and r.get('analyzed') is not None else None
-        r['without_dream_link']=r['indexed']-r['dreamed'] if r.get('indexed') is not None and r.get('dreamed') is not None else None
+        r['analysis_gap']=r['indexed']-r['analyzed'] if not r.get('analysis_unmeasured') and r.get('indexed') is not None and r.get('analyzed') is not None else None
+        r['without_dream_link']=r['indexed']-r['dreamed'] if not r.get('dream_unmeasured') and r.get('indexed') is not None and r.get('dreamed') is not None else None
     ordered=[rows.get(k,base(k,n,'items','Awaiting owner measurement.')) for k,n in [('turns','Turns'),('image','Images'),('video','Videos'),('notes','Notes')]]
     return result([metric('families','Source types',4)],ordered+item_rows,rows=ordered,next_phase=next_phase,
-        reconciliation=status,_pending=next_phase!='inventory',definition_version='four-state-source-items-v1',
+        reconciliation=status,_pending=next_phase!='inventory',definition_version='four-state-source-items-v2-apple-notes',
         scope='Known → Indexed → Analyzed/enriched → Dreamed. Unique items and repeat uses are separate. Indexed means registered with the native Hapa owner; search/vector readiness is a separate detailed comparison. State populations can overlap rather than forming an exclusive funnel.',
         columns=['name','known','indexed','analyzed','dreamed','dream_uses','reused_items','repeated_uses'])
