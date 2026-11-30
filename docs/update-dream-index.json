@@ -1,0 +1,16 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-incremental-update-v1",
+      "title": "Hapa Dreamer incremental updates and backup-first operation",
+      "path": "docs/UPDATE_DREAM.md"
+    },
+    {
+      "slug": "hapa-dreamer-media-v1",
+      "title": "Hapa Dreamer native media discovery and cultivation",
+      "path": "docs/MEDIA.md"
+    }
+  ]
+}

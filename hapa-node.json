@@ -66,7 +66,8 @@
     "docs/METRICS.md",
     "docs/REPOSITORY_CENSUS.md",
     "docs/REPOSITORY_ASSESSMENT.md",
-    "docs/EXECUTION_FLOW.md"
+    "docs/EXECUTION_FLOW.md",
+    "docs/UPDATE_DREAM.md"
   ],
   "interfaces": {
     "ui": {
@@ -119,5 +120,15 @@
   "source_ref": "/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer",
   "supersedes": null,
   "status": "working-local-prototype-release-incomplete",
-  "source_revision": "df72316"
+  "source_revision": "466f60a",
+  "repository": {
+    "url": "https://github.com/calderwong/hapa-dreamer",
+    "visibility": "private"
+  },
+  "standards_adoption": {
+    "id": "hapa.base-node",
+    "version": "0.1.0-draft.1",
+    "state": "gap-assessment-in-progress-not-certified",
+    "reference": "docs/UPDATE_DREAM.md"
+  }
 }
