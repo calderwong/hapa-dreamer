@@ -16,6 +16,16 @@
       "slug": "hapa-dreamer-run-telemetry-v1",
       "title": "Hapa Dreamer run progress, queues and remaining work",
       "path": "docs/RUN_TELEMETRY.md"
+    },
+    {
+      "slug": "hapa-dreamer-feature-parity-v1",
+      "title": "Hapa Dreamer interface routes",
+      "path": "docs/FEATURE_PARITY.md"
+    },
+    {
+      "slug": "hapa-dreamer-control-storage-v1",
+      "title": "Hapa Dreamer metadata storage allocation and recovery reserve",
+      "path": "docs/CONTROL_STORAGE.md"
     }
   ]
 }
