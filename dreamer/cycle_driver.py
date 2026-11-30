@@ -87,6 +87,10 @@ class Driver:
                 return
             run = cycle.row(db, rid)
             signature = digest(cycle.units(db, rid))
+        if run['manifest'].get('native_dispatch'):
+            suspend(self.app, rid, 'driver-independent-migration:' + digest([rid,state]),
+                    'Acquisition now belongs to independent queues. Saved legacy work is preserved; prepare a new snapshot dream. No owner job was stopped or restarted.')
+            return
         if run['status'] in cycle.TERMINAL or run['status'] == 'paused':
             suspend(self.app, rid, 'driver-stop:' + digest([rid, state, run['status']]),
                     'Cycle is ' + run['status'] + '; no further work dispatched.')

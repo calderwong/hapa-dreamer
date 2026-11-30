@@ -1,0 +1,25 @@
+"""Read-only cross-lane telemetry. No imports of native dispatch modules."""
+import sqlite3
+from pathlib import Path
+from .store import now
+
+
+def read(app):
+    root = app.store.root.parent.parent/'hapa-raw-library-intelligence/data/independent-work'
+    lanes = []
+    for name, purpose in [('backup','Preserve missing originals; never runs models'),
+                          ('analysis','Describe protected items through local Hapa Harness models')]:
+        path = root/name/'queue.sqlite'
+        result = {'id':name,'purpose':purpose,'total':None,'counts':{},'state':'not_initialized', 'last_updated':None}
+        if path.exists():
+            try:
+                with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=1) as db:
+                    counts = dict(db.execute('SELECT state,count(*) FROM items GROUP BY state'))
+                    paused = bool(db.execute('SELECT paused FROM control').fetchone()[0])
+                    result.update(total=sum(counts.values()),counts=counts,state='paused' if paused else 'queue_available',
+                                  last_updated=db.execute('SELECT max(updated) FROM items').fetchone()[0])
+            except sqlite3.Error as exc:result.update(state='unavailable',error=str(exc))
+        lanes.append(result)
+    return {'policy':'independent-snapshot-v1','checked_at':now(),'lanes':lanes,'dispatch':False,
+            'dream':'Start any time from saved source editions. New backup/analysis results enter the next dream; they do not invalidate a running snapshot.',
+            'scope':'These are the new independent queues, not a census or proof of complete backup. Existing native receipts remain authoritative.'}

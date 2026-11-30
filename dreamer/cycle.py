@@ -106,6 +106,10 @@ def invalidate_context(db, rid, changed_stage, destinations=True):
 def prepare(app, payload, key):
     purpose = required_text(payload, 'purpose', 500)
     plans = payload.get('stages')
+    # New dreams consume saved inputs. Backup/capture and local analysis have
+    # independent owners; old saved manifests remain readable and resumable.
+    if isinstance(plans, list) and any(isinstance(p, dict) and p.get('action') in {'execute', 'capture_current'} for p in plans):
+        raise Refusal('independent_queue_required', 'Start capture/backup through its independent owner. Dream now from saved inputs; it never waits for that queue.', 400)
     sources = payload.get('sources', [])
     goals = payload.get('goals', [])
     if not isinstance(plans, list) or not 1 <= len(plans) <= 12 or any(not isinstance(p, dict) or type(p.get('step')) is not int or p['step'] not in range(12) for p in plans):
@@ -159,6 +163,10 @@ def prepare(app, payload, key):
             if action == 'owner_run':
                 from .cycle_owners import freeze, KINDS as OWNER_KINDS
                 plan['owner_run'] = freeze(app, db, p.get('owner_run'), OWNER_KINDS[step])
+                if step in {0,7}:
+                    from .cycle_owners import outcome
+                    if not outcome(app,db,plan['owner_run'])['satisfied']:
+                        raise Refusal('snapshot_result_unavailable','Choose saved completed source results or author from currently indexed evidence. A dream cannot wait on an acquisition queue.',400)
             if action=='compose':
                 from .cycle_owners import freeze,KINDS as OWNER_KINDS
                 records=p.get('outputs',[]);owners=p.get('owner_runs',[])
@@ -167,6 +175,10 @@ def prepare(app, payload, key):
                 plan['outputs']=[record_ref(app,db,r,KINDS[step]) for r in records]
                 allowed_owners=OWNER_KINDS.get(step,set())|({'illustration'} if step==10 else set())
                 plan['owner_runs']=[freeze(app,db,r,allowed_owners) for r in owners]
+                if step in {0,7}:
+                    from .cycle_owners import outcome
+                    if any(not outcome(app,db,r)['satisfied'] for r in plan['owner_runs']):
+                        raise Refusal('snapshot_result_unavailable','Compose currently available source results; unfinished acquisition remains in its independent queue.',400)
                 if len({(r['id'],r['revision']) for r in plan['outputs']})!=len(records) or len({r['id'] for r in plan['owner_runs']})!=len(owners):raise Refusal('duplicate_output','Each exact result may occur once within a stage.',400)
             if action == 'reuse':
                 outputs = p.get('outputs', [])
@@ -198,7 +210,10 @@ def prepare(app, payload, key):
             if action == 'native':plan['reason'] = 'Native execution is not connected to this cycle. Existing owner pauses, deadlines and delivery controls remain unchanged.'
             normalized.append(plan)
         if all(p.get('action') == 'not_requested' for p in plans):raise Refusal('empty_cycle', 'Choose at least one action.', 400)
+        from .pipeline_lanes import read as read_lanes
         manifest = {'kind': 'dream_cycle', 'schema': 'hapa.dreamer.cycle.v1', 'deadline': payload.get('deadline'),
+            'pipeline_policy': 'independent-snapshot-v1', 'input_snapshot_at': now(),
+            'pipeline_snapshot': read_lanes(app),
             'sources': frozen, 'source_refs': refs, 'goals': pinned_goals, 'stages': normalized,
             'execution_budget_seconds': 5, 'estimated_unit_seconds': .5, 'commit_reserve_seconds': 1,
             'cleanup_reserve_seconds': .25, 'max_outputs_per_unit': 16 if any(p['action']=='compose' for p in normalized) else 8, 'native_dispatch': any(p['action'] in {'execute','capture_current'} for p in normalized),

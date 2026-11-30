@@ -128,6 +128,10 @@ class Coordinator:
                     u = next(x for x in us if x['stage'] == str(p['step']))
                     if u['status'] not in {'pending', 'held'} or not cycle.dependencies_ready(p, us):
                         continue
+                    if p['action'] in {'dashboard','context'} and any(x['status']=='pending' and x['stage'] not in {'11','6'} for x in us):
+                        # Coalesce automatic reports. Explicit cycle.advance
+                        # still permits a requested partial handoff.
+                        waiting.append(p['step']); continue
                     if u['result'].get('failure_scope') == 'stage':
                         waiting.append(p['step']); continue
                     if u['result'].get('execution_blocked'):
@@ -156,6 +160,8 @@ class Coordinator:
                             'waiting_steps': waiting, 'reason': 'Supply stage work or resolve the exact held dependency; accepted results are retained.'}
                 break
             plan, unit = candidate
+            if plan['action'] in {'execute','capture_current'}:
+                raise Refusal('independent_queue_required','This legacy cycle cannot dispatch acquisition. Use its existing native owner independently and prepare a new snapshot dream.',400)
             if plan['action'] in {'execute','capture_current'}:
                 try:
                     response = self.current_capture(run,plan,unit) if plan['action']=='capture_current' else self.native(run, plan, unit)

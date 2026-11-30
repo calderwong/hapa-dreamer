@@ -1,3 +1,10 @@
+# Current pipeline policy — November 30, 2026
+
+New dreams use saved source snapshots and cannot dispatch backup/capture or wait
+on unfinished media/capture owners. See [Independent pipelines](INDEPENDENT_PIPELINES.md).
+Descriptions of `execute` and `capture_current` below document legacy saved
+cycles; those actions are no longer offered for new cycles.
+
 # Finite dreaming cycles
 
 ## November 15 — reuse checked state while assembling agent packets

@@ -22,6 +22,7 @@ CAPABILITIES = {
 
 
 def view(app, run_id='', after=0, limit=30):
+    from .pipeline_lanes import read as read_lanes
     if after < 0 or not 1 <= limit <= 100:
         raise Refusal('flow_query','Invalid cycle page.',400)
     with app.store.connect() as db:
@@ -48,7 +49,7 @@ def view(app, run_id='', after=0, limit=30):
             edges.extend({'from':s,'to':step,'kind':'handoff' if p['action']=='context' else 'dependency'} for s in deps)
             item['execution']={'state':u['status'],'action':p['action'],'depends_on':deps,'dependencies_ready':dependencies_ready(p,run['units']), 'reason':result.get('withheld') or result.get('reason') or result.get('hold_reason') or '', 'no_progress':result.get('no_progress',False),'updated_at':u['updated_at'],'outputs':result.get('outputs',[]),'attempts':result.get('attempts')}
         steps.append(item)
-    return {'version':'hapa.dreamer.execution-flow.v1','checked_at':now(),'order':ORDER,'steps':steps,'edges':edges,'introduction':INTRO,'glossary':GLOSSARY,
+    return {'version':'hapa.dreamer.execution-flow.v1','checked_at':now(),'pipelines':read_lanes(app),'order':ORDER,'steps':steps,'edges':edges,'introduction':INTRO,'glossary':GLOSSARY,
         'run':({k:run.get(k) for k in ('id','purpose','status','effective_state','stop_reason','updated_at','visibility','cycle_telemetry')} if run else None),
         'cycles':choices,'total_cycles':total,'next_after':choices[-1]['rowid'] if len(rows)>limit else None,
         'meaning':'Numbers 1–12 show execution position; R0–R11 identify the original requirements. Order is the engine’s default traversal, not a mandatory dependency chain. Selected cycles retain their own dependencies. Context waits for pending actions and records holds.'}

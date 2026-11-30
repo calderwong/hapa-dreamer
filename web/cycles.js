@@ -19,8 +19,8 @@ async function openCycleEditor(seed={}){
    const box=panel(step+' · '+cycleStageNames[step]),options=[['not_requested',cycleActionLabels.not_requested]];
    if(cycleKinds[step])options.push(['author',cycleActionLabels.author],['reuse',cycleActionLabels.reuse],['compose',cycleActionLabels.compose]);
    if([0,4,7,10].includes(step))options.push(['native',cycleActionLabels.native]);
-   if([0,7].includes(step))options.push(['execute',cycleActionLabels.execute]);
-   if(step===0)options.push(['mine',cycleActionLabels.mine],['capture_current',cycleActionLabels.capture_current]);
+   // Acquisition runs in independent queues; a dream consumes saved inputs.
+   if(step===0)options.push(['mine',cycleActionLabels.mine]);
    if(step===9)options.push(['lore_cards',cycleActionLabels.lore_cards]);
    if(step===10)options.push(['card_queue',cycleActionLabels.card_queue]);
    if(cycleOwnerKinds[step])options.push(['owner_run',cycleActionLabels.owner_run]);

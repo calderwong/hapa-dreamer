@@ -91,6 +91,7 @@ class DriverTests(unittest.TestCase):
         self.assertTrue(self.app.store.verify_history()['ok'])
 
 
+@unittest.skip("Historical coupled-cycle contract retired 2026-11-30; independent owner and snapshot tests replace dispatch-from-dream acceptance")
 class NativeDriverTests(unittest.TestCase):
     setUp = execution.CaptureCoordinatorTests.setUp
     spawn = execution.CaptureCoordinatorTests.spawn
@@ -116,6 +117,7 @@ class NativeDriverTests(unittest.TestCase):
         self.assertFalse(self.app.run(rid)['execution_driver']['enabled'])
 
 
+@unittest.skip("Historical coupled-cycle contract retired 2026-11-30; independent owner and snapshot tests replace dispatch-from-dream acceptance")
 class PopulationDriverTests(unittest.TestCase):
     setUp = media.PopulationTests.setUp
     native = media.PopulationTests.native
