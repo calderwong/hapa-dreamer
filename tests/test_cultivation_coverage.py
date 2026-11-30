@@ -111,5 +111,31 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(coverage.read(self.app,rid)['counts']['authored_items'],8)
         self.assertEqual(coverage.read(self.app,rid)['next_batch']['start'],8)
 
+    def test_later_dream_credits_exact_completed_acquisition_once(self):
+        rid=self.prepare()
+        other=cycle.prepare(self.app,{'purpose':'Later dream continues saved acquisition',
+            'sources':[media.SOURCE], 'source_refs':[],
+            'stages':[{'step':9,'action':'author'}]},'later-dream')['run_id']
+        self.attach(other,8,'later-reading')
+        with self.app.store.connect(write=True) as db:
+            u=next(u for u in cycle.units(db,other) if u['stage']=='9')
+            b=u['result']['input_batches'][0]
+            b.update(acquisition_run_id=rid,acquisition_start=8,acquisition_end=16)
+            agent_work.save_unit(db,other,u)
+        self.submit(other,'Later draft',finish_input=False)
+        self.assertEqual(coverage.read(self.app,rid)['counts']['authored_items'],0)
+        self.submit(other,'Later finished reading')
+        result=coverage.read(self.app,rid)
+        self.assertEqual(result['counts']['authored_items'],8)
+        self.assertEqual(result['items'][1]['continued_in'],[{'run_id':other,'step':9}])
+        self.assertEqual(result['next_batch']['start'],0)
+        self.assertEqual(coverage.read(self.app,rid,step=1)['counts']['authored_items'],0)
+        self.assertEqual(coverage.read(self.app,rid)['counts'],result['counts'])
+        with self.app.store.connect(write=True) as db:
+            u=next(u for u in cycle.units(db,other) if u['stage']=='9')
+            u['result']['input_batches'][0]['media_batch']['receipt_digest']='different-receipt'
+            agent_work.save_unit(db,other,u)
+        self.assertEqual(coverage.read(self.app,rid)['counts']['authored_items'],0)
+
 
 if __name__=='__main__':unittest.main()

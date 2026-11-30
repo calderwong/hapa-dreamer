@@ -26,11 +26,14 @@ def linked_run(app, db, ref, allowed=None):
     m = r['manifest'];kind = m['kind']
     if kind == 'illustration':app.permitted_record(db, m['set_id'], m['set_revision'])
     elif kind == 'capture_execution':
-        from .capture_execution import native_read
-        native_read(m,app)
+        # A historical receipt remains readable after a database remount or
+        # owner upgrade. Execution checks its live binding at dispatch; reading
+        # this saved link only needs the same currently permitted source route.
+        from .capture import read_permission
+        read_permission(app.sources,m)
     elif kind in {'media_delivery','media_ingest'}:
-        from .media_delivery import permission
-        permission(app,m)
+        from .media_delivery import read_permission
+        read_permission(app,m)
     elif kind == 'research':
         from .research import permission, units
         permission(app, db, m, units(db, r['id']))
@@ -201,7 +204,7 @@ def stage_outcome(app, db, plan, unit):
         refs=unit['result'].get('outputs',[])
         if unit['result'].get('media_backlog'):
             from .cycle_media_backlog import load, acquisition_complete
-            backlog=unit['result']['media_backlog'];frozen=load(app,db,backlog)
+            backlog=unit['result']['media_backlog'];frozen=load(app,db,backlog,historical=True)
             child=backlog.get('active_child')
             value=outcome(app,db,{'id':child}) if child else {}
             return {**value,'criterion':'whole_unfinished_acquisition_journal',

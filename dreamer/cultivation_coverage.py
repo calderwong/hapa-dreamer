@@ -4,7 +4,7 @@ No writes, new workers or media copies. A saved output is attributed agent work,
 not independent acceptance, native delivery, or completion of a whole stage.
 """
 import json
-from . import agent_work, cycle_media_backlog as backlog
+from . import agent_work, cycle, cycle_media_backlog as backlog
 from .service import unpack
 from .store import Refusal, now
 
@@ -18,9 +18,18 @@ def read(app, rid, step=9, offset=0, limit=40):
             raise Refusal('coverage_stage', 'Choose an author stage for media cultivation.', 400)
         ref = next(u for u in units if u['stage'] == '7')['result'].get('media_backlog')
         if not ref: raise Refusal('backlog_missing', 'This dream has no saved acquisition population.', 404)
-        plan = backlog.load(app, db, ref)
+        plan = backlog.load(app, db, ref, historical=True)
         inputs = unit['result'].get('input_batches', [])
         completed = unit['result'].get('completed_batches', [])
+        # A later dream may explicitly continue this acquisition. Credit only
+        # its exact receipt-bound inputs; never infer continuity from titles or
+        # count a repeated reading as another acquired item.
+        continuations = []
+        for row in db.execute("""SELECT * FROM units WHERE run_id != ? AND EXISTS
+                (SELECT 1 FROM json_each(units.result, '$.input_batches') AS b
+                 WHERE json_extract(b.value, '$.acquisition_run_id') = ?)""", (rid, rid)):
+            other = unpack(row)
+            continuations.append(other)
         # Exact immutable output editions were permission/digest checked by load.
         # Older manually attached work carries an explicit acquisition identity
         # in its authored body; recover that association without rerunning it.
@@ -44,6 +53,23 @@ def read(app, rid, step=9, offset=0, limit=40):
             attached = [b for b in inputs if b.get('media_batch') == identity]
             attached_ids = {b['id'] for b in attached}
             associated = [c for c in completed if c['input_batch'] in attached_ids and c['outputs']]
+            authored_in = []
+            for other in continuations:
+                linked = [b for b in other['result'].get('input_batches', [])
+                          if b.get('acquisition_run_id') == rid and b.get('media_batch') == identity
+                          and b.get('acquisition_start') == batch['start']
+                          and b.get('acquisition_end') == batch['end']]
+                linked_ids = {b['id'] for b in linked}
+                contributions = []
+                for completion in other['result'].get('completed_batches', []):
+                    if completion.get('input_batch') not in linked_ids: continue
+                    compatible = [o for o in completion.get('outputs', [])
+                                  if o.get('type') == 'record' and o.get('kind') in cycle.KINDS.get(step, set())]
+                    if compatible: contributions.append({**completion, 'outputs':compatible})
+                attached.extend(linked)
+                associated.extend(contributions)
+                if any(c.get('input_complete') is True for c in contributions):
+                    authored_in.append({'run_id':other['run_id'], 'step':int(other['stage'])})
             matches = [c for c in associated if c.get('input_complete') is True]
             recovered = legacy.get((batch['child_id'],batch['start'],batch['end']), []) if not matches else []
             outputs = [o for c in associated for o in c['outputs']] + [o for _,o in recovered]
@@ -55,6 +81,7 @@ def read(app, rid, step=9, offset=0, limit=40):
             if state == 'authored': counts['authored_batches'] += 1
             item = {**batch, 'state':state, 'items':size, 'input_batches':[b['id'] for b in attached],
                     'outputs':outputs, 'association':'completed_input_batch' if matches else 'explicit_output_metadata' if recovered else None,
+                    'continued_in':authored_in,
                     'remaining_work':list(dict.fromkeys(c.get('remaining_work','') for c in associated+[c for c,_ in recovered]))}
             if state != 'authored' and next_batch is None: next_batch = item
             if offset <= index < offset+limit: page.append(item)

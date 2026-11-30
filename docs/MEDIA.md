@@ -805,6 +805,16 @@ older attachment selects it without copying the inputs; submissions record the
 selected batch, not whichever attachment happened to be saved last. Active claims
 and paused stages prevent changing that selection.
 
+A later dream can supply optional `acquisition_run_id` to read a completed
+earlier dream's committed batch into its own ready author stage. The frozen
+acquisition, old cycle state and original dates remain unchanged. Coverage joins
+the exact acquisition run, child receipt and range to completed later inputs;
+compatible Narrative outputs can fulfill a Narrative reading even when authored
+in the later media stage. They do not fulfill History, Research or Cards work.
+`continued_in` identifies the producing run and stage. Repeated readings do not
+multiply this acquisition denominator. Drafts and mismatched receipts get no
+authorship credit. The existing coverage UI/API/CLI consume these shared counts.
+
 Earlier authored records with explicit matching parent run, native child and
 acquisition range are linked as **explicit output metadata**. New work is joined
 through its exact input batch and receipt digest, with explicit `finish_input:true`

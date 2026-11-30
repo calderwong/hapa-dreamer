@@ -74,9 +74,12 @@ def media_inputs(app, p, key):
     the native owner. Oversized batches refuse atomically, never become samples.
     """
     from . import cycle_media_backlog, media_edition
-    if set(p) != {'run_id','step','start'}:
+    if set(p) not in ({'run_id','step','start'}, {'run_id','step','start','acquisition_run_id'}):
         raise Refusal('invalid_agent_inputs', 'Choose a dream, author stage and completed acquisition batch.', 400)
-    batch = cycle_media_backlog.reading_batch(app, p['run_id'], p['start'])
+    acquisition_run_id=p.get('acquisition_run_id',p['run_id'])
+    if not isinstance(acquisition_run_id,str) or not 1<=len(acquisition_run_id)<=160:
+        raise Refusal('invalid_agent_inputs','Choose the saved acquisition dream.',400)
+    batch = cycle_media_backlog.reading_batch(app, acquisition_run_id, p['start'])
     # Reuse this exact batch/stage admission after reconnect or a different
     # request key. Existing completed outputs are not re-authored or requeued.
     identity = {'child_id': batch['batch']['child_id'], 'receipt_digest': batch['batch']['receipt_digest']}
@@ -130,7 +133,9 @@ def media_inputs(app, p, key):
             'reason':'Use the complete indexed acquisition batch in the existing full dream.',
             'scope':f"Acquisition identities {batch['batch']['start']+1}–{batch['batch']['end']}; {len(batch['items'])} exact resource editions, {len(pages)} reading pages, {sum(x['observations'] for x in pages)} saved observations. Read every expansion before authoring; attached material is not completed cultivation. Other acquisition batches and wider source coverage remain open."}, key+':inputs', _db=db)
         r, us, plan, u = load(app, db, p)
-        u['result']['input_batches'][-1].update(media_batch=identity, media_pages=pages)
+        u['result']['input_batches'][-1].update(media_batch=identity, media_pages=pages,
+            acquisition_run_id=acquisition_run_id, acquisition_start=batch['batch']['start'],
+            acquisition_end=batch['batch']['end'])
         save_unit(db, r['id'], u)
         result['batch'] = u['result']['input_batches'][-1]
         return result

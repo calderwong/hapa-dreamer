@@ -65,6 +65,38 @@ def permission(app,manifest):
     if digest(app.sources.config.get('photos-catalog'))!=manifest['catalog_config_digest']:raise Refusal('media_route_changed','The registered catalog route changed after selection.')
 
 
+def read_permission(app,manifest):
+    """Read saved editions across an explicitly reviewed device-number change.
+
+    Execution still uses permission(). History cannot authorize a new path,
+    inode, owner, source kind or any other configuration change.
+    """
+    try:
+        permission(app,manifest);return
+    except Refusal as exc:
+        if exc.code!='media_route_changed':raise
+    history=app.store.root/'source-binding-history.json'
+    if history.is_symlink() or not history.is_file() or history.stat().st_size>65536:
+        raise Refusal('media_route_changed','Review the historical source binding before reading these editions.')
+    entries=json.loads(history.read_text()).get('entries',[])
+    if not isinstance(entries,list) or len(entries)>32:raise Refusal('media_route_changed','Invalid source binding history.')
+    for sid,field in ((SOURCE,'source_config_digest'),('photos-catalog','catalog_config_digest')):
+        current=app.sources.config.get(sid)
+        if digest(current)==manifest[field]:continue
+        match=next((x for x in entries if x.get('source')==sid and digest(x.get('before'))==manifest[field] and digest(x.get('after'))==digest(current)),None)
+        if not match:raise Refusal('media_route_changed','The saved source is not covered by a reviewed binding transition.')
+        before=json.loads(encoded(match['before']));after=match['after']
+        pairs=[(before['journals'][lane],after['journals'][lane]) for lane in ('stills','video')] if sid==SOURCE else [(before,after)]
+        for old,new in pairs:
+            if old.get('path')!=new.get('path') or not isinstance(old.get('identity'),list) or len(old['identity'])!=2 or old['identity'][1]!=new['identity'][1]:
+                raise Refusal('media_route_changed','Historical read cannot change paths or inode identity.')
+            old['identity'][0]=new['identity'][0]
+            path=Path(new['path'])
+            if path.resolve()!=path or [path.stat().st_dev,path.stat().st_ino]!=new['identity']:
+                raise Refusal('source_replaced','The registered source no longer matches the reviewed transition.')
+        if before!=after:raise Refusal('media_route_changed','Historical read allows device-number changes only.')
+
+
 def prepare(app,payload,key):
     purpose=required_text(payload,'purpose',500);lane=payload.get('lane');selected=payload.get('items')
     if not isinstance(selected,list) or not 1<=len(selected)<=16 or any(not isinstance(x,dict) or not isinstance(x.get('uuid'),str) or len(x['uuid'])>200 for x in selected) or len({x['uuid'] for x in selected})!=len(selected):raise Refusal('media_selection','Choose 1–16 exact native media items.',400)

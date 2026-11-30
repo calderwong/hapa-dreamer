@@ -18,12 +18,12 @@ def revision_exists(db, uid):
     return db.execute("SELECT 1 FROM sqlite_master WHERE name='dreamer_revision_items'").fetchone() and db.execute('SELECT 1 FROM dreamer_revision_items WHERE uuid=? LIMIT 1', (uid,)).fetchone()
 
 
-def load(app, db, ref):
+def load(app, db, ref, *, historical=False):
     row = db.execute('SELECT value FROM meta WHERE key=?', (PREFIX+ref['id'],)).fetchone()
     if not row: raise Refusal('backlog_missing', 'The saved acquisition population is unavailable.')
     plan = json.loads(row[0])
     if digest(plan) != ref['digest']: raise Refusal('backlog_changed', 'The frozen acquisition population changed.')
-    media_delivery.permission(app, plan)
+    (media_delivery.read_permission if historical else media_delivery.permission)(app, plan)
     return plan
 
 
@@ -275,7 +275,7 @@ def detail(app, rid, offset=0, limit=50):
         run = cycle.row(db, rid); us = cycle.units(db, rid); cycle.permission(app, db, run['manifest'], us)
         ref = next(u for u in us if u['stage']=='7')['result'].get('media_backlog')
         if not ref: raise Refusal('backlog_missing', 'Attach the unfinished acquisition population first.', 404)
-        plan = load(app, db, ref); all_items = [{'uuid':uid, 'state':'indexed' if i < ref['cursor'] else 'active' if ref.get('active_child') and i < ref['cursor']+BATCH else 'pending'} for i,uid in enumerate(plan['eligible'])]+[{'uuid':uid,'state':'indexed' if uid in ref.get('held_resolutions',{}) else 'held','reason':reason, 'resolution':ref.get('held_resolutions',{}).get(uid)} for uid,reason in plan['held']]
+        plan = load(app, db, ref, historical=True); all_items = [{'uuid':uid, 'state':'indexed' if i < ref['cursor'] else 'active' if ref.get('active_child') and i < ref['cursor']+BATCH else 'pending'} for i,uid in enumerate(plan['eligible'])]+[{'uuid':uid,'state':'indexed' if uid in ref.get('held_resolutions',{}) else 'held','reason':reason, 'resolution':ref.get('held_resolutions',{}).get(uid)} for uid,reason in plan['held']]
         batches = committed_batches(db,ref,plan)[offset//BATCH:offset//BATCH+limit]
         return {'run_id': rid, 'backlog': ref, 'scope': plan['scope'], 'journal_total': plan['journal_total'], 'items': all_items[offset:offset+limit], 'next_offset': offset+limit if offset+limit < len(all_items) else None, 'batches':batches}
 
@@ -293,11 +293,11 @@ def reading_batch(app, rid, start=0):
         cycle.permission(app, db, run['manifest'], us)
         ref = next(u for u in us if u['stage'] == '7')['result'].get('media_backlog')
         if not ref: raise Refusal('backlog_missing', 'This dream has no saved acquisition population.', 404)
-        plan = load(app, db, ref)
+        plan = load(app, db, ref, historical=True)
         batch=next((b for b in committed_batches(db,ref,plan) if b['start']==start),None)
         if not batch: raise Refusal('batch_unfinished', 'This acquisition batch has not committed its indexed result.', 409)
         child = media_ingest.row(db,batch['child_id'])
-        media_delivery.permission(app, child['manifest'])
+        media_delivery.read_permission(app, child['manifest'])
         unit = unpack(db.execute('SELECT * FROM units WHERE run_id=?', (child['id'],)).fetchone())
         items = (unit['result'].get('receipt') or {}).get('items', [])
         expected = [batch['uuid']] if batch.get('reused_held') else plan['eligible'][batch['start']:batch['end']]

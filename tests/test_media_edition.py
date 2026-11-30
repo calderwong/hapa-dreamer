@@ -75,5 +75,18 @@ class EditionTests(unittest.TestCase):
         self.assertFalse([e for e in self.app.evidence()['items'] if e['kind']=='media_edition'])
         self.assertEqual(agent_work.read(self.app,rid,9)['input_batches'],[])
 
+    def test_later_dream_can_cultivate_saved_acquisition_without_reopening_it(self):
+        self.editions();self.app.refresh([media.SOURCE],'later-refresh')
+        rid=cycle.prepare(self.app,{'purpose':'Finish earlier uncultivated media','sources':[media.SOURCE],
+            'stages':[{'step':7,'action':'author'}]},'later-cycle')['run_id']
+        batch={'batch':{'start':8,'end':9,'child_id':'old-child','receipt_digest':'exact'},
+               'items':[{'uuid':'u1','edition':'e1'}]}
+        with patch('dreamer.cycle_media_backlog.reading_batch',return_value=batch) as reader:
+            saved=agent_work.media_inputs(self.app,{'run_id':rid,'step':7,'start':8,'acquisition_run_id':'cycle:completed'},'later-attach')
+        reader.assert_called_once_with(self.app,'cycle:completed',8)
+        self.assertEqual(saved['batch']['acquisition_run_id'],'cycle:completed')
+        self.assertEqual(saved['batch']['acquisition_start'],8)
+        self.assertTrue(agent_work.read(self.app,rid,7)['ready'])
+
 
 if __name__=='__main__':unittest.main()

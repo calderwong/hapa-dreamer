@@ -33,6 +33,20 @@ rewriting earlier metadata. No per-item Terminal launches or automatic restart
 loops are used. One supervised Dreamer service and native managed job handles
 own continuing work.
 
+An unfinished reading can continue in a later dream using the original indexed
+batch. `agent-work/media-inputs` accepts `acquisition_run_id` alongside the
+destination `run_id`, `step` and original batch `start`. The CLI accepts the same
+JSON file. This reads saved editions; it does not reopen the acquisition cycle
+or run capture or models again. Coverage credits explicit completed inputs across
+dreams only for output kinds compatible with the viewed author stage, retaining
+the producing dream and counting each acquired item once.
+
+Historical source reads no longer require the old capture executor to be live.
+After an operator-reviewed remount, private `data/source-binding-history.json`
+can record an exact before/after device-number transition for the same paths,
+inodes and source configuration. It cannot authorize a new source or a changed
+execution binding. Native execution retains its current identity checks.
+
 ## Source delivery and standards
 
 Source repository: https://github.com/calderwong/hapa-dreamer (private).
