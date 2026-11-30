@@ -1,5 +1,41 @@
 # Dreamer control storage — full-dream allocation
 
+## November 30 expanded full-update allocation
+
+The current full-update task includes all1,733 Notes and up to17,408 additional
+photo occurrences, beyond the original3,523-media prototype allocation below.
+The database reached460,644,352bytes (439.3MiB), leaving less than9MiB under the
+448MiB cap.47 Notes synthesis batches had committed, with329 still pending.
+Growth since the430,379,008-byte pre-synthesis snapshot was30,265,344bytes:
+approximately644KB per committed batch, including the concurrently updating
+driver and measurements. This is a conservative aggregate observation, not a
+claim that each narrative itself is that large; the47 prose bodies total524KB.
+
+Forecast: remaining Notes at that aggregate rate add about212MB. Allowing one
+similarly sized cultivation batch per8 new photos adds about1.40GB. Together
+with the existing database, the conservative projected size is about2.08GB.
+The owner allocation is therefore revised explicitly to **2.5GiB database**
+and **6GiB aggregate local control storage**, including a complete rollback
+image, prepared files, logs, checkpoints and commit reserves. It is a finite
+ceiling, not preallocation or an automatic increase. Actual batch sizes/reuse
+may reduce growth. At the cap, admission still holds before mutation.
+
+Read-only capacity measurement:12,232,597,504 strictly free bytes;
+799,662,829,632 macOS-available bytes, including managed reclaimable space.
+The latter is usable capacity, not a claim that those blocks are already free.
+No purge, deletion, migration, media mirror or extra local recovery copy is
+performed. Full media remains external. Existing writer serialization, SQL page
+cap, complete rollback reservation and bounded request/response limits remain.
+
+Run-event pagination now avoids retransmitting the full12.5MB current-cycle
+history on each detail read. Existing events and accepted request receipts remain
+retained; this storage revision does not delete or rewrite them.
+
+The older1GiB/448MiB values below are historical and superseded for this expanded
+task. Native media/model/catalog owners keep their separate allocations.
+
+## Historical November 8 allocation
+
 November 8, 2026. This supersedes the earlier **128 MiB prototype runtime** and
 112 MiB database ceilings wherever older feature notes repeat them. Source/test
 working sets and native media owners retain their separate limits.

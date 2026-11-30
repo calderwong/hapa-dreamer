@@ -323,9 +323,11 @@ class Handler(BaseHTTPRequestHandler):
                     result=schedules()
                 elif path=='/v1/dreamer/runs':result=app.runs(int(param('after','0')),int(param('limit','30')),param('kind'))
                 elif path=='/v1/dreamer/runs/detail':
-                    result=app.run(param('id'))
+                    result=app.run(param('id'),int(param('history_limit')) if param('history_limit') else None)
                     if result['manifest'].get('kind')=='dream_cycle' and self.server.cycle_driver.fault:
                         result['execution_driver']['service_error']=self.server.cycle_driver.fault
+                elif path=='/v1/dreamer/runs/history':
+                    result=app.run_history(param('id'),int(param('before')) if param('before') else None,int(param('limit','30')))
                 elif path=='/v1/dreamer/context':result=app.context(param('purpose','Catch up'),int(param('max_bytes','24000')),param('selection_id') or None,param('next_action') or None)
                 elif path=='/v1/dreamer/ledger/search':result=app.sources.ledger_search(param('source','turns-ledger'),param('q'),int(param('after','0')),int(param('limit','30')))
                 elif path in {'/v1/dreamer/secondbrain/threads','/v1/dreamer/secondbrain/conversation','/v1/dreamer/secondbrain/message'}:

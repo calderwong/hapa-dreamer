@@ -18,7 +18,7 @@ implemented routes, not claims that every scope or native owner is accepted.
 | 8 Truth | Ecosystem Truth | Truth and lineage routes | `truth-overview` (including `--source`), `truth`, `truth-entity`, `lineage`; TRUTH.md, LINEAGE.md |
 | 9 Narrative | Narrative; current synopsis | Narrative and records routes | `narrative`, `narrative-review`, `current-synopsis`; NARRATIVE.md |
 | 10 Cards | Cards; queue; comparison; native origin | Queue, Card run and owner routes | `queue`, `queue-control`, `prepare-card-run`, `compare-card-runs`, `card-owner-custody`; CARD_OWNER.md, CARD_CUSTODY.md |
-| 11 Dashboard | Overview, Search, Dreaming | `/overview`, discovery, `/runs`, `/runs/detail` | `status`, `discover`, `runs`, `run`; OVERVIEW.md, DISCOVERY.md, RUN_TELEMETRY.md |
+| 11 Dashboard | Overview, Search, Dreaming, paged run events | `/overview`, discovery, `/runs`, `/runs/detail`, `/runs/history` | `status`, `discover`, `runs`, `run`, `run-history`; OVERVIEW.md, DISCOVERY.md, RUN_TELEMETRY.md |
 
 Exact request schemas and limitations live in each linked contract. Cycles reuse
 `cycle-prepare/advance/control` and `/cycles/prepare`, `/cycles/advance`,

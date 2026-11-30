@@ -1,5 +1,26 @@
 # Run progress, queues and remaining work
 
+## Paged dream event history — November 30
+
+Full dreams now return the latest30 events in run detail, with an explicit
+`history_page` cursor. Earlier events remain unchanged in the existing event
+store. **Load earlier events** reads older pages in the same run dialog.
+This prevents each status read from retransmitting a growing full history.
+At the repair checkpoint, this dream had1,122events/12.5MB of event payloads.
+
+API: `GET /v1/dreamer/runs/history?id=RUN&before=SEQUENCE&limit=30` returns
+newest-first events and `next_before`; omit `before` for the latest page.
+The limit is1–100. `runs/detail` also accepts `history_limit=0..100`.
+CLI: `run-history RUN --before SEQUENCE --limit 30`, or
+`run RUN --history-limit 0` for current state without event payloads.
+Sequence cursors avoid skips/duplicates when new events arrive. Every page
+reuses current run/source access checks. This changes retrieval, not retention
+or completion criteria. Other run kinds retain their default history behavior.
+
+Targeted checks cover complete traversal with concurrent append, bounded detail,
+current source restrictions and invalid cursors. Existing cycle checks remain
+passing; no backup, model or capture behavior changed.
+
 Overview and Dreaming history show a common progress sentence. Open a run for
 **Durable progress & remaining work**, stage outcomes, attempt counts, native
 counters, deadlines, source watermarks and the current output commitment. Existing

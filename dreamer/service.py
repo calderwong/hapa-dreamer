@@ -602,7 +602,28 @@ class Dreamer:
         item.pop('manifest',None)
         return item
 
-    def run(self, run_id):
+    def run_history(self, run_id, before=None, limit=30):
+        if type(limit) is not int or not 1<=limit<=100 or (before is not None and (type(before) is not int or before<1)):
+            raise Refusal('invalid_history_page','Use 1–100 events and a positive sequence cursor.')
+        # Reuse the exact run/source permission path without loading its history.
+        run=self.run(run_id,history_limit=0)
+        with self.store.connect() as db:
+            page=self._run_history(db,run_id,before,limit)
+        if run.get('visibility'):
+            for event in page['items']:event['payload']={'withheld':run['visibility']['reason']}
+        return page
+
+    @staticmethod
+    def _run_history(db, run_id, before, limit):
+        rows=list(db.execute("SELECT seq,at,type,payload FROM events WHERE json_extract(payload,'$.run_id')=? AND (? IS NULL OR seq<?) ORDER BY seq DESC LIMIT ?",(run_id,before,before,limit+1)))
+        more=len(rows)>limit; rows=rows[:limit]
+        return {'run_id':run_id,'items':[{'seq':r['seq'],'at':r['at'],'type':r['type'],'payload':json.loads(r['payload'])} for r in rows],
+                'next_before':rows[-1]['seq'] if more and rows else None,
+                'scope':'Newest first; sequence cursor preserves earlier history as new events arrive.'}
+
+    def run(self, run_id, history_limit=None):
+        if history_limit is not None and (type(history_limit) is not int or not 0<=history_limit<=100):
+            raise Refusal('invalid_history_page','Use 0–100 recent events.')
         with self.store.connect() as db:
             run=unpack(db.execute('SELECT * FROM runs WHERE id=?',(run_id,)).fetchone())
             if not run:raise Refusal('not_found','Run is unavailable.',404)
@@ -673,7 +694,14 @@ class Dreamer:
                     run['purpose']='Dreaming cycle with unavailable source details'
                     run['manifest']={'kind':'dream_cycle','deadline':m['deadline'],'stages':[{k:p[k] for k in ['step','name','action','depends_on']} for p in m['stages']]}
                     for unit in run['units']:unit['result']={'withheld':str(exc)}
-            run['history']=[{'at':r['at'],'type':r['type'],'payload':json.loads(r['payload'])} for r in db.execute('SELECT at,type,payload FROM events WHERE json_extract(payload,\'$.run_id\')=? ORDER BY seq',(run_id,))]
+            limit=30 if history_limit is None and m.get('kind')=='dream_cycle' else history_limit
+            if limit is None:
+                run['history']=[{'at':r['at'],'type':r['type'],'payload':json.loads(r['payload'])} for r in db.execute('SELECT at,type,payload FROM events WHERE json_extract(payload,\'$.run_id\')=? ORDER BY seq',(run_id,))]
+            else:
+                page=self._run_history(db,run_id,None,limit)
+                run['history']=list(reversed(page['items']))
+                run['history_page']={'shown':len(page['items']),'next_before':page['next_before'],
+                    'route':'/v1/dreamer/runs/history','scope':'Recent events only; all earlier events remain available through paged history.'}
             if m.get('kind')=='dream_cycle' and run.get('visibility'):
                 run['history']=[{'at':h['at'],'type':h['type'],'payload':{'withheld':run['visibility']['reason']}} for h in run['history']]
             self.run_state(run)
