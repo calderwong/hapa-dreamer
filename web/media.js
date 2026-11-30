@@ -83,11 +83,12 @@ function mediaIngestRunNodes(run){
 
 function prepareMediaRevisions(lane,uuids,title,discoveredIn=null,discoveredPageIndex=null){
  const form=el('form','editor'),purpose=field('purpose','Purpose','text','Recheck '+title+' and preserve its versions'),state=el('p','muted'),save=button('Prepare revision check',()=>form.requestSubmit());
+ const backupLabel=el('label','','Back up current video originals — defer deep analysis'),backup=el('input');backup.type='checkbox';backup.checked=true;backupLabel.prepend(backup);backupLabel.hidden=lane!=='video';
  purpose.querySelector('input').maxLength=500;state.setAttribute('role','status');
- form.append(el('p','prose','Recheck these '+uuids.length+' saved Photos items. The native owner reads their current metadata and original resources, preserves earlier versions, reuses exact matching media and indexes changed originals. Starting the finite request is a separate action.'),el('p','muted','Edited renditions and Live Photo motion are outside this original-resource check. Missing items remain visible; nothing is deleted from Photos or its saved history.'),purpose,save,state);
+ form.append(el('p','prose','Recheck these '+uuids.length+' saved Photos items. The native owner reads current metadata, preserves original resources and earlier versions, and reuses matching media. Video backup-only registers the current edition without deep analysis. Starting prepared work is a separate action.'),el('p','muted','Edited renditions and Live Photo motion are outside this original-resource check. Missing items remain visible; nothing is deleted from Photos or its saved history.'),purpose,backupLabel,save,state);
  let key=crypto.randomUUID(),saved=null,packet=null;
  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;state.className='loading';state.textContent='Saving selected Photos identities and preparing the native revision check…';try{
-  packet=packet||{purpose:new FormData(form).get('purpose'),lane,mode:'revisions',uuids,...(discoveredIn?{discovered_in:discoveredIn}:{}),...(discoveredPageIndex!==null?{discovered_page_index:discoveredPageIndex}:{})};
+  packet=packet||{purpose:new FormData(form).get('purpose'),lane,mode:'revisions',uuids,...(lane==='video'?{backup_only:backup.checked}:{}),...(discoveredIn?{discovered_in:discoveredIn}:{}),...(discoveredPageIndex!==null?{discovered_page_index:discoveredPageIndex}:{})};
   saved=saved||await api('/v1/dreamer/media/ingest/prepare',packet,key);
   await api('/v1/dreamer/media/ingest/advance',{run_id:saved.run_id,action:'prepare'},key+'-native');await runDetail(saved.run_id);
  }catch(err){state.className='feedback error';state.textContent=err.message+' Inspect this saved request before repeating an uncertain action.';}finally{save.disabled=false;}});

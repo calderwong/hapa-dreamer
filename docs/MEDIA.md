@@ -845,6 +845,14 @@ exclude long videos in this mode. Deep analysis is explicitly deferred for every
 identity in that request's native cycle. Frame-only identification remains a
 separate pending operation and must not count as complete video analysis.
 
+Known-video revision requests also accept `backup_only: true`. The UI defaults
+to backing up the selected current originals while preserving the deep-analysis
+pause. The API and JSON CLI carry the same flag into the native revision request.
+Each successful item records `backup_only_complete`, its resource edition and
+backup receipt, with deep analysis deferred and frame identification pending.
+Historical metadata, earlier resource editions and failed attempts are retained.
+Backup completion does not count as analyzed or dreamed coverage.
+
 The still owner now uses the existing PhotoKit authorization and registered
 library-anchor checks. This removes the old protected-preferences lookup, which
 could stall each new process. No OS permission setting is changed. External

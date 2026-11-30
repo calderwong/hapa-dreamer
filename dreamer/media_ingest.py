@@ -129,7 +129,7 @@ def prepare(app,p,key):
     backup_only=p.get('backup_only',False)
     backup_first=p.get('backup_first',False)
     if type(backup_first) is not bool or (backup_first and (lane!='stills' or mode!='new')):raise Refusal('media_backup_scope','Backup-first applies to new still-image acquisition.',400)
-    if type(backup_only) is not bool or (backup_only and (lane!='video' or mode!='new')):raise Refusal('media_backup_scope','Backup-only applies to new video acquisition.',400)
+    if type(backup_only) is not bool or (backup_only and (lane!='video' or mode not in {'new','revisions'})):raise Refusal('media_backup_scope','Backup-only applies to new or revised video originals.',400)
     if type(reuse) is not bool or (reuse and (mode!='revisions' or lane!='stills')):raise Refusal('media_repair_scope','Retained-original repair requires a selected still-image revision request.',400)
     if mode not in {'new','revisions','discovery'}:raise Refusal('media_ingest_mode','Choose new items or known-item revisions.',400)
     if mode=='revisions':
@@ -183,7 +183,9 @@ def prepare(app,p,key):
         if backup_only:
             packet['backup_only']=True;m['backup_only']=True
             m['scope']='Incremental original video backup and catalog import. Deep video analysis explicitly deferred by the user; frame-only identification is separate.'
-        if mode=='revisions':packet={'request_id':native,'purpose':purpose,'uuids':uuids}
+        if mode=='revisions':
+            packet={'request_id':native,'purpose':purpose,'uuids':uuids,**({'backup_only':True} if backup_only else {})}
+            if backup_only:m['scope']='Preserve current original video resource editions and catalog identities. Earlier editions remain; deep analysis is explicitly deferred and frame identification is separate.'
         if reuse:packet['reuse_retained_originals']=True
         if mode=='discovery':packet={'request_id':native,'purpose':purpose,'page_size':n}
         if pages is not None:packet.update(max_pages=pages,round_id=round_id)

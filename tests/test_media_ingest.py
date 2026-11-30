@@ -34,6 +34,15 @@ class IngestTests(unittest.TestCase):
     def prepare(self):return ingest.prepare(self.app,{'purpose':'Synthetic acquisition journey','max_items':4},'ingest-prepare-0001')['run_id']
     def advance(self,rid,action,key=None):return ingest.advance(self.app,{'run_id':rid,'action':action},key or 'ingest-action-'+action)
 
+    def test_video_revision_backup_only_survives_native_packet(self):
+        from pathlib import Path
+        request={'purpose':'Preserve current video without deep analysis','mode':'revisions','lane':'video','uuids':['known-video'],'backup_only':True}
+        result=ingest.prepare(self.app,request,'video-revision-backup-only')
+        m=self.app.run(result['run_id'])['manifest'];p=json.loads(Path(m['packet']).read_text())
+        self.assertIs(p['backup_only'],True);self.assertIs(m['backup_only'],True)
+        self.assertEqual(p['uuids'],['known-video']);self.assertIn('deep analysis is explicitly deferred',m['scope'])
+        with self.assertRaises(Refusal):ingest.prepare(self.app,{**request,'lane':'stills'},'bad-backup-only-lane')
+
     def test_explicit_retained_original_repair_has_distinct_scope(self):
         request={'purpose':'Repair an already verified retained still','mode':'revisions','lane':'stills','uuids':['known-id'],'reuse_retained_originals':True}
         r=ingest.prepare(self.app,request,'retained-repair')
