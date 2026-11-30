@@ -3,6 +3,11 @@
   "owner": "hapa-dreamer",
   "documents": [
     {
+      "slug": "hapa-dreamer-cycles-v1",
+      "title": "Hapa Dreamer finite cycle composition and exact output handoffs",
+      "path": "docs/CYCLES.md"
+    },
+    {
       "slug": "hapa-dreamer-readme-v1",
       "title": "Hapa Dreamer",
       "path": "README.md"

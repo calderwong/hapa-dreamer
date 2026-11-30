@@ -27,6 +27,12 @@ are individually typed, bounded and qualified; design, origin, publication,
 artwork and human acceptance remain separate. The [release review](RELEASE_REVIEW.md)
 records current limits, including unpublished Cards and no authorized recurrence.
 
+Completed author steps in an active dream offer **Update this step**. UI,
+`POST /cycles/control` and `cycle-control FILE --request-key KEY` use the same
+`update_author_stage` action with `run_id`, `step` and `reason`. Existing editions
+and attempts remain saved; destination/context readbacks must be refreshed.
+[Late-result integration](CYCLES.md#updating-an-already-accepted-author-step--november-30).
+
 ## Human reading routes — November 6
 
 | UI | Read-only API beneath `/v1/dreamer` | CLI |

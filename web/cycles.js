@@ -71,6 +71,11 @@ function cycleRunNodes(run,navigation={}){
  }
  nodes.push(controls,status);if(run.visibility){nodes.push(el('p','attention',run.visibility.reason),button('Inspect source visibility',()=>render('visibility'),true));return nodes;}
  for(const u of run.units){const plan=m.stages.find(p=>String(p.step)===u.stage),p=panel(plan.step+' · '+plan.name),result=u.result;p.append(badge(u.status),el('p','',cycleActionLabels[plan.action]||plan.action));
+  if(t.author_updates_supported&&plan.action==='author'&&u.status==='accepted'&&!['paused','completed_for_scope','cancelled','deadline_expired'].includes(run.effective_state)){
+   const reason=el('input');reason.placeholder='What new results or corrections should this step include?';reason.maxLength=2000;reason.setAttribute('aria-label','Reason to update this completed step');
+   const update=button('Update this step',async()=>{if(!reason.value.trim()){reason.focus();return;}update.disabled=true;await action('update_author_stage',{step:plan.step,reason:reason.value.trim()});},true);
+   p.append(el('p','muted','Add late results to this active dream. Earlier editions and attempts remain saved; backups and native jobs are not restarted.'),reason,update);
+  }
   if(result.failure_scope==='stage'){
    p.append(el('p','attention','This failure is isolated. Independent work can continue; this stage will not retry automatically.'));
    if(!['paused','completed_for_scope','cancelled','deadline_expired'].includes(run.effective_state)){

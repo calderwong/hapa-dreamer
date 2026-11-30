@@ -71,6 +71,7 @@ def permission(app, db, manifest, stage_units):
 def describe(run):
     counts = {s: sum(u['status'] == s for u in run['units']) for s in ['pending', 'accepted', 'held', 'not_requested']}
     run['cycle_telemetry'] = {**counts, 'requested': 12-counts['not_requested'],
+        'author_updates_supported': True,
         'no_progress':sum(u['status']=='held' and u['result'].get('no_progress') is True for u in run['units']),
         'last_durable_advance': max((u['updated_at'] for u in run['units'] if u['status'] == 'accepted'), default=None),
         'output_count': sum(len(u['result'].get('outputs', [])) for u in run['units']),
@@ -482,9 +483,33 @@ def advance(app, payload, key, _db=None):
 
 def control(app, payload, key):
     rid = required_text(payload, 'run_id', 160);action = payload.get('action')
-    if action not in {'pause', 'resume', 'cancel', 'keep_open', 'retry_stage'}:raise Refusal('invalid_control', 'Choose pause, resume, cancel or retry_stage.', 400)
+    if action not in {'pause', 'resume', 'cancel', 'keep_open', 'retry_stage', 'update_author_stage'}:raise Refusal('invalid_control', 'Choose pause, resume, cancel, keep_open, retry_stage or update_author_stage.', 400)
     def change(db):
         run = row(db, rid);old = run['status']
+        if action == 'update_author_stage':
+            if old in TERMINAL or old == 'paused':raise Refusal('cycle_not_active','Update an authoring step only while its dream remains active.')
+            reason=required_text(payload,'reason',2000)
+            step=payload.get('step')
+            if type(step) is not int:raise Refusal('invalid_stage','Choose the exact completed authoring step.',400)
+            us=units(db,rid)
+            unit=next((u for u in us if int(u['stage'])==step),None)
+            plan=next((p for p in run['manifest']['stages'] if p['step']==step),None)
+            if not unit or not plan or plan['action']!='author' or unit['status']!='accepted':
+                raise Refusal('author_update_not_ready','Only a completed authoring step can be opened for an explicit update.',400)
+            if unit['result'].get('agent_work',{}).get('state')=='claimed':raise Refusal('agent_work_owned','The current author must submit or release this step first.')
+            permission(app,db,run['manifest'],us)
+            at=now()
+            update={'at':at,'reason':reason,'previous_accepted_at':unit['updated_at'],
+                    'previous_output_digest':unit['result'].get('output_digest'),
+                    'previous_attempts':unit['result'].get('attempts',0)}
+            result={**unit['result'],'author_update':update,'reason':'Update requested: '+reason}
+            db.execute('UPDATE units SET status=?,result=?,updated_at=? WHERE run_id=? AND id=?',('pending',encoded(result),at,rid,unit['id']))
+            invalidate_context(db,rid,step)
+            db.execute('UPDATE runs SET status=?,updated_at=?,stop_reason=NULL WHERE id=?',('running',at,rid))
+            app.store.event(db,'cycle.author_update_requested',{'run_id':rid,'step':step,**update,
+                'accepted_outputs_retained':True,'native_dispatch':False},key)
+            return {'ok':True,'run_id':rid,'state':'running','step':step,
+                    'accepted_outputs_retained':True,'native_dispatch':False}
         if action == 'retry_stage':
             if old in TERMINAL or old == 'paused':raise Refusal('cycle_not_active','A stopped cycle cannot retry a stage.')
             reason=required_text(payload,'reason',2000)

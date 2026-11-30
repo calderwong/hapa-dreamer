@@ -634,6 +634,31 @@ MVP work; metadata completion never satisfies full media acceptance.
 
 ## Current inputs and incremental authoring — November 8
 
+### Updating an already accepted author step — November 30
+
+When later acquisition or analysis adds useful material to an active dream, use
+**Update this step** on its completed author panel. Supply a reason explaining
+the new material or correction. API `POST /v1/dreamer/cycles/control` and CLI
+`cycle-control FILE --request-key KEY` share this payload:
+
+```json
+{"run_id":"cycle:…","action":"update_author_stage","step":9,"reason":"Include the newly completed Notes and video-frame interpretations."}
+```
+
+Only that accepted author step becomes pending. Its saved outputs, editions,
+completed batches and consumed attempts remain intact; the request is appended
+to run history. Dashboard/destination and final-context checks become pending
+because their earlier readbacks are no longer final. Other author steps are not
+automatically rewritten: explicitly update any whose conclusions also changed.
+This action does not restart capture, backups, native jobs or model inference.
+Normal upstream readiness still applies before new input or output submission.
+
+Paused/terminal dreams, native steps and a step with an active author claim
+cannot be reopened this way. Use the existing input and author-submission routes
+to add the new work, then finish the step explicitly. Earlier editions stay
+readable. Replaying the same request key returns its original result; a second
+reopen request while the step is pending is rejected.
+
 A dream may capture material after its original evidence list was frozen. Existing
 ready author stages can now accept `POST /v1/dreamer/agent-work/inputs` (CLI
 `agent-work-inputs`): `run_id`, `step`, `source_refs`, optional exact `goals`,
