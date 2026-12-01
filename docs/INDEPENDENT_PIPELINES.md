@@ -163,6 +163,80 @@ at their source export. Those exceptions are not renamed complete.
 
 Discovery commits a whole page in one transaction. Backup observation waits on
 the same native owner even when later requests are pending; it does not busy-loop
-or relaunch. New protected inputs are found during backlog processing. Direct
-native import-to-queue wakeup, full visible-ID reconciliation, full completion
-and the held catch-up-trigger acceptance remain open.
+or relaunch. New protected inputs are found during backlog processing. A persisted cursor now tails newly committed native backup receipts independently
+of that historical sweep. New receipts enter priority1; the single model worker
+alternates new arrivals with priority0 history, so neither starves the other.
+The initial cursor baseline does not claim older receipts are covered: the full
+catalog sweep retains that responsibility. No backup/importer waits for this
+consumer. Full visible-ID reconciliation, full completion and held catch-up
+acceptance remain open.
+
+
+December1 live integration evidence: a newly recovered shared video entered the
+receipt feed, passed through midpoint-frame extraction and local Ornith, and
+published analysis7dec7271fdc386729d93e7b8223c4c235f9942c2ea158bc18f1fbb252c1f0a2e
+for the exact backed-up revision. Its saved coverage explicitly defers audio,
+motion and deep-video analysis. This proves the connected production path, not
+full-corpus completion. Saved malformed model outputs remain for consolidated
+format review; they do not stop other items and are not automatically retried.
+## December 1 remaining video recovery integration
+
+The existing native metadata owner also supports `inventory_only`: a full visible
+identity census against legacy, catalog, occurrence-edition and native backup
+receipts. It does not advance the metadata comparison round, download media or
+run models. The committed report includes exact gaps and an identity-set digest;
+its native request binds the report path/hash and clean child exit. Latest photo
+result: 411,297 visible, 411,278 protected, 19 newly arrived IDs missing. Those
+additions are prioritized in the same backup queue; new receipts flow to Ornith.
+This receipt coverage is not a new byte-for-byte hash of every protected original
+or an independent server-side iCloud census.
+
+All 661 missing identities in the later reconciliation of the saved December 1
+video census now have queued native recovery requests: 27,158 of 27,819 have
+accepted protection receipts. This is queue coverage, not completed backup.
+The revision path adds an explicit one-video 64 GiB profile for the 49 size-limit
+and 11 timeout failures, while retaining the existing aggregate native budget.
+Nine comparison failures and two other native failures also have exact-ID
+requests. Source-level transfer failures settle their partial-byte accounting
+and do not cancel unrelated occurrences. The running shared-video jobs keep
+their original source pins and configuration. See Raw Library's dated budget
+contract for measured capacity and profile limits.
+
+The independent backup dispatcher now accepts the existing native video revision
+and network recovery owners. A queued request can carry its exact known UUIDs
+and purpose; the native owner prepares it when the dispatcher reaches it. This
+keeps a request from consuming its execution allocation while waiting behind
+other backups. Existing prepared requests retain their original deadline,
+attempt history, source pins and controls. Observation never prepares or launches
+work. Every dispatched manifest must declare backup-only operation.
+
+The December 1 saved video census contains 27,819 identities. A reconciliation
+at 10:54 UTC found 27,128 with accepted protection receipts and 691 remaining;
+these are dated counts, not live completion. It includes occurrence-edition
+receipts and distinct Photos identities that reuse an existing catalog asset.
+All 1,317 such reused-file identities inspected had protected catalog assets;
+they require no duplicate download or inference solely to repair UUID counts.
+
+The earlier queue included 44 changed-metadata videos and 14 explicit network-error
+recoveries after the 664 shared-video recovery population. The later recovery
+requests described above complete admission of the saved remaining video IDs;
+actual transfer completion remains open. Local Ornith continues independently;
+dreaming remains held.
+
+
+## Live backup coverage in Dreamer
+
+Execution Flow now reads the full native Photos census and reconciles its exact
+identities against accepted backup receipts every 60 seconds. Its table separates
+known identities, backed-up identities, remaining backup gaps, source-count time
+and receipt-check time. Queue totals label native requests separately from media
+items. These reads never launch capture, inference or dreaming. A failed read
+preserves the last good value as stale; unavailable data stays unknown.
+
+At December 1, 03:31:59 Pacific, the photo census was fully protected:
+411,297 of 411,297 identities, including all 19 newly arrived photos. Video
+coverage was 27,252 of 27,819, with 567 remaining. These dated results are not
+a claim about arrivals after the source census. Ornith remains incomplete and
+the explicit dreaming hold remains in force. The rendered table and its source
+counts were checked; targeted reconciliation tests cover new receipts, duplicate
+aliases and failed-read retention.

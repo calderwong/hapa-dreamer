@@ -72,6 +72,13 @@ def photos(app, only_lane):
             details={'processing_queue_states':counts,'queue_total':sum(counts.values()),'census_scope':inv.get('scope'),
                      'census_icloud_complete':inv.get('icloud_server_complete')})
         rows.append(r)
+        from .backup_coverage import read as read_backup_coverage
+        source=next((v for v in read_backup_coverage(Path(journal).parent.parent) if v['id']==suffix),None)
+        if source and source.get('known') is not None:
+            r.update(known=source['known'],source_at=stamp(source['inventory_at']),
+                     backed_up=source['backed_up'],backup_gap=source['backup_gap'])
+            r['details']['backup_coverage']=source
+            r['basis']=source['basis']+' Later source arrivals require another native census. Backup does not imply indexing or analysis.'
     return rows
 
 
