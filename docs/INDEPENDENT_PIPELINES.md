@@ -21,10 +21,12 @@ One protected item can be analyzed while other items are downloading. A dream
 can use all available indexed/enriched material while both workers are busy.
 New results belong to a later snapshot; they do not restart the current dream.
 
-December 1 clarification: Calder selected Ornith Vision through Hapa Harness.
-The requested automatic mode starts one dream once required local work catches
-up to a frozen source watermark; manual snapshot dreaming remains available.
-That persistent trigger is DRM-68, not yet implemented. Existing backup, image
+December 1 current instruction: Calder selected Ornith Vision through Hapa Harness
+and then explicitly held dreaming until backups and enrichment are complete and
+completion has been confirmed to Calder. `data/dream-hold.json` persists this hold;
+manual advance, coordinator continuation and automatic driver execution all obey
+it. Malformed hold controls fail closed. Independent backup/enrichment remain
+available. A future catch-up trigger (DRM-68) must honor this hold. Existing backup, image
 indexing, video parallel lanes and Ornith text services must be reused; see
 [the source-based reuse map](PIPELINE_REUSE.md).
 
@@ -58,16 +60,18 @@ python3 dreamer_ingest/independent.py pause --lane analysis
 ```
 
 Run uses one foreground process suitable for the existing supervisor. It drains
-pending work; `--follow` discovers new protected photos between drain sweeps.
-It currently does not rescan while a long pending sweep is draining; fixing that
-live handoff belongs to DRM-64/67. There
+pending work; discovery resumes a persisted catalog cursor in 2,000-row pages
+between work windows of approximately one minute (an active inference finishes
+before the next window). Pages continue through the entire population; they are
+not a corpus cap. Later sweeps pick up new or changed protection/enrichment.
+Immediate admission from every native importer remains integration work. There
 is no window launch, recursive dream, automatic restart, or wall-clock expiration
 of queue authorization. SIGINT/SIGTERM or a lane's `STOP` prevents new items.
 Pausing one lane never pauses the other. An active native backup retains its own
 stop mechanism; stopping its observer does not silently terminate that backup.
 
 Backup JSONL items name an already-prepared native `request_id` and typed owner:
-`photo-continuation`, `shared-photo`, `photo-recovery`, `video-backup`, or
+`photo-backup`, `photo-continuation`, `shared-photo`, `photo-recovery`, `video-backup`, or
 `video-recovery`. Every manifest must say `backup_only:true`. Stable queue IDs
 derive from source/revision/recipe; dispatch uses that ID once. Waiting native
 jobs are observed, never restarted by polling. Preparation/census grants and
@@ -76,7 +80,7 @@ that a finite native request covers the whole source population.
 
 Analysis configuration is `data/independent-work/config.json`: exact `harness`
 root, absolute `node`, selected `profile_id`, and registered `external_roots`.
-Discovery streams the whole protected image catalog, without a sample LIMIT.
+Discovery streams protected image and video catalog occurrences using resumable pages. Only source revisions with existing backup hash receipts are eligible. The registered external-volume scope includes manual archives as well as the Photos backup subfolder; it is not a general filesystem scan.
 Existing rich descriptions are reused; OCR alone does not count as description.
 Per-item results are published to Raw Library observations and search; the queue
 stores the Harness result reference. Existing turns/notes and deep-video owners
@@ -93,10 +97,15 @@ HTTP routes are available; CLI uses the same implementation without a restart.
 ## Storage and resource budgets
 
 Originals remain on registered external storage; absent drive means an explicit
-hold, never an SSD mirror. Each lane has a 512 MiB metadata ceiling, including
-DB/WAL/SHM, with a 1 MiB operation reserve. Harness text results have a separate
-512 MiB ceiling. Aggregate new retained control allocation is at most 1.5 GiB;
-these ceilings are not preallocated or permission for extra source copies.
+hold, never an SSD mirror. The December 1 whole-corpus allocation is 2 GiB for
+analysis queue DB/WAL/SHM/control, 512 MiB for backup queue metadata, and 2 GiB
+for Harness saved text/results/accounting. Aggregate logical allocation is
+4.5 GiB plus <=5 MiB preview/request scratch; allow another 4 GiB for filesystem
+allocation overhead. Native catalog growth remains separately accounted. See
+Raw Library `docs/INDEPENDENT_PIPELINE_BUDGET_20261201.md` for measured workload,
+capacity and the remaining limits of combined enforcement. No source copies
+are authorized by these allocations. Harness accounts results under its worker
+lock instead of rescanning every saved result before each inference.
 One analysis at a time uses a <=2 MiB, <=1024px JPEG and <=2.8 MiB request file,
 removed after the call. No full-size per-stage/per-retry copies. Raw Library retains searchable text under its existing catalog allocation; these control ceilings do not replace its catalog budget. Native backup
 original-byte budgets remain in force. Model weights/RAM are existing model-server
@@ -123,3 +132,37 @@ their saved states. Old native analysis endpoints and fixed historical requests
 retain their original controls; the new queue does not silently reset them.
 Whole-source admission still requires current inventories from each source owner.
 This implementation/benchmark is not a claim of a new complete backup or dream.
+
+## December 1 running integration
+
+Native rich image descriptions use `scene_description_proposal`; these and
+existing `video_frame_analysis` observations are reused at the exact source
+revision. Reuse is checked again immediately before inference, including work
+already admitted to the queue. OCR alone remains insufficient. Representative
+video frames now reuse the native bounded decoder, feed one temporary JPEG
+through the same Ornith/Harness path, and publish explicitly frame-only coverage.
+Audio, motion and deep video analysis remain deferred. Historical source capture,
+legacy media coverage and full queue completion remain separate open work.
+
+The December1 photo additions pass completed157originals and video additions
+pass completed6originals. These are dated increments, not full-library totals.
+Fourteen older videos with native MPEG-4 type but extensionless names completed
+recovery: thirteen native imports and one current-revision backup/import. The
+blanket shared-video refusal is also repaired; all664saved failures are admitted
+to11native backup-only recovery requests. Successful receipts explicitly label
+`shared_album_copy`; this does not establish pre-sharing camera-original quality. Existing
+backup/index failure states must be interpreted by facet:763historical photo
+index failures already contain backup receipts, so replaying downloads is wrong.
+
+
+The local source refresh completed eight registered source families and added
+6,434 messages on December1. This is configured local-source freshness, not a
+fresh export of every remote account. Notes has1,734current text/HTML/metadata
+records reconciled to external backup;103separate attachments remain unavailable
+at their source export. Those exceptions are not renamed complete.
+
+Discovery commits a whole page in one transaction. Backup observation waits on
+the same native owner even when later requests are pending; it does not busy-loop
+or relaunch. New protected inputs are found during backlog processing. Direct
+native import-to-queue wakeup, full visible-ID reconciliation, full completion
+and the held catch-up-trigger acceptance remain open.

@@ -12,6 +12,23 @@ class IndependentPipelineTests(unittest.TestCase):
     setUp=test_cycle.CycleTests.setUp
     prepare=test_cycle.CycleTests.prepare
 
+    def test_operator_hold_blocks_all_dream_execution_routes(self):
+        from dreamer import pipeline_lanes
+        rid=self.prepare([{'step':9,'action':'author'}])
+        coordinator=Coordinator(self.app,Mock(),Mock())
+        driver=Driver(coordinator)
+        driver.start({'run_id':rid},'start-before-hold')
+        before=self.app.run(rid)['units']
+        (self.app.store.root/'dream-hold.json').write_text('{"held":true,"reason":"Complete backups and Ornith first"}')
+        for action in (lambda:driver.start({'run_id':rid},'held-start'),
+                       lambda:coordinator.continue_run({'run_id':rid},'held-continue'),
+                       lambda:cycle.advance(self.app,{'run_id':rid},'held-advance')):
+            with self.assertRaises(Refusal) as exc:action()
+            self.assertEqual(exc.exception.code,'dreaming_held')
+        driver.poll()
+        self.assertTrue(pipeline_lanes.read(self.app)['dream_hold']['held'])
+        self.assertEqual(self.app.run(rid)['units'],before)
+
     def test_new_dream_cannot_dispatch_backup_or_capture(self):
         for action in ('execute','capture_current'):
             with self.assertRaises(Refusal) as exc:

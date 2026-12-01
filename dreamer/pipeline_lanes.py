@@ -5,6 +5,8 @@ from .store import now
 
 
 def read(app):
+    from .dream_hold import read as read_hold
+    hold = read_hold(app)
     root = app.store.root.parent.parent/'hapa-raw-library-intelligence/data/independent-work'
     lanes = []
     for name, purpose in [('backup','Preserve missing originals; never runs models'),
@@ -21,5 +23,6 @@ def read(app):
             except sqlite3.Error as exc:result.update(state='unavailable',error=str(exc))
         lanes.append(result)
     return {'policy':'independent-snapshot-v1','checked_at':now(),'lanes':lanes,'dispatch':False,
-            'dream':'Start any time from saved source editions. New backup/analysis results enter the next dream; they do not invalidate a running snapshot.',
+            'dream_hold':hold,
+            'dream':hold.get('reason') if hold['held'] else 'Start from saved source editions. Independent backup and analysis continue without waiting for a dream.',
             'scope':'These are the new independent queues, not a census or proof of complete backup. Existing native receipts remain authoritative.'}

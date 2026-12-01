@@ -293,6 +293,8 @@ def context_record(app, db, run, current_units, event_key):
 
 
 def advance(app, payload, key, _db=None):
+    from .dream_hold import require_released
+    require_released(app)
     if _db is None and payload.get('step') == 11:
         with app.store.connect() as db:
             run = row(db, payload.get('run_id'))

@@ -90,6 +90,8 @@ class Coordinator:
             db.commit()
 
     def continue_run(self, payload, key):
+        from .dream_hold import require_released
+        require_released(self.app)
         if os.environ.get('HAPA_DREAMER_ROLE'):
             raise Refusal('worker_recursion', 'A worker cannot coordinate another dream.')
         if set(payload) != {'run_id'}:

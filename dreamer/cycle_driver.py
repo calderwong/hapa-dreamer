@@ -39,6 +39,8 @@ class Driver:
         self.fault = None
 
     def start(self, payload, key):
+        from .dream_hold import require_released
+        require_released(self.app)
         if set(payload) != {'run_id'}:
             raise Refusal('invalid_execution', 'Start takes one saved cycle ID.', 400)
         rid = required_text(payload, 'run_id', 160)
@@ -76,6 +78,9 @@ class Driver:
             self.fault = str(exc)[:1000]
 
     def _tick(self):
+        from .dream_hold import read as read_hold
+        if read_hold(self.app)['held']:
+            return
         from .cycle_execution import OWNER
         with self.app.store.connect() as db:
             owner = db.execute('SELECT value FROM meta WHERE key=?', (OWNER,)).fetchone()
