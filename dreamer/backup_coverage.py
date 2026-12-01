@@ -19,12 +19,16 @@ def document(path,limit=8*1024**2):
     return json.loads(raw),hashlib.sha256(raw).hexdigest()
 
 
-def protected(data,lane):
+def protected(data,lane,required_ids=None):
     kind='image' if lane=='stills' else 'video'
     with db(data/'library.sqlite') as catalog:
         ids={r[0] for r in catalog.execute('SELECT f.uuid FROM photos_backup_files f JOIN assets a ON a.id=f.asset WHERE a.kind=?',(kind,))}
         if catalog.execute("SELECT 1 FROM sqlite_master WHERE name='photos_resource_editions'").fetchone():
             ids.update(r[0] for r in catalog.execute('SELECT DISTINCT e.uuid FROM photos_resource_editions e JOIN photos_edition_resources r ON r.edition=e.id JOIN assets a ON a.id=r.asset WHERE a.kind=?',(kind,)))
+    # The completed census already establishes its original protected set.
+    # If catalog receipts close every remaining ID, no idle native journal
+    # needs to be opened merely to prove the same backups again.
+    if required_ids is not None and required_ids <= ids:return ids
     folder='get-current' if lane=='stills' else 'video-current'
     with db(data/folder/'state.sqlite') as journal:
         ids.update(r[0] for r in journal.execute("SELECT uuid FROM items WHERE json_extract(backup,'$.verified_at') IS NOT NULL AND (json_array_length(backup,'$.files')>0 OR json_extract(backup,'$.existing.sha256') IS NOT NULL)"))
@@ -46,7 +50,7 @@ def photo_source(data):
         values=report['media']['photos'];gaps={g['uuid'] for g in values['gaps']}
         if len(gaps)!=values['gap'] or values['backed_up']+len(gaps)!=values['known']:
             raise ValueError('Native photo coverage identities do not reconcile')
-        remaining=gaps-protected(data,'stills')
+        remaining=gaps-protected(data,'stills',gaps)
         return {'id':'photos','name':'Apple Photos · photos','known':values['known'],
                 'backed_up':values['known']-len(remaining),'backup_gap':len(remaining),
                 'inventory_at':report['checked_at'],'report':str(path),

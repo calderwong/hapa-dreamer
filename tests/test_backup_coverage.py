@@ -28,6 +28,8 @@ class BackupCoverageTests(unittest.TestCase):
         self.assertEqual((before['known'],before['backed_up'],before['backup_gap']),(3,2,1))
         with sqlite3.connect(self.root/'library.sqlite') as db:
             db.execute("INSERT INTO assets VALUES('file','image')");db.execute("INSERT INTO photos_backup_files VALUES('file','late')")
+        # Closing the exact census gaps needs no extra native-journal access.
+        (state/'state.sqlite').rename(state/'closed.sqlite')
         after=coverage.read(self.root,refresh=True)[0]
         self.assertEqual((after['known'],after['backed_up'],after['backup_gap']),(3,3,0))
         self.assertEqual(after['inventory_at'],100)
