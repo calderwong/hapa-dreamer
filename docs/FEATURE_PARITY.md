@@ -1,5 +1,20 @@
 # Dreamer interface routes
 
+## Current contract correction — December 1, 2026
+
+New cycle preparation rejects `execute` and `capture_current`. Those modes in
+the historical November 8 sections below are retained legacy behavior, not
+current entry points. Capture/media owners run independently; saved outcomes
+can be composed into new snapshot dreams. See [native reuse](PIPELINE_REUSE.md).
+
+| Capability | UI | API | CLI | Remaining gap |
+| --- | --- | --- | --- | --- |
+| Independent lane observation | Execution flow | GET `/v1/dreamer/execution-flow` | `execution-flow` | Current adapter queue counts do not aggregate all native historical work. |
+| Manual snapshot dream | Dreaming cycle preparation/continuation | Existing `/cycles/prepare`, `/cycles/continue` | `cycle-prepare`, `cycle-continue` | Reuse saved source editions; no native acquisition dispatch. |
+| Native queue controls | Native owner surfaces | Native owner contracts | Raw Library `dreamer_ingest/independent.py`; Ledger capture/enrichment | Dreamer-wide control parity and continuous native handoff remain DRM-64/67. |
+| Catch-up-triggered dream | Planned | Planned | Planned | DRM-68; durable watermark and one trigger intent, not a per-batch dream. |
+| Standard I/O and desktop shell | Partial/absent | Shared evidence routes still needed | Same | DRM-69; the existing Desktop launcher does not establish shell parity. |
+
 One domain spine serves the local UI, authenticated `/v1/dreamer` API and
 `python -B -m dreamer` JSON CLI. The registered native Python runtime is documented
 in README; private credentials stay outside browser/source. Table entries are

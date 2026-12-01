@@ -1,5 +1,13 @@
 # Hapa Dreamer — agent entry
 
+Current pickup: [node/standards index](docs/HAPA_NODE.md) and
+[pipeline reuse](docs/PIPELINE_REUSE.md). Existing Raw Library download/index
+and Ledger Ornith services are the owners. Extend their missing connections;
+do not infer missing capabilities from the new integration queue's empty count.
+The selected vision model is Ornith through Hapa Harness. Backup and enrichment
+drain independently; automatic dreaming follows a persisted catch-up watermark.
+The latter is unfinished DRM-68, not an already deployed scheduler.
+
 Read shared grounding and Agent Start at `/Users/calderwong/Desktop/hapa/docs/`, then this README, `docs/BUILD_SCOPE.md`, requirements and relevant native owner contracts. Re-read HAPA_PROTOCOL_STANDARDS at each application pickup. Do not adopt another identity.
 
 ## Current priority — November 8 full-dream MVP

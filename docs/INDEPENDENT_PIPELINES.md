@@ -21,6 +21,13 @@ One protected item can be analyzed while other items are downloading. A dream
 can use all available indexed/enriched material while both workers are busy.
 New results belong to a later snapshot; they do not restart the current dream.
 
+December 1 clarification: Calder selected Ornith Vision through Hapa Harness.
+The requested automatic mode starts one dream once required local work catches
+up to a frozen source watermark; manual snapshot dreaming remains available.
+That persistent trigger is DRM-68, not yet implemented. Existing backup, image
+indexing, video parallel lanes and Ornith text services must be reused; see
+[the source-based reuse map](PIPELINE_REUSE.md).
+
 ## What each owner does
 
 | Process | Input and completion | Cost and failure behavior |
@@ -51,7 +58,9 @@ python3 dreamer_ingest/independent.py pause --lane analysis
 ```
 
 Run uses one foreground process suitable for the existing supervisor. It drains
-pending work; `--follow` also discovers new protected photos while running. There
+pending work; `--follow` discovers new protected photos between drain sweeps.
+It currently does not rescan while a long pending sweep is draining; fixing that
+live handoff belongs to DRM-64/67. There
 is no window launch, recursive dream, automatic restart, or wall-clock expiration
 of queue authorization. SIGINT/SIGTERM or a lane's `STOP` prevents new items.
 Pausing one lane never pauses the other. An active native backup retains its own

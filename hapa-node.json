@@ -67,7 +67,11 @@
     "docs/REPOSITORY_CENSUS.md",
     "docs/REPOSITORY_ASSESSMENT.md",
     "docs/EXECUTION_FLOW.md",
-    "docs/UPDATE_DREAM.md"
+    "docs/UPDATE_DREAM.md",
+    "docs/HAPA_NODE.md",
+    "docs/PIPELINE_REUSE.md",
+    "docs/INDEPENDENT_PIPELINES.md",
+    "docs/STANDARDS_GAPS.md"
   ],
   "interfaces": {
     "ui": {
@@ -95,19 +99,21 @@
     "hapa-design-system",
     "hapa-avatar-builder",
     "hapa-second-brain",
-    "hapa-overwind-node"
+    "hapa-overwind-node",
+    "hapa-harness"
   ],
   "write_owner": "Dreamer control records only; native owner writes require explicit adapter qualification",
   "privacy": "local-private; no raw corpus or credentials in source control",
   "launch_eligibility": {
     "mode": "manual loopback only",
     "automatic_work": false,
-    "review": "docs/BUILD_SCOPE.md"
+    "review": "docs/BUILD_SCOPE.md",
+    "notes": "No automatic acquisition/enrichment/dream launch. The existing explicitly enabled metadata observer is separate; see docs/METRICS.md."
   },
   "verification": {
-    "date": "2026-11-05",
-    "scope": "Retained six dashboard journeys; real finite owner outcomes; composed12-stage scope; finite local watch. See docs/RELEASE_REVIEW.md and per-feature receipts.",
-    "result": "Selected local behavior qualified; complete application and human acceptance remain open."
+    "date": "2026-12-01",
+    "scope": "Pipeline source reuse review; existing board and Quest Keeper owner readbacks; pinned draft adoption and documentation. Historical runtime checks remain separately scoped.",
+    "result": "Integration and draft standards gaps remain open; no workers resumed."
   },
   "limitations": [
     "Native Card origin verified; selected publication/acknowledgement pending owner scope and ordered backlog",
@@ -120,7 +126,7 @@
   "source_ref": "/Users/calderwong/Documents/Codex/2026-06-29/can/hapa-dreamer",
   "supersedes": null,
   "status": "working-local-prototype-release-incomplete",
-  "source_revision": "466f60a",
+  "source_revision": "4ba1d5719ff15127c61b886822e37b3acd7e1ef6",
   "repository": {
     "url": "https://github.com/calderwong/hapa-dreamer",
     "visibility": "private"
@@ -128,7 +134,7 @@
   "standards_adoption": {
     "id": "hapa.base-node",
     "version": "0.1.0-draft.1",
-    "state": "gap-assessment-in-progress-not-certified",
-    "reference": "docs/UPDATE_DREAM.md"
+    "state": "targeting-partial-not-certified",
+    "reference": "hapa-standard.json"
   }
 }

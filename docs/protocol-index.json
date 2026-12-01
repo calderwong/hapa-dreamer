@@ -1,0 +1,26 @@
+{
+  "contract": "hapa.protocol-index/v1",
+  "owner": "hapa-dreamer",
+  "documents": [
+    {
+      "slug": "hapa-dreamer-pipeline-reuse",
+      "title": "Hapa Dreamer: existing pipelines and remaining integration",
+      "path": "docs/PIPELINE_REUSE.md"
+    },
+    {
+      "slug": "hapa-dreamer-node-adoption",
+      "title": "Hapa Dreamer: node registration and standards adoption",
+      "path": "docs/HAPA_NODE.md"
+    },
+    {
+      "slug": "hapa-dreamer-standards-gaps",
+      "title": "Hapa Dreamer: Base Node requirement mapping",
+      "path": "docs/STANDARDS_GAPS.md"
+    },
+    {
+      "slug": "hapa-independent-backup-analysis-dreaming",
+      "title": "Independent Backup, Local Analysis and Dreaming",
+      "path": "docs/INDEPENDENT_PIPELINES.md"
+    }
+  ]
+}

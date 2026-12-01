@@ -1,0 +1,90 @@
+{
+  "schema_version": "hapa.standard.adoption/1",
+  "node": {
+    "definition_id": "hapa-dreamer",
+    "repository": "calderwong/hapa-dreamer",
+    "repository_role": "node",
+    "existing_manifest": "hapa-node.json"
+  },
+  "standard": {
+    "standard_id": "hapa.base-node",
+    "target_version": "0.1.0-draft.1",
+    "adopted_pin": null,
+    "adoption_state": "targeting",
+    "bundle_path": "docs/standards/base-hapa-node/0.1.0-draft.1",
+    "bundle_sha256": "ca332bd12c3b38451638165d580db5612cdb7addaf9ee036fc1de0bd7e45e9e2",
+    "release_sha256": "e3f76af3722d35ffaa833834072114d7d2908c96ac664772efcf374d5a453a84",
+    "canonical_source": "https://github.com/calderwong/hapa-second-brain-node/tree/main/docs/standards/base-hapa-node/0.1.0-draft.1",
+    "source_ref": "/Users/calderwong/Desktop/hapa/docs/standards/base-hapa-node/0.1.0-draft.1/release.json",
+    "publication_state": "bootstrap_source_only"
+  },
+  "assessment": {
+    "state": "partial",
+    "standard_version": "0.1.0-draft.1",
+    "build_ref": "4ba1d5719ff15127c61b886822e37b3acd7e1ef6",
+    "evidence_report": "docs/STANDARDS_GAPS.md",
+    "scope_note": "Source review and scoped owner readbacks. Existing workflow evidence retained; no full draft conformance or new media execution claimed."
+  },
+  "registrations": {
+    "kanban": {
+      "state": "accepted",
+      "subject_ref": "hapa-dreamer",
+      "owner_ref": "hapa-overwatch-kanban",
+      "record_ref": "hapa-app-hapa-dreamer",
+      "acceptance_evidence_ref": "http://127.0.0.1:5181/v1/projects/hapa-app-hapa-dreamer/state",
+      "last_verified_at": "2026-12-01T08:07:40.679252+00:00",
+      "reachability": "reachable",
+      "notes": "Existing owner record read back; no full-standard certification implied."
+    },
+    "quest_keeper": {
+      "state": "accepted",
+      "subject_ref": "hapa-dreamer",
+      "owner_ref": "hapa-quest-keeper",
+      "record_ref": "hapa-app-hapa-dreamer",
+      "acceptance_evidence_ref": "http://127.0.0.1:8768/v1/projects",
+      "last_verified_at": "2026-12-01T08:07:40.679252+00:00",
+      "reachability": "reachable",
+      "notes": "Existing owner record read back; no full-standard certification implied."
+    },
+    "telemetry": {
+      "state": "not_configured",
+      "subject_ref": null,
+      "owner_ref": null,
+      "record_ref": null,
+      "acceptance_evidence_ref": null,
+      "last_verified_at": null,
+      "reachability": "not_checked",
+      "notes": "Dreamer absent from inspected local launch registry. Domain telemetry exists; shared catalog/binding acceptance unproven. DRM-69."
+    },
+    "second_brain": {
+      "state": "accepted",
+      "subject_ref": "hapa-dreamer",
+      "owner_ref": "hapa-second-brain",
+      "record_ref": "article:f578f05250456121",
+      "acceptance_evidence_ref": "protocol_catalog.py / hapa-independent-backup-analysis-dreaming",
+      "last_verified_at": "2026-12-01T08:07:40.679252+00:00",
+      "reachability": "reachable",
+      "notes": "Existing owner record read back; no full-standard certification implied."
+    },
+    "wiki": {
+      "state": "accepted",
+      "subject_ref": "hapa-dreamer",
+      "owner_ref": "Hapa_Worldbuilding_Wiki",
+      "record_ref": "Operations/Hapa Dreamer Pipeline Integration.md",
+      "acceptance_evidence_ref": "/Users/calderwong/Desktop/Hapa_Worldbuilding_Wiki/Operations/Hapa Dreamer Pipeline Integration.md",
+      "last_verified_at": "2026-12-01T08:07:40.679252+00:00",
+      "reachability": "reachable",
+      "notes": "Source-linked local Wiki page written and read back; no public publication implied."
+    }
+  },
+  "recurring_checks": {
+    "state": "specified_not_active",
+    "policy_ref": "docs/standards/base-hapa-node/0.1.0-draft.1/GOVERNANCE.md",
+    "executor_ref": null,
+    "last_attempt_at": null,
+    "last_success_at": null,
+    "next_due_at": null
+  },
+  "local_document": "docs/HAPA_NODE.md",
+  "deviations_ref": "docs/STANDARDS_GAPS.md"
+}

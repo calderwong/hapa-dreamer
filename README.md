@@ -1,5 +1,12 @@
 # Hapa Dreamer
 
+**Current route — December 1:** [node and standards index](docs/HAPA_NODE.md),
+[existing pipeline reuse and critical path](docs/PIPELINE_REUSE.md). Backup and
+local enrichment are independent native-owner work; new dreams consume saved
+editions. Earlier connected-acquisition instructions below describe historical
+cycles, not the current snapshot-only preparation contract. Automatic catch-up
+triggering remains open. Existing download/index/Ornith engines must be reused.
+
 **Current build priority — November 8:** complete the [working full-dream MVP](docs/MVP_DREAM.md): executable coordination, whole-source continuation, agent-assisted thinking, owner updates and destination freshness. Existing dashboard/readers remain reusable. The board has been re-prioritized; this is unfinished implementation, not a claim that a full dream already runs.
 
 **November 6 correction:** the ecosystem overview remains incomplete against UI-01. Earlier component and navigation checks do not establish a representative Hapa overview. Apply the [requested-outcome rule](AGENTS.md#preserve-the-requested-outcome--2026-11-06) and [causal review](docs/OBJECTIVE_FIDELITY_REVIEW.md) when continuing. Existing source readers and qualified technical behavior remain reusable.
