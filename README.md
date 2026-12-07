@@ -1,6 +1,6 @@
 # Hapa Dreamer
 
-[Public demo](https://calderwong.github.io/hapa-prototype-demos/dreamer/) · Interactive prototype walkthrough with fictional data.
+[Public demo](https://calderwong.github.io/hapa-prototype-demos/dreamer/?v=6228503) · Original prototype front end, offline and without live data.
 
 **Current route — December 1:** [node and standards index](docs/HAPA_NODE.md),
 [existing pipeline reuse and critical path](docs/PIPELINE_REUSE.md). Backup and
